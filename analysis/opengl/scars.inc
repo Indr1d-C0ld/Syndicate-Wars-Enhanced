@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The face number distinguishes opposite walls even at thin corners.
+// World coordinates keep a mark continuous across both halves of a quad.
+enum { BULLET_MARKS=96, FACADE_MARKS=32, SCAR_LIMIT=BULLET_MARKS+FACADE_MARKS };
+static unsigned front_cursor_wall;
+static float wall_energy[FACADE_MARKS];
+typedef struct {
+    PanelPoint p;
+    unsigned face,version,seed;
+    int owner,kind,hits;
+    Uint32 stamp,fracture,spread;
+} Scar;
+static Scar scars[SCAR_LIMIT];
+static Uint8 scar_pending[65536];
+typedef struct {Scar origin;float nx,nz;int hot;} Spall;
+static Spall spall[32];
+static unsigned scar_cursor,fixture_step,spall_cursor;
+static int scar_drawn,scar_chips,scar_hits;
+static void reset_scars(void){
+    memset(scar_pending,0,sizeof scar_pending);
+    memset(scars,0,sizeof scars);
+    memset(spall,0,sizeof spall);
+    front_cursor_wall=0;
+    scar_cursor=fixture_step=spall_cursor=0;
+}
+static Scar *stamp_scar(int owner,unsigned face,int kind,PanelPoint p,Uint32 now){
+    Scar *best=NULL;
+    float limit=52*52;
+    for(int i=0;i<BULLET_MARKS;i++){
+        Scar *s=scars+i;
+        if(s->owner!=owner || s->face!=face || s->version!=generation[owner])continue;
+        float x=p.x-s->p.x,y=p.y-s->p.y,z=p.z-s->p.z,d=x*x+y*y+z*z;
+        if(d<limit){best=s;limit=d;}
+    }
+    if(!best){
+        best=scars+scar_cursor++%BULLET_MARKS;
+        *best=(Scar){p,face,generation[owner],mix_citizen(31*face+scar_cursor),owner,kind,0,now,0,0};
+    }
+    best->stamp=now;
+    if(best->hits<5){
+        best->hits++;
+        if(best->hits==4)best->fracture=now;
+        if(best->hits==5)best->spread=now;
+        if(best->hits>=4 && face>=65536 && face<131072)scar_pending[face-65536]=1;
+    }
+    return best;
+}
+static const SampleVertex *contact_face(PanelPoint,PanelPoint *);
+static int mark_contact(PanelPoint end,Uint32 now,int spark){
+    PanelPoint p;
+    const SampleVertex *v=contact_face(end,&p);
+    if(!v)return 0;
+    int owner=v->world[3];
+    // A native spark can accompany a trace. Suppress duplicate fragments.
+    if(spark)for(int i=0;i<BULLET_MARKS;i++){
+        Scar *s=scars+i;
+        if(s->owner!=owner || s->face!=v->face || s->version!=generation[owner])continue;
+        float x=p.x-s->p.x,y=p.y-s->p.y,z=p.z-s->p.z;
+        if(abs((Sint32)(now-s->stamp))<=512 && x*x+y*y+z*z<52*52)return 1;
+    }
+    Scar *s=stamp_scar(owner,v->face,v->kind,p,now);
+    float x=p.x-walls[owner].x,z=p.z-walls[owner].z;
+    float len=SDL_max(1.f,hypotf(x,z));
+    unsigned slot=spall_cursor++%32;
+    spall[slot]=(Spall){*s,x/len,z/len,0};
+    memset(loose+SCAR_CHIPS+slot*13,0,13*sizeof *loose);
+    return 1;
+}
+static void scar_fixture(void){
+    static const int times[]={76,116,156,194};
+    if(fixture_step>=4 || frames<times[fixture_step])return;
+    for(int i=0;i<triangles;i++){
+        SampleVertex *v=hi_vertices+3*i;
+        if(v->world[3]!=75 || v->face!=65536+3125)continue;
+        // Use the real mesh for both the test endpoint and the material lookup.
+        float a=fixture_step==3?.11f:.49f,b=fixture_step==3?.77f:.22f;
+        float p[3];
+        for(int k=0;k<3;k++)p[k]=a*v[0].world[k]+b*v[1].world[k]+(1-a-b)*v[2].world[k];
+        PanelPoint pt={p[0],p[1],p[2]};
+        record_trace(-5200-fixture_step,RUBY,(PanelPoint){pt.x+1050,pt.y-200,pt.z+1280},pt);
+        fixture_step++;
+        return;
+    }
+}
+static void gap_mark(const Scar *,float *,float *);
+static void prepare_scars(void){
+    scar_drawn=scar_hits=0;
+    if(!fx_active || !material_count)return;
+    if(scar_test && !breach_test && !frontage_test)scar_fixture();
+    for(int i=0;i<32;i++){
+        Trace *t=trails+i;
+        if(!t->style || t->marked || render_anim_turn-t->seen>=768)continue;
+        t->marked=mark_contact(t->to,t->start,0);
+    }
+    for(int i=0;i<64;i++){
+        Pulse *e=pulses+i;
+        if(e->kind!=STRIKE_FX || e->id>=0 || !e->life || e->marked || render_anim_turn-e->birth>512)continue;
+        e->marked=mark_contact((PanelPoint){e->x,e->y,e->z},e->birth,1);
+    }
+    // Only upload marks on submitted faces. Each triangle carries a small
+    // range so untouched buildings never scan the global history per pixel.
+    GLfloat data[SCAR_LIMIT][4],details[SCAR_LIMIT][4];
+    int offsets[SCAR_LIMIT],ends[SCAR_LIMIT];
+    memset(offsets,-1,sizeof offsets);
+    for(int i=0;i<triangles && (scar_cursor || front_cursor_wall);i++){
+        SampleVertex *v=hi_vertices+3*i;
+        int owner=v->world[3];
+        if(!owner)continue;
+        for(int j=0;j<SCAR_LIMIT;j++){
+            Scar *s=scars+j;
+            if(owner!=s->owner || s->face!=v->face || s->version!=generation[owner])continue;
+            if(offsets[j]<0){
+                offsets[j]=scar_drawn;
+                for(int k=j;k<SCAR_LIMIT;k++){
+                    Scar *m=scars+k;
+                    if(m->owner!=owner || m->face!=v->face || m->version!=generation[owner])continue;
+                    float age=SDL_min(192.f,(render_anim_turn-m->stamp)/256.f);
+                    int n=scar_drawn++;
+                    data[n][0]=m->p.x;data[n][1]=m->p.y;data[n][2]=m->p.z;data[n][3]=m->hits;
+                    details[n][0]=age;details[n][1]=m->seed%97;details[n][2]=m->kind;details[n][3]=k<BULLET_MARKS?0:wall_energy[k-BULLET_MARKS];
+                    if(k<BULLET_MARKS)gap_mark(m,data[n],details[n]);
+                    scar_hits+=m->hits;
+                }
+                ends[j]=scar_drawn;
+            }
+            for(int k=0;k<3;k++){v[k].marks[0]=offsets[j];v[k].marks[1]=ends[j];}
+            break;
+        }
+    }
+    if(scar_drawn){
+        glUniform4fv(glGetUniformLocation(hi_program,"scars[0]"),scar_drawn,data[0]);
+        glUniform4fv(glGetUniformLocation(hi_program,"scarInfo[0]"),scar_drawn,details[0]);
+    }
+}
+static void draw_scar_chips(void){
+    scar_chips=0;
+    for(int i=0;i<32 && spall_cursor && fx_count<760;i++){
+        Scar *s=&spall[i].origin;
+        if(!s->owner || generation[s->owner]!=s->version ||
+           fabsf(s->p.x-engn_xc)>9500 || fabsf(s->p.z-engn_zc)>9500)continue;
+        float age=(render_anim_turn-s->stamp)/256.f;
+
+        int glass=s->kind==W_GLASS || s->kind==W_NEON;
+        for(int j=0;j<3+2*s->hits;j++){
+            unsigned h=mix_citizen(s->seed+43*j+71*s->hits);
+            float t=age-j*.44f;
+            if(t<=0)continue;
+            float a=atan2f(spall[i].nz,spall[i].nx)+((int)(h%277)-138)*.01f,u=SDL_min(1.f,t/16);
+            float d=(35+((h>>9)&127))*u;
+            if(spall[i].hot)d*=2.6f;
+            PanelPoint p=s->p;
+            p.x+=d*cosf(a);p.z+=d*sinf(a);
+            int color=glass?(j%3?0x8bc4d8:0xe9ffff):s->kind==W_METAL?0x8597a8:0x9d8c7d;
+            if(t>=21){
+                loose_chip(SCAR_CHIPS+i*13+j,s->stamp,t-21,p,h,overall_scale*(.004f+.0013f*((h>>17)&3)),color);
+                continue;
+            }
+            float ground=ground_height(p.x,p.z)+3;
+            p.y+=u*u*(ground-p.y)+u*(1-u)*(spall[i].hot?385:165);
+            float bounce=SDL_clamp((t-16)/5,0.f,1.f);
+            p.y+=52*bounce*(1-bounce);
+            struct ShEnginePoint pt=project_piece(p);
+            fx_depth=SDL_clamp(128+pt.Depth/48-2,2,254);
+            float r=SDL_max(1.f,overall_scale*(.004f+.0017f*((h>>17)&3))*(1+.18f*s->hits));
+            int before=fx_count;
+            mote(pt.X,pt.Y,r,r*(glass?.63f:.79f),glass?24:3,a+u*9+bounce,0,
+                 spall[i].hot && u<.56f?(u<.26f?0xffef99:0xff7725):color,1-.36f*u);
+            scar_chips+=fx_count>before;
+        }
+    }
+    fx_depth=0;
+}
+static void report_scars(void){
+    Scar *first=scars+(frontage_test?BULLET_MARKS:0);
+    struct ShEnginePoint pt={0};if(scar_drawn)pt=project_piece(first->p);
+    fprintf(stderr,"GL scars frame=%d sites=%d hits=%d chips=%d first=%d material=%d x=%d y=%d world=%d,%d,%d\n",
+            frames,scar_drawn,scar_hits,scar_chips,first->hits,first->kind,pt.X,pt.Y,(int)first->p.x,(int)first->p.y,(int)first->p.z);
+}

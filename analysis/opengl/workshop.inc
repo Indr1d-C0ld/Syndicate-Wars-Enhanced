@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Configuration and wear follow the person. Live cycle timers follow the sortie.
+static const int bench_types[]={WEP_UZI,WEP_MINIGUN,WEP_LONGRANGE,WEP_LASER,WEP_ELLASER,WEP_BEAM};
+static const int bench_damage[]={DMG_UZI,DMG_MINIGUN,DMG_LONGRANGE,DMG_LASER,DMG_ELLASER,DMG_BEAM};
+static const int bench_capacity[]={16,30,5,8,7,6},gain_heat[]={94,84,290,232,242,285};
+static const int lock_time[]={18,30,96,22,24,28};
+static int bench_cursor,bench_confirm;
+enum { READY_GUN,FEED_GUN,VENT_GUN,JAM_GUN };
+static int bench_index(int w){
+    for(int j=0;j<BENCH_COUNT;j++)if(bench_types[j]==w)return j;
+    return -1;
+}
+static Tuning *tuning(int a,int j){return bench[staff_id(a)]+j;}
+static int mag_size(int j,Tuning g){return bench_capacity[j]+(g.fitting==2?(bench_capacity[j]+1)/2:0);}
+static int heat_gain(int j,Tuning g){return gain_heat[j]+(g.load?23:0)+(g.fitting==3?42:0);}
+static int bench_bonus(Tuning g,int hard){
+    return (g.fitting==3?10:0)+(g.load==1?(hard?35:-12):g.load==2?(hard?-22:18):0);
+}
+static void begin_service(GunCycle *s,int kind,int ticks){
+    s->delay=s->period=ticks;s->reason=kind;s->stamp=render_anim_turn;
+}
+static void workshop_step(int a){
+    for(int j=0;j<BENCH_COUNT;j++){
+        GunCycle *s=cycle_gun[a]+j;
+        if(!s->heat && !s->delay)continue;
+        Tuning g=*tuning(a,j);
+        s->heat=SDL_max(0,s->heat-(g.fitting==1?21:10));
+        if(s->delay && !--s->delay){
+            if(s->reason==FEED_GUN)s->used=0;
+            if(s->reason==VENT_GUN)s->heat=SDL_min(s->heat,175);
+            s->reason=READY_GUN;
+            if(s->used>=mag_size(j,g))begin_service(s,FEED_GUN,lock_time[j]+(g.fitting==2?7:0));
+        }
+    }
+}
+int workshop_blocked(struct Thing *p,int w){
+    int j=bench_index(w);
+    if(j<0)return 0;
+    int a=career_slot(p);
+    return a>=0 && cycle_gun[a][j].delay>0;
+}
+void workshop_fired(struct Thing *p,int w){
+    int a=career_slot(p),j=bench_index(w);
+    if(a<0 || j<0 || p->U.UPerson.CurrentWeapon!=w)return;
+    Tuning *g=tuning(a,j);GunCycle *s=cycle_gun[a]+j;
+    s->heat=SDL_min(1000,s->heat+heat_gain(j,*g));
+    s->used++;
+    g->wear=SDL_min(1000,g->wear+2+(j>=2?4:0)+(g->fitting==3?3:0)+(g->load?1:0));
+    // Deterministic failure accumulator. Never consume the simulation RNG.
+    s->jam+=SDL_max(0,(int)g->wear-550);
+    if(s->heat>=1000)begin_service(s,VENT_GUN,32);
+    else if(s->jam>=2800){s->jam-=2800;begin_service(s,JAM_GUN,26+(j==2?80:0));}
+    else if(s->used>=mag_size(j,*g))begin_service(s,FEED_GUN,lock_time[j]+(g->fitting==2?7:0));
+}
+short workshop_damage(struct Thing *src,struct Thing *dst,short hp,ushort type){
+    if(!src || !dst || src==dst || hp<=0 || src->Type!=TT_PERSON)return hp;
+    int j=bench_index(src->U.UPerson.CurrentWeapon);
+    if(j<0 || bench_damage[j]!=type)return hp;
+    int a=career_slot(src);
+    if(a<0 || (dst->Type==TT_PERSON && career_slot(dst)>=0))return hp;
+    int hard=dst->Type==TT_VEHICLE || dst->Type==TT_BUILDING;
+    if(!hard && dst->Type!=TT_PERSON)return hp;
+    return SDL_clamp((hp*(100+bench_bonus(*tuning(a,j),hard))+50)/100,1,32767);
+}
+int workshop_vector(struct Thing *src,int w){
+    int a=career_slot(src),j=bench_index(w);
+    if(a<0 || j<0)return 4;
+    Tuning g=*tuning(a,j);
+    return (g.load==1?6:g.load==2?3:4)+(g.fitting==3);
+}
+static Trace *workshop_trace(struct Thing *t,int w,int x,int y,int z,int ex,int ey,int ez){
+    int a=career_slot(t),j=bench_index(w);
+    if(a<0 || j<0 || !fx_active)return NULL;
+    static unsigned serial;
+    Trace *q=record_trace(0x10000+(++serial&65535),shot_look(0,w),
+        (PanelPoint){x,y*8.f,z},(PanelPoint){ex,ey*8.f,ez});
+    q->owner=t->ThingOffset;q->uid=t->U.UPerson.UniqueID;q->load=tuning(a,j)->load;
+    return q;
+}
+static int weapon_details(const struct Thing *t){
+    int a=career_slot(t);
+    if(a<0)return 0;
+    int j=bench_index(t->U.UPerson.CurrentWeapon);
+    if(j<0)return 0;
+    Tuning g=*tuning(a,j);
+    GunCycle *s=cycle_gun[a]+j;
+    return g.fitting|(g.load<<2)|(s->heat<<4)|(s->reason<<14)|((g.wear/125)<<16);
+}
+static int service_frame(const struct Thing *t,int weapon){
+    int a=career_slot(t),j=bench_index(weapon);
+    if(a<0 || j<0)return -1;
+    GunCycle *s=cycle_gun[a]+j;
+    if(!s->delay || (t->Flag&TngF_InVehicle))return -1;
+    hands[t->ThingOffset].start=s->stamp;
+    int frame=(s->period-s->delay)*12/s->period;
+    if(s->reason==VENT_GUN)return SDL_min(3,SDL_min(frame,11-frame));
+    if(s->reason==JAM_GUN)return frame%4;
+    return frame;
+}
+static int repair_cost(Tuning g){return g.wear*2;}
+static void bench_key(SDL_Keycode k){
+    int yes=k==SDLK_RETURN || k==SDLK_KP_ENTER;
+    if(!yes)bench_confirm=0;
+    arc_msg="";
+    if(k==SDLK_LEFT || k==SDLK_RIGHT){arc_agent=(arc_agent+(k==SDLK_RIGHT?1:3))%4;arc_select();return;}
+    if(k==SDLK_UP || k==SDLK_DOWN){bench_cursor=(bench_cursor+(k==SDLK_UP?5:1))%BENCH_COUNT;return;}
+    int j=bench_cursor,a=arc_agent;
+    if(!arc_roster(a) || !arm_amount(a,bench_types[j])){arc_msg="ARMA NON IN DOTAZIONE";return;}
+    Tuning *g=tuning(a,j);
+    if(!arc_shop()){arc_msg="MODIFICHE SOLO IN EQUIPAGGIAMENTO";return;}
+    if(k==SDLK_a)g->fitting=(g->fitting+1)%4;
+    if(k==SDLK_m)g->load=(g->load+1)%3;
+    if(k==SDLK_r && g->wear){bench_confirm=1;return;}
+    if(yes && bench_confirm){
+        int cost=repair_cost(*g);
+        bench_confirm=0;
+        if(ingame.Credits<cost){arc_msg="CREDITI INSUFFICIENTI";return;}
+        ingame.Credits-=cost;ingame.Expenditure+=cost;g->wear=0;
+        arc_msg="REVISIONE COMPLETATA";
+    }
+}

@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include <assert.h>
+#include "renderer.c"
+static struct Thing pool[THINGS_LIMIT];
+struct Thing *things=pool;
+static struct MyMapElement test_map[128*128];
+struct MyMapElement *game_my_big_map=test_map;
+static struct ColVect test_edges[3];
+static struct ColVectList links[3];
+struct ColVect *game_col_vects=test_edges;
+struct ColVectList *game_col_vects_list=links;
+ushort next_col_vect=3,next_vects_list=3;
+__typeof__(render_anim_turn) render_anim_turn;
+__typeof__(next_object_face4) next_object_face4;
+__typeof__(game_object_faces4) game_object_faces4;
+struct InGame ingame;
+struct LoginControl login_control[4];
+PlayerInfo players[PLAYERS_LIMIT];
+PlayerIdx local_player_no;
+ubyte execute_commands,in_network_game,pktrec_mode;
+int alt_at_point(short x,short z){return 0;}
+TbBool floor_texture_is_fluid(ushort t){return 0;}
+TbBool groups_have_truce(short a,short b){return a==4 || b==4;}
+TbBool groups_have_kill_on_sight(short a,short b){return a==2;}
+TbBool person_is_dead_or_dying(ThingIdx id){return 0;}
+TbBool person_has_weapon_target_within_range(struct Thing *p,ThingIdx id){return 1;}
+// Only the line primitive is substituted for this axis-aligned fixture.
+short word_1AA38E,word_1AA390,word_1AA392,word_1AA394;
+ubyte debug_hud_collision;
+void draw_mapcoord_line_at_ground(int x,int y,int z,int w,TbPixel c){}
+void draw_mark_over_tile_with_number(short x,short y,sbyte n,int num){}
+TbBool two4_line_intersection(int a,int b,int c,int d,int x,int z,int ex,int ez){
+    assert(b==d && ex==x);
+    return x>=a && x<=c && z<b && ez>=b;
+}
+#include "tactical-collision.inc"
+static int obstruction,casts;
+int bul_path_end(int x,int y,int z,int *ex,int *ey,int *ez,int radius,struct Thing *src,ubyte *status){
+    casts++;
+    if(z>1200){
+        *status=1;*ez=1200;*ex=x;
+        return -1;
+    }
+    *status=3;
+    return obstruction?obstruction:2;
+}
+#include "test-navigation.inc"
+int main(void){
+    clear_cover();
+    env_on=execute_commands=1;
+    env_tick=10;render_anim_turn=2560;
+    ingame.DisplayMode=DpM_ENGINEPLY;ingame.Flags=TngF_ProgressAction;
+    ingame.MyGroup=1;
+    test_edges[1]=(struct ColVect){.X1=600,.X2=1800,.Z1=1200,.Z2=1200};
+    links[1]=(struct ColVectList){.Object=1,.Vect=1};
+    pool[1]=(struct Thing){.Type=TT_BUILDING,.ThingOffset=1,.X=1200<<8,.Z=1500<<8};
+    for(int i=2;i<=6;i++){
+        struct Thing *t=pool+i;
+        *t=(struct Thing){.Type=TT_PERSON,.ThingOffset=i,.X=1200<<8,.Z=1300<<8,.Radius=80,.Health=100};
+        t->U.UPerson.CurrentWeapon=WEP_UZI;
+        t->U.UPerson.EffectiveGroup=i==3?2:i;
+        t->U.UPerson.UniqueID=i+10;
+    }
+    struct Thing *a=pool+2,*guard=pool+3;
+    players[0].MyAgent[0]=a;
+    a->Flag=TngF_PlayerAgent;a->Z=1190<<8;
+    guard->PTarget=a;pool[4].PTarget=a;
+    pool[6].Flag=TngF_Persuaded;pool[6].PTarget=a;
+    WeakSpot *s=cover_spot(1,0,(PanelPoint){1160,105,1200});
+    s->wear=100;open_gap(s,1,W_STONE,0,1);
+    assert(!gap_count);
+    WeakSpot high={1,0,100,{1240,260,1200}};
+    open_gap(&high,1,W_STONE,0,1);assert(!gap_count);
+    WeakSpot *b=cover_spot(1,0,(PanelPoint){1240,105,1200});
+    b->wear=100;open_gap(b,1,W_STONE,0,1);
+    assert(gap_count==1 && !tactical_pass(a,1,1,0,30));
+    assert(!retreats[2].start && !retreats[4].start && !retreats[5].start && !retreats[6].start);
+    assert(retreats[3].start && retreats[3].go && braces[3].strong && tactical_trigger(guard)<0);
+    int dx=0,dz=0;
+    defensive_stride(guard,&dx,&dz);
+    assert(dz>0 && !dx);
+    defensive_stride(guard,&dx,&dz);assert(!dx && !dz);
+    env_tick+=6;
+    assert(tactical_pass(a,1,1,0,30));
+    struct MyMapElement *cell=test_map+4*128+4;
+    cell->ColHead=1;
+    assert(do_move_colide(a,0,15<<8,cell)==0);
+    test_edges[2]=test_edges[1];
+    test_edges[2].Z1=test_edges[2].Z2=1212;
+    links[2]=(struct ColVectList){.Object=1,.Vect=2};
+    links[1].NextColList=2;
+    assert(do_move_colide(a,0,15<<8,cell)==2);
+    cell->ColHead=2;links[2].NextColList=1;links[1].NextColList=0;
+    assert(do_move_colide(a,0,15<<8,cell)==2);
+    cell->ColHead=0;
+    puts("PASS native collision scan preserves a second wall in either order");
+    assert(!tactical_pass(a,2,1,0,30) && !tactical_pass(a,1,2,0,30));
+    assert(!tactical_pass(a,1,1,80,10));
+    a->Radius=160;assert(!tactical_pass(a,1,1,0,30));a->Radius=80;
+    a->Y=90<<5;assert(!tactical_pass(a,1,1,0,30));a->Y=0;
+    in_network_game=1;assert(!tactical_pass(a,1,1,0,30));in_network_game=0;
+    a->Z=1210<<8;tactical_crossed(a,a->X,1190<<8);
+    assert(a->Flag2&TgF2_InsideBuilding);
+    a->Z=1190<<8;tactical_crossed(a,a->X,1210<<8);
+    assert(!(a->Flag2&TgF2_InsideBuilding));
+    puts("PASS selective movement, width, floor, delayed entry, exit, network exclusion");
+    a->Z=900<<8;
+    defensive_stride(guard,&dx,&dz);assert(dx>0);
+    assert(tactical_trigger(guard)==1 && casts==2);
+    obstruction=5;assert(tactical_trigger(guard)==0);
+    guard->PTarget=NULL;assert(!tactical_trigger(guard));
+    guard->U.UPerson.UniqueID++;assert(!active_retreat(guard));
+    pool[1].Flag=TngF_Destroyed;assert(!shot_gap(1,(PanelPoint){1200,100,1200}));
+    clear_cover();assert(!gap_count && !retreats[3].start);
+    puts("PASS hostile only, retreat, flank, unique turn, targeting, obstruction, destruction and restart");
+    test_navigation();
+}

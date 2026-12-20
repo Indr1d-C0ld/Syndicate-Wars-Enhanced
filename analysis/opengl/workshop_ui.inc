@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+static const char *gun_titles[]={"UZI","MINIGUN","PRECISIONE","LASER","ELETTROLASER","FASCIO"};
+static const char *fittings[]={"STANDARD","DISSIPATORE","SERBATOIO","AMPLIFICATORE"};
+static const char *loads[]={"STANDARD","PERFORANTE","FRANGIBILE","STANDARD","CONCENTRATA","DIFFUSA"};
+static const char *reasons_gun[]={"PRONTA","RICARICA","RAFFREDDAMENTO","INCEPPAMENTO"};
+static const char *benefits[]={"NESSUNA VARIAZIONE","RAFFREDDAMENTO +110%","CAPIENZA +50%   RICARICA +7 T","POTENZA +10%   USURA +3 PER COLPO"};
+static void gun_art(int j,Tuning g,int tick){
+    int h=g.load==1?128:g.load==2?224:(int[]){144,240,112,192,160,128}[j];
+    int cycle=tick%40,slide=cycle<7?7-cycle:0;
+    int mag=cycle<17?0:SDL_min(18,SDL_min((cycle-17)*2,(40-cycle)*2));
+    int x=280-slide,y=111;
+#define G(U,V,W,H,C) ink(x+(U),y+(V),W,H,C)
+    // An indexed blueprint, with recoil, feeding and hot barrel detail.
+    ink(184,75,438,107,17);
+    for(int u=190;u<621;u+=10)ink(u,76,1,105,18);
+    for(int v=81;v<181;v+=10)ink(185,v,436,1,18);
+    int tip=(int[]){173,252,282,210,226,257}[j];
+    if(j!=0){
+        G(-69,1,70,8,36);G(-66,2,70,2,44);G(-69,2,9,29,39);G(-69,1,2,30,45);
+        for(int i=0;i<42;i++){G(-60+i,25-i/2,1,5,36);G(-60+i,25-i/2,1,1,43);}
+        for(int i=0;i<6;i++)G(-68,5+i*4,7,1,34);
+    }else{G(-24,1,28,12,39);G(-23,2,22,2,45);}
+    for(int i=0;i<26;i++){
+        G(14-i/3,14+i,19,1,35);G(14-i/3,14+i,2,1,43);
+        if(i%4==0)G(17-i/3,14+i,12,1,39);
+    }
+    G(28,27,24,2,41);G(51,19,2,9,41);G(40,18,3,7,44);
+    int width=g.fitting==2?37:23;
+    G(66,15+mag,width,25,34);G(67,16+mag,width-2,2,h+12);
+    for(int i=0;i<width-6;i+=5){G(69+i,19+mag,3,16,38);G(69+i,19+mag,1,16,42);}
+    G(65,36+mag,width+2,4,36);G(66,37+mag,width,1,45);
+    G(100,1,tip-100,10,37);G(100,2,tip-100,2,46);G(100,8,tip-100,2,34);
+    if(j==1){
+        for(int i=0;i<5;i++){
+            int v=(i*5+tick/2)%25-6;
+            G(121,v,126,4,35);G(121,v,125,1,i%2?42:46);
+        }
+        for(int i=0;i<3;i++){G(139+i*47,-9,10,30,38);G(140+i*47,-8,2,29,44);}
+    }else if(j>=3){
+        for(int i=0;i<j+2;i++){
+            int n=120+i*15,v=(i+tick/3)%6;
+            G(n,-6,12,24,35);G(n+1,-5,9,22,h+4);G(n+2,-4,2,19,h+8);
+            G(n+1,v*3-3,9,3,h+14);G(n+3,v*3-3,5,1,15);
+        }
+    }else{
+        G(108,-3,32,18,36);
+        for(int i=0;i<6;i++)G(111+5*i,-1,2,12,44);
+    }
+    G(tip-16,-2,18,16,36);G(tip-14,-1,14,2,44);
+    for(int i=0;i<3;i++)G(tip-13+4*i,3,2,7,17);
+    if(j==2 || j==4){
+        G(24,-14,57,9,37);G(23,-22,61,11,40);G(20,-24,14,15,35);G(70,-24,19,15,36);
+        G(22,-23,63,2,44);G(86,-23,3,13,h+13);G(48,-26,9,6,43);
+    }
+    G(-2,-6,113,26,34);G(0,-5,109,19,39);G(0,-5,109,2,45);
+    G(2,15,106,2,42);G(4,-2,58,12,17);G(6,-1,40-slide,9,36);G(7,0,38-slide,2,44);
+    G(43-slide,0,5,7,46);G(61,-2,43,12,35);
+    for(int i=0;i<8;i++){G(65+i*5,-1,3,9,41);G(65+i*5,0,1,7,i<=tick%9?h+12:37);}
+    for(int i=0;i<7;i++){G(3+i*16,11,3,3,17);G(4+i*16,11,1,1,46);}
+#include "workshop_detail.inc"
+    if(g.fitting==1)for(int i=0;i<13;i++){G(104+i*4,-9,3,30,36);G(104+i*4,-9,1,30,141);}
+    if(g.fitting==3){G(15,-13,82,8,34);for(int i=0;i<9;i++)G(18+i*9,-12,7,5,192+5+(i+tick)%10);}
+    if(slide)for(int i=0;i<slide*5;i++){
+        int r=(slide*5-i)/5;G(tip+2+i,6-r,1,1+2*r,h+12);G(tip+2+i,6,1,1,15);
+    }
+    edge(184,75,438,107,39);
+#undef G
+}
+static void draw_workshop(void){
+    int a=arc_agent,j=bench_cursor;
+    Tuning g=*tuning(a,j);GunCycle *s=cycle_gun[a]+j;
+    label(18,55,2,15,"OFFICINA");
+    label(186,58,1,142,"AGENTE %02d   /   %.18s",a+1,arc_roster(a)?callsign(a):"POSTO VACANTE");
+    label(467,58,1,254,"CREDITI %ld",ingame.Credits);
+    for(int i=0;i<6;i++){
+        int y=75+i*36,owned=arm_amount(a,bench_types[i]);
+        ink(18,y,154,33,i==j?166:20);ink(18,y,3,33,owned?139:38);
+        label(28,y+7,1,i==j?15:45,"%s",gun_titles[i]);
+        label(28,y+20,1,owned?142:43,"%s",owned?"IN DOTAZIONE":"NON EQUIPAGGIATA");
+    }
+    gun_art(j,g,arc_tick);
+    label(193,83,1,43,"SIM  /  %s",gun_titles[j]);
+    ink(184,188,438,104,33);
+    label(194,197,1,15,"A   %-14s",fittings[g.fitting]);
+    label(323,197,1,142,"%s",benefits[g.fitting]);
+    label(194,213,1,15,"M   %-14s",loads[g.load+3*(j>=3)]);
+    label(323,213,1,142,"PERSONE %+d%%    VEICOLI E STRUTTURE %+d%%",bench_bonus(g,0),bench_bonus(g,1));
+    label(194,231,1,46,"%s %d/%d    CALORE +%d.%d%% A COLPO",j<3?"COLPI":"CELLE",mag_size(j,g)-s->used,mag_size(j,g),heat_gain(j,g)/10,heat_gain(j,g)%10);
+    for(int i=0;i<2;i++){
+        int y=250+i*17,v=i?g.wear:s->heat;
+        label(194,y,1,44,"%s",i?"USURA":"CALORE");ink(244,y,143,6,19);
+        ink(244,y,143*v/1000,6,v>700?220:i?251:139);
+        label(396,y,1,15,"%d.%d%%",v/10,v%10);
+    }
+    label(452,250,1,s->delay?222:142,"%s",reasons_gun[s->reason]);
+    if(s->delay)label(452,267,1,254,"%d T",s->delay);
+    else label(452,267,1,45,"REVISIONE %d CR",repair_cost(g));
+    label(18,306,1,254,"%s",bench_confirm?"INVIO  CONFERMA COSTO REVISIONE":*arc_msg?arc_msg:arc_shop()?"MODIFICHE INCLUSE   /   SALVA LA CAMPAGNA":"MODIFICHE E REVISIONE DALLA SCHERMATA EQUIPAGGIAMENTO");
+    label(18,339,1,143,"< >  AGENTE    SU GIU  ARMA    A  ACCESSORIO    M  CARICA    R  REVISIONE    TAB  TRAGUARDI    ESC");
+    label(18,351,1,45,"I BONUS INDICATI INCLUDONO ACCESSORIO E CARICA. T = PASSI DI SIMULAZIONE");
+}
+// Display only real interruptions on the active weapon. No HUD when ready.
+static void bench_status(int w,int h){
+    if(ingame.DisplayMode!=DpM_ENGINEPLY || !execute_commands)return;
+    int rows=0;
+    for(int a=0;a<4;a++){
+        struct Thing *t=arc_person(a);
+        if(!t)continue;
+        int j=bench_index(t->U.UPerson.CurrentWeapon);
+        if(j<0)continue;
+        GunCycle *s=cycle_gun[a]+j;
+        if(!s->delay)continue;
+        if(!rows){arc_prepare();memset(arc_buf,0,sizeof arc_buf);}
+        int y=32+rows++*18,c=s->reason==FEED_GUN?141:s->reason==VENT_GUN?253:221;
+        ink(432,y,198,16,17);ink(432,y,2,16,c);
+        label(439,y+3,1,15,"%02d %-10s",a+1,gun_titles[j]);
+        label(527,y+3,1,c,"%s",reasons_gun[s->reason]);
+        ink(435,y+13,193*(s->period-s->delay)/s->period,1,c);
+    }
+    if(rows)arc_present(w,h,0);
+}

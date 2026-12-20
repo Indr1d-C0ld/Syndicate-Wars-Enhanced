@@ -1,0 +1,11 @@
+GL innesti slot=3 mods=0003 changed=33 outside=0
+GL innesti slot=3 mods=0018 changed=78 outside=0
+GL innesti slot=3 mods=00c0 changed=30 outside=0
+GL innesti slot=3 mods=0600 changed=22 outside=0
+GL innesti slot=3 mods=4000 changed=78 outside=0
+GL innesti slot=3 mods=46db changed=227 outside=0
+GL cyber mode=1 changed=74 outside=0
+GL cyber mode=2 changed=227 outside=0
+GL cyber mode=4 changed=227 outside=0
+GL cyber mode=5 changed=227 outside=0
+GL VGA frame=240 changed=787767 colors=141 outside=0 HUD mismatches=0 lamps=0 sparks=0

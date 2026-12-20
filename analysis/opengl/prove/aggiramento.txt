@@ -1,0 +1,14 @@
+GL VGA palette=256 DAC=6 grid=4x4
+GL VGA frame=2 changed=721991 colors=177 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL approach actor=28 sector=0 start=6763,20442 end=6766,20667 steps=1
+GL approach actor=14 sector=2 start=6599,20386 end=6141,20192 steps=2
+GL approach actor=47 sector=1 start=6773,20722 end=6141,21142 steps=3
+GL approach actor=49 sector=3 start=6607,20778 end=5660,20667 steps=6
+GL VGA frame=60 changed=781734 colors=147 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=120 changed=787920 colors=147 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=180 changed=788044 colors=151 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL formation actor=28 sector=0 travel=222 remaining=2 prints=42
+GL formation actor=14 sector=2 travel=492 remaining=6 prints=42
+GL formation actor=47 sector=1 travel=750 remaining=9 prints=42
+GL formation actor=49 sector=3 travel=952 remaining=0 prints=42
+GL VGA frame=240 changed=787703 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0

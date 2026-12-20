@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+dir=work/gl/1280x720
+log=work/dossier-gl.log
+if [[ ${1:-} != --esporta ]]; then
+    ./compila-gl.sh
+    SWFX_DOSSIER_TEST=1 SWFX_VGA_TEST=1 ./verifica-gl.sh 1280x720 impronte >"$log"
+fi
+grep '^GL dossier' "$log"
+grep -Eq '^GL dossier active=1 .*roster=4 .*awards=[1-9]' "$log"
+grep -Eq '^GL dossier checks=[0-9]+ failures=0$' "$log"
+grep -q '^GL dossier modal=1$' "$log"
+grep -q '^GL dossier entries=88 count=30 role=1$' "$log"
+grep -q '^GL VGA frame=240 .*outside=0 HUD mismatches=0' "$log"
+grep -E '^GL workshop|^GL cyber|^GL career|^GL dossier|^GL VGA |^GL compare frame=240' "$log" >opengl/prove/dossier.txt
+python3 verifica-clinica.py | tee -a opengl/prove/dossier.txt
+for pair in 114:traguardi 125:riservato 142:squadra 083:notifica 175:carriera; do
+    ffmpeg -y -loglevel error -i "$dir/dossier-${pair%:*}.bmp" -vf vflip -frames:v 1 "grafica/dossier-${pair#*:}.png"
+done
+ffmpeg -y -loglevel error -framerate 125/8 -start_number 60 -i "$dir/dossier-%03d.bmp" -frames:v 50 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 10 -movflags +faststart grafica/dossier-notifica.mp4
+grep -q '^GL career validated' "$log"
+grep -Eq '^GL career uniforms=[1-9]' "$log"
+ffmpeg -y -loglevel error -framerate 125/6 -start_number 150 -i "$dir/dossier-%03d.bmp" -frames:v 80 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 9 -movflags +faststart grafica/dossier-carriera.mp4
+ffmpeg -y -loglevel error -start_number 143 -i "$dir/dossier-%03d.bmp" -vf 'vflip,crop=416:480:24:128,tile=4x1' -frames:v 1 grafica/dossier-ritratti.png
+grep -q '^GL cyber clinic' "$log"
+ffmpeg -y -loglevel error -i "$dir/clinica-037.bmp" -vf vflip -frames:v 1 grafica/dossier-innesti.png
+ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/clinica-%03d.bmp" -frames:v 80 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 9 -movflags +faststart grafica/dossier-innesti.mp4
+grep -q '^GL workshop six weapons' "$log"
+ffmpeg -y -loglevel error -i "$dir/officina-002.bmp" -vf vflip -frames:v 1 grafica/dossier-officina.png
+ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/officina-%03d.bmp" -frames:v 80 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 9 -movflags +faststart grafica/dossier-officina.mp4

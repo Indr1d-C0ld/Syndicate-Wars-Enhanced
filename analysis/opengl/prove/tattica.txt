@@ -1,0 +1,33 @@
+GL VGA palette=256 DAC=6 grid=4x4
+GL VGA frame=2 changed=721991 colors=177 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL London walls=12 pass=9 flank=12 other=3
+GL VGA frame=60 changed=781735 colors=141 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL brace frame=98 civil=0 id=49 age=103 pose=7418 side=1 x=633 y=355 h=76
+GL brace frame=100 civil=0 id=49 age=359 pose=7426 side=1 x=633 y=356 h=76
+GL brace frame=100 civil=0 id=47 age=33 pose=7419 side=1 x=637 y=396 h=73
+GL brace frame=102 civil=0 id=49 age=615 pose=7434 side=1 x=633 y=357 h=76
+GL brace frame=102 civil=0 id=14 age=15 pose=7420 side=1 x=486 y=398 h=70
+GL brace frame=102 civil=0 id=47 age=289 pose=7427 side=1 x=637 y=397 h=73
+GL brace frame=104 civil=0 id=49 age=871 pose=7442 side=1 x=633 y=357 h=76
+GL brace frame=104 civil=0 id=14 age=271 pose=7428 side=1 x=486 y=398 h=70
+GL brace frame=104 civil=0 id=47 age=545 pose=7435 side=1 x=637 y=398 h=73
+GL brace frame=104 civil=0 id=28 age=249 pose=7419 side=1 x=538 y=419 h=73
+GL brace frame=106 civil=0 id=49 age=1127 pose=7450 side=1 x=633 y=358 h=76
+GL brace frame=106 civil=0 id=14 age=527 pose=7436 side=1 x=486 y=399 h=70
+GL brace frame=106 civil=0 id=47 age=801 pose=7443 side=1 x=637 y=399 h=73
+GL brace frame=106 civil=0 id=28 age=505 pose=7427 side=1 x=538 y=420 h=73
+GL brace frame=108 civil=0 id=49 age=1383 pose=7458 side=1 x=633 y=359 h=76
+GL brace frame=108 civil=0 id=14 age=783 pose=7444 side=1 x=486 y=400 h=70
+GL brace frame=108 civil=0 id=47 age=1057 pose=7451 side=1 x=637 y=399 h=73
+GL brace frame=108 civil=0 id=28 age=761 pose=7435 side=1 x=538 y=421 h=73
+GL brace frame=110 civil=0 id=14 age=1039 pose=7452 side=1 x=482 y=401 h=70
+GL brace frame=110 civil=0 id=47 age=1313 pose=7459 side=1 x=641 y=400 h=73
+GL brace frame=110 civil=0 id=28 age=1017 pose=7443 side=1 x=538 y=422 h=73
+GL brace frame=112 civil=0 id=14 age=1295 pose=7460 side=1 x=477 y=401 h=70
+GL brace frame=112 civil=0 id=28 age=1273 pose=7451 side=1 x=538 y=422 h=73
+GL brace frame=114 civil=0 id=28 age=1529 pose=7459 side=1 x=538 y=422 h=73
+GL VGA frame=120 changed=787824 colors=148 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL tactical id=14 travel=305 clouds=12
+GL tactical id=47 travel=304 clouds=12
+GL VGA frame=180 changed=788054 colors=141 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=240 changed=787708 colors=141 outside=0 HUD mismatches=0 lamps=0 sparks=0

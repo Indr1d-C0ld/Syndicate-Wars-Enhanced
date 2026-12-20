@@ -1,0 +1,50 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+export SWFX_RENDERER=gl
+unset SWFX_GL_VGA SWFX_GL_BUILDINGS SWFX_GL_AA SWFX_GL_SSAA SWFX_GL_PACK SWFX_GL_AF SWFX_GL_LIGHTING SWFX_GL_ACTORS SWFX_GL_SHAPES SWFX_GL_CARS SWFX_GL_FX SWFX_CITY
+args=()
+while (($#)); do
+    case "$1" in
+        --vga) export SWFX_GL_VGA=1; shift; set -- --effetti --hd --aa "$@"; continue ;;
+        --ambiente) export SWFX_CITY=1; shift; set -- --effetti --hd "$@"; continue ;;
+        --terreno) export SWFX_RENDERER=terrain ;;
+        --edifici) export SWFX_RENDERER=terrain SWFX_GL_BUILDINGS=1 ;;
+        --hd|--texture=*)
+            export SWFX_RENDERER=terrain SWFX_GL_BUILDINGS=1 SWFX_GL_SSAA=1
+            name=neon; if [[ $1 != --hd ]]; then name=${1#*=}; fi
+            [[ $name =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Nome mod non valido" >&2; exit 2; }
+            export SWFX_GL_PACK="$PWD/mods/$name"
+            [[ -f $SWFX_GL_PACK/materiali.txt ]] || { echo "Mod mancante in $SWFX_GL_PACK" >&2; exit 2; } ;;
+        --af=1|--af=2|--af=4|--af=8|--af=16) export SWFX_GL_AF=${1#*=} ;;
+        --af=*) echo "Valori AF ammessi 1, 2, 4, 8, 16" >&2; exit 2 ;;
+        --effetti|--veicoli|--sagome|--sprite|--sprite=*)
+            if [[ $1 == --effetti ]]; then export SWFX_GL_FX=1 SWFX_GL_LIGHTING=1; fi
+            if [[ $1 == --veicoli || $1 == --effetti ]]; then export SWFX_GL_CARS=1; fi
+            if [[ $1 == --sagome || $1 == --veicoli || $1 == --effetti ]]; then export SWFX_GL_SHAPES=1; fi
+            name=metro; if [[ $1 == --sprite=* ]]; then name=${1#*=}; fi
+            [[ $name =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Nome mod non valido" >&2; exit 2; }
+            export SWFX_GL_ACTORS="$PWD/mods/$name" SWFX_RENDERER=terrain SWFX_GL_SSAA=1 SWFX_GL_BUILDINGS=1
+            [[ -f $SWFX_GL_ACTORS/sprite.txt ]] || { echo "Manca $SWFX_GL_ACTORS/sprite.txt" >&2; exit 2; } ;;
+        --illuminazione) export SWFX_RENDERER=terrain SWFX_GL_BUILDINGS=1 SWFX_GL_SSAA=1 SWFX_GL_LIGHTING=1 ;;
+        --ssaa) export SWFX_RENDERER=terrain SWFX_GL_BUILDINGS=1 SWFX_GL_SSAA=1 ;;
+        --aa) export SWFX_GL_AA=1 ;;
+        --help)
+            echo "Uso: ./avvia-gl.sh [--terreno|--edifici|--ssaa|--hd|--texture=nome] [--sprite[=nome]|--sagome|--veicoli|--effetti|--ambiente|--vga] [--illuminazione] [--af=8] [--aa] [opzioni panoramiche]"
+            echo "Maiusc + F9 apre il Dossier in partita singola. Tab scorre Traguardi, Squadra, Carriera, Innesti e Officina. Armi da Equipaggiamento, innesti dal criolaboratorio."
+            echo "--ambiente abilita perforazioni locali, varchi pedonali, reazioni dei difensori, navigazione attraverso le brecce, aggiramenti coordinati, rimbalzi, schegge, usura dei veicoli, incendi tra vani, esplosioni degli impianti, proiezione degli arredi, crolli da calore, urti dei detriti, ingombri temporanei, incendi ed esplosioni dei veicoli e fuga dei civili in partita singola. Include --effetti e --hd."
+            echo "--effetti include veicoli, illuminazione ed effetti dinamici. --veicoli include sagome e materiali dei mezzi."
+            echo "--sagome include Metro, impermeabili HD, innesti individuali e cittadini HD."
+            echo "--sprite carica mods/metro per personaggi e veicoli. Include SSAA. Con --aa attenua anche i bordi delle sagome."
+            echo "--illuminazione aggiunge luci colorate, bagliori e ombre morbide. Include SSAA."
+            echo "--vga attiva 256 colori sulla scena, sprite, armi, riflessi e scintille. Include --effetti --hd --aa."
+            echo "--hd attiva la mod neon e SSAA. --texture=nome carica mods/nome. --af imposta il filtro anisotropico della mod (1, 2, 4, 8, 16)."
+            echo "--ssaa include terreno ed edifici con quattro campioni per pixel (2×2)."
+            echo "--edifici include il terreno. --aa attenua le scalettature della scena."
+            exec ./avvia-wide.sh --help ;;
+        --|-[a-zA-Z]*) args+=("$@"); break ;;
+        *) args+=("$1") ;;
+    esac
+    shift
+done
+exec ./avvia-wide.sh "${args[@]}"

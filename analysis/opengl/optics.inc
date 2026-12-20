@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Draw localized passes on visible scenery before compositing the particles.
+// A geometry tag of 255 denotes asphalt. 1 is other ground, 2..254 are faces.
+enum OpticalLayer {RESIDUE,REFLECTION,SHAFT,THERMAL,WAVE,DUST,CONTACT,CAST_SHADOW,GLOW,OPTICAL_LAYERS};
+enum { PROFILE_MARK=20 };
+typedef struct {int x,y,z,kind;Uint32 seed;} Deposit;
+static Deposit deposits[192];
+static unsigned deposit_next;
+static Billboard optical[OPTICAL_LAYERS][192];
+static int optical_count[OPTICAL_LAYERS],optic_test,optic_map,optic_mission;
+static GLuint optic_program,scene_copy;
+static int copy_w,copy_h,action_test;
+static const char *optic_fragment=
+"#version 330 core\n"
+"uniform usampler2D overlay,geometry,visibility,people,outlines;"
+"uniform sampler2D image;uniform bool dressed,shaped;uniform vec2 screenSize;uniform float clockTime;"
+"in vec2 uv;flat in vec4 paint,params;out vec4 color;"
+"float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.103,.111,.097));a+=dot(a,a.yzx+17.33);return fract((a.x+a.y)*a.z);}"
+"float noise2(vec2 p){vec2 b=floor(p),f=smoothstep(vec2(0),vec2(1),fract(p));"
+"return mix(mix(hash(b),hash(b+vec2(1,0)),f.x),mix(hash(b+vec2(0,1)),hash(b+1.),f.x),f.y);}"
+"bool clearPixel(ivec2 p){"
+"if(any(lessThan(p,ivec2(0)))||any(greaterThanEqual(p,ivec2(screenSize))))return false;"
+"ivec2 q=ivec2(p.x/8,p.y);uint b=1u<<uint(p.x&7);"
+"if((texelFetch(overlay,q,0).r&b)!=0u || (texelFetch(visibility,q,0).r&b)==0u)return false;"
+"if(dressed && texelFetch(people,p,0).a!=0u)return false;"
+"return !shaped || texelFetch(outlines,p,0).b==0u;}"
+"void main(){ivec2 p=ivec2(gl_FragCoord.xy);p.y=int(screenSize.y)-1-p.y;"
+"if(!clearPixel(p))discard;"
+"uint d=texelFetch(geometry,2*p,0).g;bool floorTile=(d==1u || d==255u);"
+"if(d==0u || (!floorTile && params.w>float(d)+2.))discard;"
+"float r=length(uv),alpha=paint.a;vec3 c=paint.rgb;float seed=params.z;"
+"int kind=int(params.x);float time=clockTime;"
+"if(kind>=5){if(!floorTile)discard;"
+"if(kind==8){float fade=1.-smoothstep(.0,1.,r);"
+"c=vec3(1.,.32,.052);alpha*=fade*fade*(.7+.3*noise2(uv*43.));}"
+"else if(kind==5){float n=noise2(uv*12.);float grain=noise2(uv*78.);"
+"alpha*=(1.-smoothstep(.19,.96,r+.34*(n-.5)))*(.4+.56*grain);"
+"c=vec3(.56,.49,.40)*(.71+.55*grain);}"
+"else if(kind==6)alpha*=1.-smoothstep(.42,1.,r);"
+"else{float pen=.10+.24*(uv.x+1.);"
+"alpha*=(1.-smoothstep(1.-pen,1.,abs(uv.y)))*(1.-smoothstep(.54,1.,abs(uv.x)));}}"
+"else if(kind==0){"
+"if((params.w<0.)!=floorTile || (!floorTile && abs(float(d)-params.w)>5.))discard;"
+"float grit=noise2(uv*67.+seed),n=noise2(uv*8.+seed);"
+"float a=atan(uv.y,uv.x);float edge=r+.28*(n-.5)+.19*(grit-.5)+.04*sin(17.*a+seed);"
+"float ring=1.-smoothstep(.0,.11,abs(edge-.57));"
+"c+=vec3(.15,.125,.095)*ring*grit+.035*n;"
+"alpha*=(1.-smoothstep(.15,.93,edge))*(.63+.37*grit);"
+"if(paint.b>.45){float branch=abs(sin(7.*a+5.*n+2.*sin(18.*r)));"
+"float aa=clamp(fwidth(branch)*.83,.12,.58);"
+"c=paint.rgb*(.30+.42*grit);alpha=max(alpha*.13,(1.-smoothstep(.03,.16+aa,branch))*(1.-smoothstep(.37,.86,r)));}"
+"else if(paint.g>.45){c=vec3(.025,.055,.07)+paint.rgb*ring*.53;alpha=max(alpha*.69,ring*.72);}"
+"else if(paint.r>.7){c=vec3(.08,.017,.007)+vec3(.64,.13,.01)*smoothstep(.64,.98,grit)*ring;"
+"alpha=1.-smoothstep(.24,.95,edge);}"
+"else if(paint.r>.07){float crack=abs(sin(a*6.+n+.4*sin(21.*r)));"
+"alpha=max(alpha,(1.-smoothstep(.0,.17,crack))*(1.-smoothstep(.2,.87,r)));"
+"c=mix(vec3(.015,.011,.014),vec3(.61,.53,.42),ring*.67);}"
+"}else if(kind==1){"
+"if(d!=255u)discard;"
+"float y=uv.y*.5+.5;float ripple=noise2(vec2(uv.x*3.,uv.y*77.)+seed);"
+"float u=uv.x+.28*(ripple-.5)+.09*(noise2(uv*19.)-.5);"
+"float rough=.25+.75*noise2(vec2(uv.x*12.,uv.y*206.)+seed);"
+"float glint=exp(-abs(u)*19.)*.9+exp(-u*u*5.)*.41;"
+"alpha*=glint*rough*(1.-smoothstep(.0,1.,y))*smoothstep(0.,.08,y);"
+"}else if(kind==2){"
+"float y=uv.y*.5+.5;float width=.17+.83*y;"
+"float density=0.;vec2 flow=vec2(.13*time,.29*time);"
+"for(int i=0;i<5;i++){float z=float(i)*.21;"
+"vec2 q=vec2((uv.x+.12*sin(uv.y*3.+seed+z))/width,y);"
+"float fog=noise2(q*vec2(2.7,4.7)+flow+seed+z*2.7);"
+"density+=exp(-q.x*q.x*2.9)*(.19+.81*fog);}"
+"alpha*=density*.2*smoothstep(0.,.23,y)*(1.-smoothstep(.6,1.,y));"
+"}else{"
+"if(r>=1.)discard;if(kind==3){"
+"vec2 q=uv*vec2(4.,6.)+vec2(.29*time,1.66*time)+seed;"
+"q.x+=.74*sin(uv.y*4.+time*2.+seed)+.5*noise2(q*.67);"
+"vec2 shift=vec2(noise2(q)-.5,noise2(q*.77+9.)-.5);"
+"shift+=.32*(noise2(q*2.7+time)-.5);"
+"vec2 delta=shift*vec2(9.,4.)*(screenSize.y/720.)*(1.-smoothstep(.12,1.,r));"
+"ivec2 dst=p+ivec2(round(delta));"
+"if(!clearPixel(dst) || texelFetch(geometry,2*dst,0).g!=d)discard;"
+"c=texelFetch(image,ivec2(dst.x,int(screenSize.y)-1-dst.y),0).rgb;"
+"}if(kind==4){"
+"float edge=r-.81+.033*(noise2(uv*8.+seed)-.5);"
+"float band=exp(-edge*edge*173.);float wake=exp(-pow(abs(edge+.128)*14.,2.));"
+"float response=band-.52*wake;if(max(band,wake)<.008)discard;"
+"vec2 v=uv*vec2(1.,.56);"
+"ivec2 src=p+ivec2(round(v*response*(screenSize.y/720.)*16.*alpha));"
+"if(!clearPixel(src)||texelFetch(geometry,2*src,0).g!=d)discard;"
+"c=texelFetch(image,ivec2(src.x,int(screenSize.y)-1-src.y),0).rgb;"
+"float aa=max(.012,.8*fwidth(edge));"
+"c+=(paint.r>0.?paint.rgb*.75:vec3(.41,.32,.22))*(1.-smoothstep(.007,.03+aa,abs(edge)));"
+"c*=1.-.33*wake;alpha*=max(band,.69*wake);"
+"}else alpha*=1.-smoothstep(.42,.99,r);}"
+"color=vec4(c,clamp(alpha,0.,1.));}";
+static void reset_deposits(void){
+    memset(deposits,0,sizeof deposits);deposit_next=0;
+    optic_map=current_map;optic_mission=ingame.CurrentMission;
+}
+static void init_optics(void){
+    reset_deposits();copy_w=copy_h=0;
+    optic_test=verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_OPTICS_TEST");
+    optic_program=program(plume_vertex,optic_fragment,0);
+    if(!optic_program)return;
+    glGenTextures(1,&scene_copy);
+    glUseProgram(optic_program);
+    sampler(optic_program,"image",2);sampler(optic_program,"overlay",3);
+    sampler(optic_program,"geometry",4);sampler(optic_program,"visibility",5);
+    sampler(optic_program,"people",13);sampler(optic_program,"outlines",14);
+    glUseProgram(prog);
+}
+static void leave_mark(int x,int y,int z,int kind){
+    if(!optic_program || x<0 || z<0 || x>=32768 || z>=32768)return;
+    // Small impact pits stay on the wall at their observed height. Large
+    // residues land on the terrain, even when a fire started above ground.
+    int ground=ground_height(x,z);
+    if(kind!=STRIKE_FX || abs(y-ground)<65)y=ground;
+    int side=kind==STRIKE_FX?24:95;
+    for(int i=0;i<192;i++){
+        Deposit *e=deposits+i;
+        if(e->kind==kind && abs(x-e->x)<side && abs(z-e->z)<side && abs(y-e->y)<side)return;
+    }
+    deposits[deposit_next++%192]=(Deposit){x,y,z,kind,mix_citizen(31u*x+z+kind)};
+}
+static void optic(int layer,float x,float y,float a,float b,float rot,float seed,int rgb,float opacity,int depth){
+    if(optical_count[layer]>=192 || opacity<=.002f || x+a+b<0 || y+a+b<0 || x-a-b>hi_w || y-a-b>hi_h)return;
+    optical[layer][optical_count[layer]++]=(Billboard){{x,y,a,b},
+        {(rgb>>16)/255.f,((rgb>>8)&255)/255.f,(rgb&255)/255.f,opacity},{layer,rot,seed,depth}};
+}
+static int wet_street(void){
+    int m=ingame.CurrentMission;
+    return m>=0 && m<MISSIONS_MAX_COUNT && (mission_list[m].Atmosphere>>4)==MWeathr_Rainy;
+}
+static void reflect_lamps(void){
+    if(!fx_active || !optic_program)return;
+    int wet=wet_street();
+    for(int i=0;i<light_count;i++){
+        if(lamp_ids[i]<0)continue; // transient sources already use radiant()
+        int rgb=0;
+        for(int c=0;c<3;c++)rgb=rgb*256+(int)(255*tints[i][c]);
+        float radius=sources[i][2],length=radius*(wet?.81f:.48f);
+        optic(REFLECTION,sources[i][0],sources[i][1]+length*.86f,radius*.34f,length,
+            0,lamp_ids[i]%137,rgb,sources[i][3]*(wet?.56f:.21f),0);
+    }
+}
+static void radiant(float x,float y,float radius,int depth,int rgb,float strength,float seed,int heat){
+    vga_lamp(x,y,radius,rgb,strength);
+    if(!optic_program || strength<.03f)return;
+    int wet=wet_street();
+    float length=radius*(wet?1.32f:.89f);
+    optic(REFLECTION,x,y+length*.86f,radius*.61f,length,0,seed,rgb,strength*(wet?1.32f:.76f),depth);
+    optic(SHAFT,x-radius*.09f,y-radius*.48f,radius*.74f,radius*.91f,-.12f,seed,rgb,.39f*strength,depth);
+    if(heat)optic(THERMAL,x,y-radius*.57f,radius*.49f,radius*.84f,0,seed,0,strength,depth);
+}
+static void project_deposits(void){
+    for(int i=0;i<192;i++){
+        Deposit e=deposits[i];
+        if(!e.kind || abs(e.x-engn_xc)>9500 || abs(e.z-engn_zc)>9500)continue;
+        int ground=abs(e.y-ground_height(e.x,e.z))<65;
+        struct ShEnginePoint p=project_piece((PanelPoint){e.x,e.y,e.z});
+        float size=overall_scale*(e.kind==STRIKE_FX?.034f:e.kind==FIRE_FX?.135f:.205f);
+        int profile=e.kind-PROFILE_MARK;
+        int tint=profile==INCENDIARY?0xff3300:profile==PLASMA?0x21ea70:
+                 profile==ELECTRIC?0xac79ff:e.kind==STRIKE_FX?0x271c19:0x100b0b;
+        float width=profile==INCENDIARY?1.52f:profile==ELECTRIC?1.27f:1;
+        optic(RESIDUE,p.X,p.Y,size*width,size*(ground?.53f:.92f),0,e.seed%173,
+            tint,.95f,ground?-1:SDL_clamp(128+p.Depth/48,2,254));
+    }
+}
+// The verification camera follows the ambulance. Find the nearest ground
+// point to a screen anchor once, then keep the site fixed in map space.
+static void emit_pulse(int,int,int,int,int,int,int);
+static void optics_fixture(void){
+    static int x,y,z;
+    if(frames<68)return;
+    if(!deposit_next){
+        int best=0x7fffffff;
+        for(int dx=-960;dx<=960;dx+=16)for(int dz=-960;dz<=960;dz+=16){
+            int xx=engn_xc+dx,zz=engn_zc+dz,yy=ground_height(xx,zz);
+            struct ShEnginePoint p=project_piece((PanelPoint){xx,yy,zz});
+            int u=p.X-hi_w*.245f,v=p.Y-hi_h*.39f;
+            int err=u*u+v*v;
+            if(err<best){best=err;x=xx;y=yy;z=zz;}
+        }
+        emit_pulse(BURST_FX,-4000,x,y,z,21,30);
+        for(int i=1;i<=5;i++)leave_mark(x+i*51,y,z+157+i*22,STRIKE_FX);
+    }
+    if(frames<162)emit_pulse(FIRE_FX,-4001,x,y,z,9,2);
+}
+static void optics_draw(int w,int h,int check){
+    if(!optic_program)return;
+    glUseProgram(optic_program);
+    glUniform2f(glGetUniformLocation(optic_program,"screenSize"),w,h);
+    glUniform1f(glGetUniformLocation(optic_program,"clockTime"),(render_anim_turn%1048576)/4096.f);
+    sampler(optic_program,"dressed",actors_active);
+    sampler(optic_program,"shaped",actors_active && shape_on && (shape_count || civil_count || car_count));
+    glEnable(GL_BLEND);
+    size_t bytes=(size_t)w*h*4;
+    Uint8 *old=check && (flash_test || optic_test || action_test || room_test)?malloc(bytes):NULL,*now=old?malloc(bytes):NULL;
+    if(now)glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,old);
+    for(int k=0;k<OPTICAL_LAYERS;k++){
+        if(!optical_count[k])continue;
+        if(k==THERMAL || (k==WAVE && !optical_count[THERMAL])){
+            bind2(2,scene_copy);
+            if(copy_w!=w || copy_h!=h){
+                glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,w,h,0,GL_RGBA,GL_UNSIGNED_BYTE,NULL);
+                copy_w=w;copy_h=h;
+            }
+            glCopyTexSubImage2D(GL_TEXTURE_2D,0,0,0,0,0,w,h);
+        }
+        glBlendFuncSeparate(GL_SRC_ALPHA,(k==REFLECTION || k==SHAFT || k==GLOW)?GL_ONE:GL_ONE_MINUS_SRC_ALPHA,GL_ZERO,GL_ONE);
+        for(int i=0;i<optical_count[k];i+=64){
+            int n=SDL_min(64,optical_count[k]-i);
+            glUniform4fv(glGetUniformLocation(optic_program,"data[0]"),n*3,optical[k][i].xywh);
+            glDrawArrays(GL_TRIANGLES,0,n*6);
+        }
+        if(now){
+            glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,now);
+            unsigned changed=0,invalid=0;
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                int j=4*((h-1-y)*w+x),b=y*mask_width+x/8;
+                if(!memcmp(old+j,now+j,3))continue;
+                changed++;
+                if(((mask[b]|~visible[b])&(1<<(x%8))) ||
+                   (actors_active && actors[y*w+x].layer) ||
+                   (actors_active && shape_on && (shape_count || civil_count || car_count) && shapes[y*w+x].pose))invalid++;
+            }
+            fprintf(stderr,"GL optics frame=%d layer=%d count=%d changed=%u outside=%u\n",frames,k,optical_count[k],changed,invalid);
+            Uint8 *tmp=old;old=now;now=tmp;
+        }
+    }
+    free(old);free(now);
+    if(optical_count[THERMAL] || optical_count[WAVE])bind2(2,tex[2]);
+    glDisable(GL_BLEND);glUseProgram(prog);
+}

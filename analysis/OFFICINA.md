@@ -1,0 +1,49 @@
+# Officina · Armi individuali
+
+[Animazione del banco](grafica/dossier-officina.mp4) · [Impatti in VGA](grafica/officina-impatti.mp4) · [Clinica aggiornata](grafica/dossier-innesti.mp4) · [Galleria](grafica/dossier.html)
+
+Avvia `./avvia-gl.sh --vga --ambiente 1280x720` dalla radice. In partita singola apri **Equipaggiamento** alla base, premi **Maiusc + F9** e seleziona **05 Officina**. Puoi usare Tab, le frecce verticali, la rotellina o il mouse. Le frecce orizzontali cambiano agente.
+
+- **A** cambia accessorio e **M** cambia munizione o carica. Le scelte sono gratuite e immediate per le armi possedute. L'anteprima mostra anche le armi ancora da acquistare.
+- **R** prepara una revisione a pagamento. **Invio** conferma. Un altro comando annulla la conferma. Il costo è di 2 crediti per ogni punto di usura su 1000.
+- Salva la campagna per conservare le modifiche. Configurazione e usura seguono la coppia agente e tipo di arma, anche in riserva e dopo una vendita. Il file complementare SWID003 accetta le versioni SWID001 e SWID002. I vecchi profili partono con armi standard e senza usura.
+- In missione l'Officina è consultabile. Durante un'interruzione compare un indicatore con numero dell'agente, arma, motivo e tempo residuo. Le notifiche di traguardo hanno precedenza.
+
+## Bilanciamento iniziale
+
+| Arma | Colpi o celle | Calore per tiro | Ricarica in passi |
+|---|---:|---:|---:|
+| Uzi | 16 | 9,4% | 18 |
+| Minigun | 30 | 8,4% | 30 |
+| Fucile di precisione | 5 | 29% | 96 |
+| Laser | 8 | 23,2% | 22 |
+| Elettrolaser | 7 | 24,2% | 24 |
+| Fascio | 6 | 28,5% | 28 |
+
+La ricarica è automatica, senza scorte aggiuntive da acquistare. Restano i costi in energia del gioco. Il calore cala di un punto percentuale a passo anche con l'arma riposta. Al 100% si attiva un blocco di 32 passi. Se il caricatore è vuoto, la ricarica segue il raffreddamento. Con un'usura oltre il 55% si accumula il rischio di inceppamento. La soglia è deterministica e indipendente da zoom e frequenza dei fotogrammi. Il blocco dura 26 passi, 106 per il fucile di precisione. Il tempo di riarmo nativo può sovrapporsi a questi intervalli. A inizio missione si ripristinano caricatori, temperatura e contatori temporanei.
+
+| Accessorio | Vantaggio e costo |
+|---|---|
+| Standard | Parametri di base |
+| Dissipatore | Raffreddamento di 2,1 punti percentuali a passo |
+| Serbatoio | Capacità aumentata del 50%, arrotondata per eccesso. Ricarica più lunga di 7 passi |
+| Amplificatore | +10% di danni, +4,2 punti di calore e +3 punti di usura per colpo |
+
+| Munizione o carica | Persone | Veicoli ed edifici |
+|---|---:|---:|
+| Standard | Invariato | Invariato |
+| Perforante o concentrata | −12% | +35% |
+| Frangibile o diffusa | +18% | −22% |
+
+Le varianti speciali aggiungono 2,3 punti di calore e un punto di usura a colpo. L'usura base cresce di 2 punti per le automatiche e 6 per le altre armi. Il bonus dell'amplificatore si somma alla carica. I modificatori della tabella riguardano i colpi diretti riconosciuti dal motore, esclusi i compagni controllati. Restano separate le specializzazioni e i moduli della Carriera. Le armi balistiche modificano anche l'intensità dell'urto sulle superfici di collisione. La variante perforante aumenta il danno contro bersagli rigidi. Con `--ambiente` può anche [perforare le coperture](COPERTURE.md) e proseguire con energia ridotta.
+
+## Disegno e verifiche
+
+I traccianti balistici usano gli estremi restituiti dal gioco. Le cariche speciali distinguono scie, lampi e dispersione dei frammenti. Il materiale visibile guida la risposta grafica, mentre i danni usano i dati della simulazione. La maschera delle armi in combattimento mostra accenti metallici, calore e usura. A riposo il ciclo di servizio riusa le pose di manipolazione e, per Uzi e fucile, il caricatore espulso. Le configurazioni illustrate nei filmati sono dimostrative.
+
+La clinica applica un secondo passaggio di disegno a 192 × 240 pixel al modello diagnostico. Aggiunge profili delle piastre, ottiche, fibre, pistoni, giunti, costole e rotore toracico nella palette VGA.
+
+- [Simulazione e manutenzione](opengl/workshop.inc) · [Agganci al port](opengl/movement.py) · [Banco animato](opengl/workshop_ui.inc) · [Dettagli della clinica](opengl/clinic_detail.inc)
+- [Prove sui sei modelli](opengl/workshop_test.inc) · [Controlli del Dossier](opengl/prove/dossier.txt) · [Prove degli impatti](opengl/prove/officina.txt)
+
+Esegui `./analysis/cattura-dossier.sh` e poi `./analysis/cattura-officina.sh` per ricostruire le anteprime. La prima prova usa un profilo temporaneo e dati di squadra simulati. La seconda presenta cinque esempi di impatto sullo scenario della missione, alternando le due cariche speciali.

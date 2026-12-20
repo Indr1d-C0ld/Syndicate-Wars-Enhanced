@@ -1,0 +1,17 @@
+GL VGA palette=256 DAC=6 grid=4x4
+GL VGA frame=2 changed=721991 colors=177 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL career uniforms=4
+GL VGA frame=60 changed=781735 colors=144 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL dossier active=1 mode=50 field=1 mission=1 roster=4 guns=3 awards=5
+GL workshop six weapons, loads, heat, feed, stoppages, repair and persistence checked
+GL cyber clinic, recovery, five faults, energy, stride, hit, persuasion and migration checked
+GL career validated identity, transfer, XP, modifiers, losses, sidecar and legacy archive
+GL dossier checks=4064 failures=0
+GL dossier entries=88 count=30 role=1
+GL VGA frame=120 changed=787970 colors=174 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL VGA frame=180 changed=788109 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL dossier modal=1
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL VGA frame=240 changed=787763 colors=147 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL cyber frames=80 colours=123 outside=0
+GL workshop frames=80 colours=53 outside=0

@@ -1,0 +1,11 @@
+GL VGA palette=256 DAC=6 grid=4x4
+GL VGA frame=2 changed=721991 colors=177 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=60 changed=781735 colors=141 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL shot frame=96 style=1 material=2 fragments=13 bounces=0
+GL VGA frame=120 changed=787946 colors=181 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL shot frame=126 style=2 material=3 fragments=19 bounces=1
+GL shot frame=156 style=3 material=4 fragments=13 bounces=0
+GL VGA frame=180 changed=788082 colors=184 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL shot frame=186 style=4 material=1 fragments=13 bounces=0
+GL shot frame=216 style=5 material=5 fragments=13 bounces=0
+GL VGA frame=240 changed=787767 colors=141 outside=0 HUD mismatches=0 lamps=0 sparks=0

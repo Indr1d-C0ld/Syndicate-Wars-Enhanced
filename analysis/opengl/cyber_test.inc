@@ -1,0 +1,65 @@
+{
+    int old_screen=screentype;
+    arc_key(SDLK_TAB);
+    CHECK(arc_tab==3 && clinic_order(1));
+    screentype=SCRT_CRYO;research.ModsCompleted=0;
+    clinic_zone=2;clinic_select();
+    CHECK(clinic_order(1) && !implant_level(0,2));
+    research.ModsCompleted=0xffff;
+    clinic_zone=0;clinic_select();
+    CHECK(clinic_order(1) && !implant_level(0,0));
+    clinic_zone=2;clinic_select();
+    ingame.Credits=0;CHECK(clinic_order(1) && !implant_level(0,2));
+    ingame.Credits=999999;
+    arc_key(SDLK_RETURN);CHECK(clinic_confirm && !implant_level(0,2));
+    arc_key(SDLK_RETURN);
+    CHECK(implant_level(0,2)==1 && ingame.Credits==999999-10*mod_defs[7].Cost);
+    CHECK(cybmod_chest_level(&players[local_player_no].Mods[0])==1);
+    arc_key(SDLK_SPACE);CHECK(aug[staff_id(0)].enabled==4 && drive_state(0,2)==1);
+    clinic_zone=0;clinic_level=3;CHECK(clinic_order(1) && !implant_level(0,0));
+    career_file(6,1);career_clear();career_file(6,0);
+    CHECK(aug[staff_id(0)].recovery[2]==96 && aug[staff_id(0)].enabled==4);
+    ingame.DisplayMode=DpM_ENGINEPLY;
+    struct Thing keep=*agent;
+    agent->U.UPerson.UMod.Mods=0x46db;
+    agent->U.UPerson.MaxEnergy=1000;agent->U.UPerson.Energy=500;
+    agent->U.UPerson.MaxHealth=100;agent->Health=60;
+    agent->Flag|=TngF_PlayerAgent;
+    bus[0]=(Bus){0};
+    for(int i=0;i<95;i++)cyber_step();
+    CHECK(aug[staff_id(0)].recovery[2]==1 && !drive_level(0,2));
+    cyber_step();drive_pulse(0,agent);
+    CHECK(drive_level(0,2)==3 && agent->U.UPerson.Energy==490);
+    aug[staff_id(0)].enabled=31;drive_pulse(0,agent);
+    CHECK(bus[0].online==31 && agent->U.UPerson.Energy==449);
+    int dx=100,dz=-100;cyber_stride(agent,&dx,&dz);
+    CHECK(dx==115 && dz==-115);
+    CHECK(career_persuasion(agent,100)==82);
+    CHECK(career_hit(&target,agent,100,DMG_LASER)==79);
+    CHECK(career_hit(agent,&target,100,DMG_UZI)==127);
+    for(int z=0;z<5;z++){
+        int type=z==3?DMG_ELLASER:z==4?DMG_LASER:DMG_UZI;
+        agent->U.UPerson.Angle=0;
+        cyber_trauma(agent,100,type,z==1?100:0,z==0?-100:0,z==1?0:100);
+        CHECK(bus[0].fault[z] && drive_state(0,z)==2 && !drive_level(0,z));
+        CHECK(bus[0].online==(31u&~(1u<<z)));
+        for(int i=0;i<160;i++)cyber_step();
+        agent->U.UPerson.Energy=500;drive_pulse(0,agent);
+        CHECK(drive_state(0,z)==5 && !bus[0].fault[z]);
+    }
+    agent->U.UPerson.Energy=105;drive_pulse(0,agent);
+    CHECK(!bus[0].online && agent->U.UPerson.Energy==105);
+    *agent=keep;
+    ingame.DisplayMode=DpM_PURPLEMNU;screentype=old_screen;
+    StaffFile v1={.tag="SWID001",.faction=background_type,.count=cryo_agents.NumAgents};
+    memcpy(v1.names,cryo_agents.RandomName,32);v1.team[0]=*member(0);
+    char path[1100];snprintf(path,sizeof path,"%s.agents-6",arc_file);
+    FILE *fixture=fopen(path,"wb");
+    if(fixture){fwrite(&v1,offsetof(StaffFile,drives),1,fixture);fclose(fixture);}
+    Career others[3]={*member(1),*member(2),*member(3)};
+    career_file(6,0);
+    CHECK(!staff_fault && member(0)->xp==354 && !aug[staff_id(0)].enabled);
+    for(int i=0;i<3;i++)*member(i+1)=others[i];
+    arc_tab=2;clinic_zone=2;
+    fprintf(stderr,"GL cyber clinic, recovery, five faults, energy, stride, hit, persuasion and migration checked\n");
+}

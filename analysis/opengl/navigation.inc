@@ -1,0 +1,296 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Local A* on a 192-unit lattice. Extra nodes straddle narrow apertures
+// whose centres would otherwise fall between two lattice lines.
+enum { NAV_SIDE=25, GRID_N=NAV_SIDE*NAV_SIDE, NODE_N=GRID_N+2*GAP_LIMIT+1, LEG_N=48 };
+typedef struct {float x,z;} NavPoint;
+typedef struct {
+    NavPoint path[LEG_N],goal,focus,prior;
+    int count,next,uid,target,target_uid,group,sector,stalled,portal;
+    unsigned retry,until,stamp,last_dust;
+} Route;
+#include "navigation_fx.inc"
+static Route routes[THINGS_LIMIT];
+static unsigned nav_turn;
+static int nav_cursor=1;
+static void reset_navigation(void){
+    clear_tracks();
+    memset(routes,0,sizeof routes);nav_turn=0;nav_cursor=1;
+}
+static NavPoint nav_pos(const struct Thing *t){return (NavPoint){t->X/256.f,t->Z/256.f};}
+static float nav_dist(NavPoint a,NavPoint b){return hypotf(a.x-b.x,a.z-b.z);}
+static int nav_safe(NavPoint a){
+    if(a.x<256 || a.z<256 || a.x>=32512 || a.z>=32512)return 0;
+    int k=city_index(a.x,a.z);
+    return street_open(k) && !street[k].fire;
+}
+// Return the traversal cost, including rubble, and the crossed portal if any.
+// Query all links in the swept rectangle, even after finding an open wall.
+static float nav_edge(struct Thing *t,NavPoint a,NavPoint b,int *portal){
+    float dx=b.x-a.x,dz=b.z-a.z,d=hypotf(dx,dz);
+    *portal=0;
+    if(!nav_safe(b))return -1;
+    int samples=1+(int)(d/48),floor=ground_height(a.x,a.z),rough=0;
+    for(int i=1;i<=samples;i++){
+        float f=i/(float)samples;
+        NavPoint p={a.x+dx*f,a.z+dz*f};
+        int k=city_index(p.x,p.z);
+        if(k!=city_index(a.x,a.z) && !nav_safe(p))return -1;
+        int y=ground_height(p.x,p.z);
+        if(abs(y-floor)>52)return -1;
+        floor=y;
+        if(street[k].rubble)rough++;
+    }
+    if(fallout.solid){
+        for(int i=0;i<STREET_FALLS;i++){
+            StreetFall *s=street_falls+i;
+            if(!s->solid || fabsf(s->stop.y-floor)>110)continue;
+            float vx=dx,vz=dz;
+            if(deflect(a.x-s->stop.x,a.z-s->stop.z,42+s->radius,&vx,&vz))return -1;
+        }
+    }
+    int x0=(int)SDL_min(a.x,b.x)>>8,x1=(int)SDL_max(a.x,b.x)>>8;
+    int z0=(int)SDL_min(a.z,b.z)>>8,z1=(int)SDL_max(a.z,b.z)>>8;
+    for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++){
+        int k=game_my_big_map[z*128+x].ColHead;
+        for(int n=0;k && n<128;n++){
+            if(k>=next_vects_list || !game_col_vects_list)return -1;
+            struct ColVectList link=game_col_vects_list[k];
+            k=link.NextColList&32767;
+            if(link.NextColList&32768)continue;
+            if(!link.Vect || link.Vect>=next_col_vect || !game_col_vects)return -1;
+            struct ColVect c=game_col_vects[link.Vect];
+            float tx=c.X2-c.X1,tz=c.Z2-c.Z1,den=dx*tz-dz*tx;
+            if(fabsf(den)<.001f || abs(c.Y1-floor)>=208)continue;
+            float u=((c.X1-a.x)*tz-(c.Z1-a.z)*tx)/den;
+            float v=((c.X1-a.x)*dz-(c.Z1-a.z)*dx)/den;
+            if(u<0 || u>1 || v<0 || v>1)continue;
+            int open=0;
+            for(unsigned j=0;j<gap_count;j++){
+                Gap *g=gaps+j;
+                if(g->vector==link.Vect && g->owner==link.Object && env_tick>=g->ready &&
+                   fabsf(g->p.y-floor)<=52 && gap_live(g) &&
+                   gap_cut(g,a.x,a.z,dx,dz,SDL_max(48,t->Radius)+6)){open=j+1;break;}
+            }
+            if(!open)return -1;
+            *portal=open;
+        }
+    }
+    return d*(1+1.6f*rough/samples);
+}
+typedef struct {NavPoint p;float cost,estimate;int prev,via,closed;} NavNode;
+static int plan_path(struct Thing *t,NavPoint goal,Route *out,int busy){
+    NavPoint from=nav_pos(t);
+    if(!nav_safe(goal) || nav_dist(from,goal)>3072)return 0;
+    NavNode nodes[NODE_N]={0};
+    int origin=GRID_N/2,n=GRID_N;
+    for(int i=0;i<GRID_N;i++)
+        nodes[i].p=(NavPoint){from.x+192*(i%NAV_SIDE-12),from.z+192*(i/NAV_SIDE-12)};
+    for(unsigned i=0;i<gap_count;i++){
+        Gap *g=gaps+i;
+        if(g->ready>env_tick || !gap_live(g) || fabsf(g->p.x-from.x)>2500 || fabsf(g->p.z-from.z)>2500)continue;
+        for(int side=-1;side<=1;side+=2)
+            nodes[n++].p=(NavPoint){g->p.x-side*96*g->uz,g->p.z+side*96*g->ux};
+    }
+    int end=n++;
+    nodes[end].p=goal;
+    for(int i=0;i<n;i++)nodes[i].cost=nodes[i].estimate=1e9f;
+    nodes[origin].estimate=nodes[origin].cost=0;
+    for(int loop=0;loop<320;loop++){
+        int cur=-1;
+        float best=1e9f;
+        for(int i=0;i<n;i++)if(!nodes[i].closed && nodes[i].estimate<best){cur=i;best=nodes[i].estimate;}
+        if(cur<0)return 0;
+        if(cur==end){
+            int count=0,via=0;
+            for(int j=end;j!=origin;j=nodes[j].prev){
+                if(count>=LEG_N)return 0;
+                out->path[count++]=nodes[j].p;
+                if(nodes[j].via)via=nodes[j].via;
+            }
+            out->goal=goal;out->next=out->count=count;out->portal=via;
+            return 1;
+        }
+        NavNode *a=nodes+cur;
+        a->closed=1;
+        for(int i=0;i<n;i++){
+            NavNode *b=nodes+i;
+            if(b->closed || b->cost<=a->cost)continue;
+            if(cur<GRID_N && i<GRID_N && (abs(i/NAV_SIDE-cur/NAV_SIDE)>1 || abs(i%NAV_SIDE-cur%NAV_SIDE)>1))continue;
+            float d=nav_dist(a->p,b->p);
+            if(d>320 || a->cost+d>=b->cost)continue;
+            if(out->sector && d>0){
+                float x=b->p.x-a->p.x,z=b->p.z-a->p.z;
+                float f=SDL_clamp(((out->focus.x-a->p.x)*x+(out->focus.z-a->p.z)*z)/(d*d),0.f,1.f);
+                if(nav_dist((NavPoint){a->p.x+x*f,a->p.z+z*f},out->focus)<SDL_min(315.f,nav_dist(from,out->focus)))continue;
+            }
+            int via;
+            float cost=nav_edge(t,a->p,b->p,&via);
+            if(cost<0)continue;
+            cost+=a->cost+(via && via==busy?520:0);
+            if(cost>=b->cost)continue;
+            b->cost=cost;b->estimate=cost+nav_dist(b->p,goal);b->prev=cur;b->via=via;
+        }
+    }
+    return 0;
+}
+static int combat_target(struct Thing *t){
+    if(t->Type!=TT_PERSON || (t->Flag2&TgF2_KnockedOut) || !t->PTarget || t->U.UPerson.Within || !defender(t) ||
+       (t->State!=PerSt_KILL_PERSON && t->State!=PerSt_AGENT_DEFENSIVE &&
+        t->State!=PerSt_NONE && t->State!=PerSt_BLOCK_PERSON))return 0;
+    struct Thing *dst=t->PTarget;
+    if(career_slot(dst)<0 || dst->Health<=0 || (dst->Flag&TngF_InVehicle) ||
+       labs((t->Y>>5)-(dst->Y>>5))>128 || nav_dist(nav_pos(t),nav_pos(dst))>2048)return 0;
+    return dst->ThingOffset;
+}
+static int point_order(struct Thing *t){
+    return (t->Flag&TngF_PlayerAgent) && t->State==PerSt_GOTO_POINT && career_slot(t)>=0;
+}
+static NavPoint ordered_point(struct Thing *t){
+    return (NavPoint){t->U.UPerson.GotoX,t->U.UPerson.GotoZ};
+}
+static int route_valid(struct Thing *t,Route *r){
+    if(!r->count || env_tick>=r->until || t->Type!=TT_PERSON || t->Health<=0 ||
+       (t->Flag&(TngF_Destroyed|TngF_InVehicle|TngF_StandOnVehicle|TngF_Unkn4000)) || t->U.UPerson.OnFace ||
+       (t->Flag2&(TgF2_KnockedOut|TgF2_ExistsOffMap)) || r->uid!=t->U.UPerson.UniqueID || r->group!=t->U.UPerson.EffectiveGroup)return 0;
+    if(!r->target)return point_order(t) && nav_dist(ordered_point(t),r->goal)<1;
+    return combat_target(t)==r->target && t->PTarget->U.UPerson.UniqueID==r->target_uid &&
+           nav_dist(nav_pos(t->PTarget),r->focus)<240;
+}
+// Same faction and same acquired target only. The first combatant holds the
+// front, the next two wrap opposite sides and the fourth moves to the rear.
+static NavPoint sector_point(NavPoint focus,NavPoint lead,int slot,int alternate){
+    static const float bearings[]={0,1.56f,-1.56f,3.141593f};
+    float a=atan2f(lead.z-focus.z,lead.x-focus.x)+bearings[slot]+(alternate==1?.38f:alternate==2?-.38f:0);
+    float d=slot?475:630;
+    return (NavPoint){focus.x+d*cosf(a),focus.z+d*sinf(a)};
+}
+static int plan_manoeuvre(struct Thing *t,Route *r,int target){
+    int id=t->ThingOffset,rank=0,lead=0,busy=0,group=t->U.UPerson.EffectiveGroup;
+    NavPoint focus=nav_pos(things+target);
+    for(int i=1;i<THINGS_LIMIT;i++){
+        struct Thing *peer=things+i;
+        if(peer->Type!=TT_PERSON || peer->PTarget!=t->PTarget ||
+           peer->U.UPerson.EffectiveGroup!=group || combat_target(peer)!=target)continue;
+        if(!lead)lead=i;
+        if(i<id)rank++;
+        if(i!=id && routes[i].target==target && routes[i].next && routes[i].portal && routes[i].until>env_tick)busy=routes[i].portal;
+    }
+    if(!lead || rank>=4)return 0;
+    if(!rank && person_has_weapon_target_within_range(t,target) && nav_dist(nav_pos(t),focus)<800){
+        int via;
+        if(nav_edge(t,nav_pos(t),focus,&via)>=0)return 0;
+    }
+    r->sector=rank;r->focus=focus;
+    for(int k=0;k<3;k++){
+        NavPoint goal=sector_point(focus,nav_pos(things+lead),rank,k);
+        int via;
+        if(!nav_safe(goal) || nav_edge(t,goal,focus,&via)<0)continue;
+        if(!plan_path(t,goal,r,busy))continue;
+        r->sector=rank;r->focus=focus;r->target=target;r->target_uid=things[target].U.UPerson.UniqueID;
+        return 1;
+    }
+    return 0;
+}
+static void navigation_step(void){
+    if(nav_turn==env_tick || !game_col_vects || !game_col_vects_list)return;
+    nav_turn=env_tick;
+    int budget=2;
+    for(int n=0;n<THINGS_LIMIT-1 && budget;n++){
+        int id=nav_cursor++;
+        if(nav_cursor>=THINGS_LIMIT)nav_cursor=1;
+        struct Thing *t=things+id;
+        Route *r=routes+id;
+        if(t->Type!=TT_PERSON || t->Health<=0 || t->U.UPerson.OnFace ||
+           (t->Flag&(TngF_Destroyed|TngF_InVehicle|TngF_StandOnVehicle|TngF_Unkn4000)) || active_retreat(t))continue;
+        if(route_valid(t,r) || (env_tick<r->retry && r->uid==t->U.UPerson.UniqueID))continue;
+        int target=combat_target(t);
+        if(!target && (!gap_count || !point_order(t)))continue;
+        *r=(Route){.uid=t->U.UPerson.UniqueID,.group=t->U.UPerson.EffectiveGroup,.retry=env_tick+18,.prior=nav_pos(t)};
+        budget--;
+        if(target){
+            if(!plan_manoeuvre(t,r,target))continue;
+        }else if(nav_dist(r->prior,ordered_point(t))<160 || !plan_path(t,ordered_point(t),r,0) || !r->portal){
+            r->count=0;continue;
+        }
+        r->until=env_tick+150;
+    }
+}
+static void cancel_route(Route *r){
+    r->count=r->next=0;r->retry=env_tick+2;
+}
+static int route_step(struct Thing *t,Route *r,int *dx,int *dz,int stationary){
+    NavPoint here=nav_pos(t);
+    if(!r->next){
+        if(!r->target)return 0;
+        if(!nav_safe(here) || nav_dist(here,r->goal)>85){cancel_route(r);return 0;}
+        *dx=*dz=0;return 1;
+    }
+    while(r->next && nav_dist(here,r->path[r->next-1])<10)r->next--;
+    if(!r->next){
+        *dx=*dz=0;
+        if(!r->target)cancel_route(r);
+        return 1;
+    }
+    NavPoint goal=r->path[r->next-1];
+    float d=nav_dist(here,goal);
+    int portal;
+    if(d>365 || nav_edge(t,here,goal,&portal)<0){cancel_route(r);*dx=*dz=0;return 1;}
+    // Give priority to a peer already in the opening, then to the lower ID.
+    if(portal){
+        Gap *g=gaps+portal-1;
+        NavPoint entry={g->p.x,g->p.z};
+        for(int i=1;i<THINGS_LIMIT;i++){
+            struct Thing *peer=things+i;
+            if(peer==t || peer->Type!=TT_PERSON || peer->Health<=0 ||
+               peer->U.UPerson.EffectiveGroup!=r->group || (peer->Flag&TngF_InVehicle))continue;
+            float other=nav_dist(nav_pos(peer),entry),us=nav_dist(here,entry);
+            if(other<150 && (other<us-5 || (fabsf(us-other)<=5 && i<t->ThingOffset))){
+                *dx=*dz=0;
+                if(++r->stalled>12)cancel_route(r);
+                return 1;
+            }
+        }
+    }
+    float travel=nav_dist(here,r->prior);
+    if(r->stamp && travel<1){
+        if(++r->stalled>5){cancel_route(r);return 0;}
+    }else r->stalled=0;
+    float speed=stationary?18.f:hypotf(*dx,*dz)/256.f;
+    speed=SDL_min(speed,d);
+    if(r->target)speed=SDL_min(speed,r->next==1?SDL_clamp(d*.52f,10.f,22.f):22.f);
+    *dx=lrintf((goal.x-here.x)*speed*256/d);
+    *dz=lrintf((goal.z-here.z)*speed*256/d);
+    if(travel>=5 && env_tick-r->last_dust>=4){
+        route_foot(here,(goal.x-here.x)/d,(goal.z-here.z)/d,t->Y>>5,(r->last_dust/4&1)?1:-1,env_tick+t->ThingOffset);
+        int k=city_index(here.x,here.z);
+        if(portal || street[k].rubble || (r->target && r->next>1)){
+            float foot=(r->last_dust/4&1)?18:-18;
+            gap_dust((PanelPoint){here.x-foot*(goal.z-here.z)/d,(t->Y>>5)+4,
+                     here.z+foot*(goal.x-here.x)/d},portal?gaps[portal-1].kind:W_STONE,
+                     env_tick+t->ThingOffset,1);
+        }
+        r->last_dust=env_tick;
+    }
+    r->prior=here;r->stamp=env_tick;
+    return 1;
+}
+static int navigate_stride(struct Thing *t,int *dx,int *dz,int stationary){
+    int id=t->ThingOffset;
+    if(id<=0 || id>=THINGS_LIMIT || nav_turn!=env_tick)return 0;
+    Route *r=routes+id;
+    if(!route_valid(t,r))return 0;
+    if(stationary && !r->target && (t->Flag&TngF_StationrSht || t->Speed<=0))return 0;
+    if(stepped[id]==env_tick){*dx=*dz=0;return 1;}
+    if(!stationary && !*dx && !*dz)return 0;
+    stepped[id]=env_tick;
+    return route_step(t,r,dx,dz,stationary);
+}
+// Turn through the intermediate sprite banks, leaving active firing poses to the engine.
+static void face_sector(struct Thing *t,NavPoint focus){
+    if(t->Flag&(TngF_TriggerUse|TngF_WepCharging))return;
+    int x=lrintf(focus.x)-(t->X>>8),z=lrintf(focus.z)-(t->Z>>8);
+    if(!x && !z)return;
+    int aim=((arctan(x,-z)+128)>>8)&7,old=t->U.UPerson.Angle&7;
+    int delta=(aim-old+8)&7;
+    if(delta)change_person_angle(t,(old+(delta>4?7:1))&7);
+}

@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "clinic_detail.inc"
+static const char *zones_ui[]={"GAMBE","BRACCIA","TORACE","NEURALE","PELLE"};
+static const char *functions_ui[]={"SERVOMOTORI","ATTUATORI","CORAZZA","SINAPSI","DERMA"};
+static const char *effects_ui[]={"VELOCITA'","DANNO INFLITTO","DANNO SUBITO","COSTO PERSUASIONE","DANNO DA FASCI"};
+static const int drive_pct[]={5,3,-3,-6,-4};
+static const char *conditions_ui[]={"ASSENTE","RECUPERO","GUASTO","STANDARD","IN ATTESA","ATTIVO"};
+static int clinic_color(int a,int z){
+    static const int ramps[]={144,224,112,192,160};
+    int s=drive_state(a,z);
+    if(s==1)return 240;
+    if(s==2)return 208;
+    return s==0?32:ramps[z];
+}
+// 64 x 80 diagnostic sprite. All mechanisms use integer coordinates.
+static void clinic_body(int a){
+    int tick=arc_tick%80,lift=(tick<20 || tick>=60),scan=(tick*2)%156;
+    if(scan>78)scan=156-scan;
+    int x0=22,y0=68;
+#define CB(X,Y,W,H,C) ink(x0+(X)*3,y0+(Y)*3,3*(W),3*(H),C)
+    CB(0,0,64,80,17);
+    for(int i=1;i<64;i+=4)CB(i,0,1,80,18);
+    for(int i=0;i<80;i+=4)CB(0,i,64,1,18);
+    for(int i=0;i<18;i++){
+        CB(1,5+i*4,i%4==0?4:2,1,39);
+        CB(i%4==0?59:61,5+i*4,i%4==0?4:2,1,39);
+    }
+    int head=clinic_color(a,3),body=clinic_color(a,2),arm=clinic_color(a,1);
+    int leg=clinic_color(a,0),skin=clinic_color(a,4);
+    int tier[5],lamp[5];
+    for(int z=0;z<5;z++){
+        tier[z]=implant_level(a,z);
+        int s=drive_state(a,z);
+        lamp[z]=clinic_color(a,z)+(s==2?(tick%7<3?15:6):s==5?14:(z==clinic_zone?12:9));
+    }
+    // Cervical joint, cranial sockets, exposed optics.
+    CB(28,14,8,7,37);CB(30,14,4,7,44);
+    int y=3+lift;
+    CB(28,y,8,13,39);CB(26,y+2,12,9,42);CB(27,y+2,10,8,skin+6);
+    CB(28,y+1,8,4,head+6);CB(29,y,6,1,head+11);
+    for(int k=0;k<tier[3];k++){CB(28+k*3,y+1,2,3,head+10);CB(28+k*3,y+1,1,2,lamp[3]);}
+    CB(25,y+5,14,4,16);CB(27,y+6,10,1,lamp[3]);CB(29+(tick/2)%6,y+6,2,1,15);
+    CB(29,y+9,6,3,34);CB(30,y+10,4,1,46);
+    // Armoured rib plates, bilateral actuators, hydraulic struts and boots.
+    for(int side=0;side<2;side++){
+#define L(X,Y,W,H,C) CB((side?64-(X)-(W):(X)),Y,W,H,C)
+        L(23,18+lift,9,21,35);L(20,19+lift,10,9,body+6);
+        L(20,19+lift,9,1,body+12);L(21,20+lift,2,7,body+9);
+        L(21,27+lift,9,2,body+4);L(23,22+lift,6,1,body+10);
+        for(int i=0;i<3;i++){
+            L(23+i,30+i*3,7-i,2,body+5);L(23+i,30+i*3,7-i,1,i<tier[2]?lamp[2]:40);
+        }
+        L(16,19+lift,5,6,arm+7);L(17,18+lift,4,1,arm+13);L(15,21+lift,2,3,arm+10);
+        L(16,25,4,10,36);L(17,25+lift,2,7,45);
+        L(14,26+lift,3,7,arm+8);L(14,26+lift,1,7,arm+12);
+        L(13,33,6,5,35);L(14,34,4,3,arm+9);L(15,35,2,1,lamp[1]);
+        L(12,38,6,9,arm+5);L(13,38,1,8,arm+10);L(16,38,2,8,arm+8);
+        for(int j=0;j<tier[1];j++)L(14,39+j*2,3,1,lamp[1]);
+        L(12,47,5,4,40);L(17,47,1,3,45);
+        for(int j=0;j<3;j++)L(12+2*j,51,1,1+(j!=0),43);
+        L(23,39,9,5,37);L(24,40,6,2,44);L(25,42,4,2,35);
+        L(23,44,8,12,leg+6);L(24,45,2,9,leg+10);L(28,46,2,10,leg+4);
+        L(23,56,7,5,34);L(24,57,5,3,leg+9);L(25,58,3,1,lamp[0]);
+        L(23,61,6,11,leg+5);L(22,62,2,8,leg+10);L(27,62,1,8,44);
+        for(int j=0;j<tier[0];j++)L(24,63+2*j,2,1,lamp[0]);
+        L(21,72,8,4,37);L(19,74,9,2,42);L(19,76,10,1,leg+12);
+        for(int j=0;j<tier[4];j++){
+            L(20+j,24+lift,1,2,skin+12);L(23,47+j*2,1,1,lamp[4]);
+        }
+        for(int j=0;j<5;j++){
+            int v=(tick+side*9+j*12)%64;
+            if(drive_state(a,j)==5 && v<10)L(j==1?13:25,((int[]){61,36,19,5,43}[j]+v),1,1,15);
+        }
+#undef L
+    }
+    CB(30,19+lift,4,20,19);CB(31,20+lift,2,18,body+9);
+    CB(29,23+lift,6,6,body+4);CB(30,24+lift,4,4,body+10);
+    CB(31,25+lift,2,2,(tick%16)<5?15:lamp[2]);
+    int z=clinic_zone,c=clinic_color(a,z),line=(int[]){58,35,26,9,47}[z];
+    int start=(int[]){29,18,35,39,41}[z];
+    CB(z==0?35:z==1?46:start,line,54-(z==0?35:z==1?46:start),1,c+8);
+    CB(54,line-1,3,3,c+12);CB(55,line,1,1,15);
+    for(int j=0;j<5;j++){
+        int sy=(int[]){58,35,26,9,47}[j];
+        if(drive_state(a,j)==2 && (tick+j)%5<3){
+            for(int i=0;i<5;i++)CB(9+((tick+i*3)%6),sy-2+i,1,1,i==2?15:222);
+        }
+    }
+    CB(3,scan,7,1,139);CB(54,scan,7,1,139);
+    for(int i=10;i<54;i+=3)CB(i,scan,1,1,136);
+    clinic_detail(tick,lift,scan,lamp,tier);
+    edge(20,66,196,244,40);
+#undef CB
+}
+static void draw_clinic(void){
+    int a=arc_agent,z=clinic_zone;
+    label(20,49,1,142,"< >   AGENTE %02d    /    04",a+1);
+    label(17,338,1,143,"TAB  OFFICINA     < >  AGENTE    SU GIU  ZONA    SPAZIO  POTENZIAMENTO    ESC  CHIUDI");
+    label(17,350,1,45,"+ -  LIVELLO    INVIO  INTERVENTO    SALVA LA CAMPAGNA PER CONSERVARE LE MODIFICHE");
+    if(!arc_roster(a)){label(224,150,2,28,"POSTO VACANTE");return;}
+    clinic_body(a);
+    label(230,49,2,15,"%.19s",callsign(a));
+    struct Thing *t=arc_person(a);
+    if(t)label(483,53,1,142,"ENERGIA %d / %d",t->U.UPerson.Energy,t->U.UPerson.MaxEnergy);
+    else label(482,53,1,254,"CREDITI %ld",ingame.Credits);
+    Augment *c=aug+staff_id(a);
+    int total=0;
+    for(int j=0;j<5;j++){
+        int y=74+27*j,n=implant_level(a,j),s=drive_state(a,j),h=clinic_color(a,j);
+        int on=c->enabled&(1<<j);
+        if(on && n)total+=drive_cost[j]+n;
+        ink(230,y,393,24,j==z?h+3:19);ink(230,y,3,24,h+12);
+        if(j==z)edge(230,y,393,24,h+10);
+        label(240,y+8,1,15,"%s",zones_ui[j]);
+        for(int k=0;k<(j==4?4:3);k++)ink(302+12*k,y+8,9,7,k<n?h+12:37);
+        label(362,y+8,1,on?142:42,"%s",on?"ON":"--");
+        label(398,y+8,1,h+14,"%s",!t && s==4?"PRONTO":conditions_ui[s]);
+        if(s==1 || s==2){
+            int ticks=s==1?c->recovery[j]:bus[a].fault[j];
+            ink(477,y+9,78,4,36);ink(477,y+9,78*ticks/192,4,h+12);
+            label(563,y+8,1,15,"%3d T",ticks);
+        }else if(n)label(495,y+8,1,45,"%s",functions_ui[j]);
+    }
+    int cur=implant_level(a,z),h=clinic_color(a,z);
+    int level=t?cur:clinic_level;
+    ink(230,214,393,96,33);ink(230,214,3,96,h+12);
+    label(241,222,1,15,"%s  /  %s  LV %d",zones_ui[z],t?"INSTALLATO":"PROPOSTO",level);
+    label(241,238,1,142,"%s %+d%%    CONSUMO %d OGNI 16 T",effects_ui[z],level*drive_pct[z],level?drive_cost[z]+level:0);
+    if(t)label(241,255,1,46,"RICHIESTA TOTALE %d OGNI 16 T   /   RISERVA 10%%",total);
+    else label(241,255,1,254,"COSTO %d    RECUPERO %d T    ATTUALE LV %d",10*mod_defs[cybmod_type(z,level)].Cost,64+32*level,cur);
+    const char *err=clinic_order(0);
+    label(241,274,1,clinic_confirm?254:15,"%s",t?"T = PASSI DI SIMULAZIONE":clinic_confirm?"INVIO PER CONFERMARE LA SPESA":err?err:"INVIO PER PREPARARE L'INTERVENTO");
+    label(241,291,1,142,"%s",*arc_msg?arc_msg:"SPAZIO  ATTIVA O DISATTIVA IL POTENZIAMENTO");
+}

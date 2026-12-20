@@ -1,0 +1,326 @@
+diff --git a/src/game.c b/src/game.c
+index 34f009b..db98ab2 100644
+--- a/src/game.c
++++ b/src/game.c
+@@ -796,6 +796,10 @@ void process_overall_scale(int zoom)
+     overall_scale = scale;
+ }
+ 
++// Local presentation state only. Do not change packets or save structure.
++static int manual_zoom;
++static TbBool hd_camera;
++
+ void process_view_inputs(int thing)
+ {
+     struct Thing *p_person;
+@@ -809,7 +813,7 @@ void process_view_inputs(int thing)
+     else
+         zoom = ingame.UserZoom;
+ 
+-    process_overall_scale(zoom);
++    process_overall_scale(manual_zoom ? manual_zoom : zoom);
+ }
+ 
+ void check_mouse_overvehicle(struct Thing *p_thing, ubyte target_assign)
+@@ -1609,6 +1613,8 @@ void init_level(void)
+     ingame.TrackZ = engn_zc;
+     ingame.fld_unkCA6 = 0;
+     ingame.UserZoom = 120;
++    manual_zoom = 0;
++    hd_camera = getenv("SWFX_HD") != NULL;
+     word_1AABD0 = next_floor_texture;
+     init_crater_textures();
+     bang_init();
+@@ -4266,8 +4272,25 @@ void do_rotate_map(void)
+     if (is_gamekey_pressed(GKey_ZOOM_OUT))
+         zoom_input--;
+ 
+-    // Update zoom level
+-    if (zoom_input != 0)
++    if (hd_camera && !in_network_game && pktrec_mode != PktR_PLAYBACK)
++    {
++#if defined(LB_ENABLE_MOUSE_WHEEL)
++        zoom_input += 2 * ((int)lbDisplay.WheelMoveUp - (int)lbDisplay.WheelMoveDown);
++        lbDisplay.WheelMoveUp = lbDisplay.WheelMoveDown = 0;
++#endif
++        if (is_key_pressed(KC_F7, KMod_NONE)) {
++            clear_key_pressed(KC_F7);
++            manual_zoom = 0;
++            ingame.UserZoom = CAMERA_ZOOM_MIN;
++        } else if (zoom_input != 0) {
++            int target = manual_zoom ? manual_zoom : get_unscaled_zoom(overall_scale);
++            target += zoom_input * 8;
++            if (target < user_zoom_min) target = user_zoom_min;
++            if (target > user_zoom_max) target = user_zoom_max;
++            manual_zoom = target;
++        }
++    }
++    else if (zoom_input != 0)
+     {
+         short new_zoom = ingame.UserZoom + (zoom_input * 8);
+ 
+diff --git a/src/hud_panecfg.c b/src/hud_panecfg.c
+index 8d96665..a29dca4 100644
+--- a/src/hud_panecfg.c
++++ b/src/hud_panecfg.c
+@@ -17,6 +17,8 @@
+  */
+ /******************************************************************************/
+ #include "hud_panecfg.h"
++#include <stdlib.h>
++#include <string.h>
+ 
+ #include "bffile.h"
+ #include "bfini.h"
+@@ -539,6 +541,45 @@ void panel_strech_height_to_res(short detail)
+     }
+ }
+ 
++// Place both interactive rectangles and their content in screen coordinates.
++// Some low-detail INIs specify DynaSize = 0 0, so never scale it by deltas.
++static void layout_hd_scanner(void)
++{
++    struct GamePanel *radar = NULL, *objective = NULL;
++    const char *text = getenv("SWFX_TEXT");
++    const char *size = getenv("SWFX_RADAR");
++    int w = lbDisplay.GraphicsScreenWidth, h = lbDisplay.GraphicsScreenHeight;
++    int bar = panel_get_objective_info_height(h);
++    int width = w / 5;
++    int height, bottom;
++    for (int i = 0; i < GAME_PANELS_LIMIT && game_panel_custom[i].Spr[0] != -1; ++i) {
++        if (game_panel_custom[i].Type == PanT_Scanner) radar = &game_panel_custom[i];
++        if (game_panel_custom[i].Type == PanT_Objective) objective = &game_panel_custom[i];
++    }
++    if (!radar || !objective || w < 640 || h < 480) return;
++    if (text && strcmp(text, "large") == 0) bar += 9;
++    if (size && strcmp(size, "small") == 0) width = w / 6;
++    if (size && strcmp(size, "large") == 0) width = w / 4;
++    bottom = h - bar;
++    height = width * 15 / 16;
++    if (height > 500) height = 500;
++    if (height > bottom - radar->pos.Y) height = bottom - radar->pos.Y;
++    if (height < 32) return;
++    radar->pos.X = 0;
++    radar->pos.Y = bottom - height;
++    radar->pos.Width = width;
++    radar->pos.Height = height;
++    radar->dyn.X = 1;
++    radar->dyn.Y = radar->pos.Y + 1;
++    radar->dyn.Width = width - 2;
++    radar->dyn.Height = height - 2;
++    objective->pos.X = 0;
++    objective->pos.Y = bottom;
++    objective->pos.Width = width;
++    objective->pos.Height = bar;
++    objective->dyn = objective->pos;
++}
++
+ void size_panels_for_detail(short detail)
+ {
+     const char *name;
+@@ -556,6 +597,7 @@ void size_panels_for_detail(short detail)
+     update_panel_derivative_shifts(detail);
+     panel_strech_width_to_res(detail);
+     panel_strech_height_to_res(detail);
++    if (getenv("SWFX_HD")) layout_hd_scanner();
+     game_panel = game_panel_custom;
+     game_panel_style = &game_panel_custom_style;
+     game_panel_shifts = game_panel_custom_shifts;
+diff --git a/src/hud_panel.c b/src/hud_panel.c
+index 043544f..6ba1c1a 100644
+--- a/src/hud_panel.c
++++ b/src/hud_panel.c
+@@ -19,6 +19,8 @@
+ #include "hud_panel.h"
+ 
+ #include <assert.h>
++#include <stdlib.h>
++#include <string.h>
+ #include "bfanywnd.h"
+ #include "bffont.h"
+ #include "bfgentab.h"
+@@ -128,6 +130,8 @@ TbBool panel_for_specific_agent(short panel)
+       p_panel->Type == PanT_AgentMedi || p_panel->Type == PanT_AgentWeapon);
+ }
+ 
++static TbBool hd_objectives;
++
+ short get_panel_max_detail_for_screen_res(short screen_width, short screen_height)
+ {
+     short i, max_detail;
+@@ -137,6 +141,10 @@ short get_panel_max_detail_for_screen_res(short screen_width, short screen_heigh
+             break;
+         max_detail = i;
+     }
++    // Use the same sprite tier for drawing and hit testing.
++    const char *hud = getenv("SWFX_HUD");
++    if (max_detail > 1 && hud != NULL && strcmp(hud, "compact") == 0)
++        return 1;
+     return max_detail;
+ }
+ 
+@@ -148,6 +156,7 @@ TbResult load_pop_sprites_for_current_mode(void)
+     short max_detail;
+     TbResult ret;
+ 
++    hd_objectives = getenv("SWFX_HD") != NULL && !in_network_game && lbDisplay.GraphicsScreenHeight >= 480;
+     max_detail = get_panel_max_detail_for_screen_res(lbDisplay.GraphicsScreenWidth, lbDisplay.GraphicsScreenHeight);
+ 
+     pinfo = &game_dirs[DirPlace_Data];
+@@ -346,7 +355,7 @@ int panel_objective_text_width(const char *text, int height)
+     lbFontPtr = small_font;
+     units_per_px = panel_objective_text_scale(height);
+ 
+-    return LbTextStringWidthResized(text, units_per_px);
++    return LbTextStringWidthResized(hd_objectives ? loc_text : text, units_per_px);
+ }
+ 
+ void panel_objective_info_move(int width, int height, int end_pos)
+@@ -403,7 +412,7 @@ static void draw_objective_info_text(int scr_x, int scr_y, int width, int height
+ 
+     enlist_hud_draw_clipped_text(scr_x + 1, scr_y, width - 2, height,
+       scrollinfo_pos, 0, small_font, loc_text,
+-      units_per_px, 56, SCANNER_colour[ScnClr_Text]);
++      units_per_px, 56, hd_objectives ? colour_lookup[ColLU_WHITE] : SCANNER_colour[ScnClr_Text]);
+ }
+ 
+ /** Objective text, or net players list.
+@@ -426,7 +435,7 @@ void draw_panel_objective_info(short panel)
+         bkgd_x = p_panel->pos.X;
+         text_x = p_panel->dyn.X;
+         bkgd_w = p_panel->pos.Width;
+-        text_w = p_panel->dyn.Width;
++        text_w = hd_objectives ? bkgd_w : p_panel->dyn.Width;
+     }
+ 
+     draw_objective_info_background(bkgd_x, p_panel->pos.Y, bkgd_w, p_panel->pos.Height);
+@@ -569,7 +578,22 @@ void panel_objective_info_process_turn(short panel)
+         text_w = p_panel->dyn.Width;
+     }
+ 
+-    end_pos = scrollinfo_pos + panel_objective_text_width(scrollinfo_text, p_panel->dyn.Height);
++    int length = panel_objective_text_width(scrollinfo_text, p_panel->dyn.Height);
++    if (hd_objectives && !in_network_game) {
++        // Keep short directives stationary. Longer ones retain the scrolling fallback.
++        int pad = p_panel->dyn.Height / 3;
++        int limit = lbDisplay.GraphicsScreenWidth * 3 / 5;
++        int width = length + 2 * pad + 2;
++        if (width > limit) width = limit;
++        if (width < p_panel->dyn.Width) width = p_panel->dyn.Width;
++        p_panel->pos.Width = width;
++        text_w = width;
++        if (length + 2 * pad + 2 <= width) {
++            scrollinfo_pos = (width - length) / 2;
++            return;
++        }
++    }
++    end_pos = scrollinfo_pos + length;
+     panel_objective_info_move(text_w, p_panel->dyn.Height, end_pos);
+ }
+ 
+diff --git a/src/lvdraw3d.c b/src/lvdraw3d.c
+index 0b27867..9be10c0 100644
+--- a/src/lvdraw3d.c
++++ b/src/lvdraw3d.c
+@@ -20,6 +20,9 @@
+ 
+ #include <assert.h>
+ #include <limits.h>
++#include <stdlib.h>
++#include <string.h>
++#include "bfscreen.h"
+ #include "bfendian.h"
+ #include "bfmath.h"
+ #include "bfmemut.h"
+@@ -134,6 +137,8 @@ int shpoint_compute_coord_y(struct ShEnginePoint *p_sp, struct MyMapElement *p_m
+     return elcr_y;
+ }
+ 
++static TbBool enhance_floor_lights;
++
+ /** Compute shade value for drawing given shaded engine point.
+  */
+ static short calculate_shpoint_shade(short ambient, ushort first_light, short *p_sqlight)
+@@ -142,6 +147,9 @@ static short calculate_shpoint_shade(short ambient, ushort first_light, short *p
+ 
+     shade = (ambient << 7) + (*p_sqlight << 8);
+     shade += cummulate_shade_from_quick_lights(first_light);
++    // Lift midtones only, preserving the black point and avoiding clipped highlights.
++    if (enhance_floor_lights && shade > 0 && shade < 0x7E00)
++        shade += (shade * (0x7E00 - shade)) >> 16;
+     if (shade > 0x7E00)
+         shade = 0x7F00;
+     return shade;
+@@ -1195,8 +1203,63 @@ void engine_draw_whole_screen_flyby(void)
+     draw_screen();
+ }
+ 
++// Mild local contrast on the finished indexed scene. Do not filter the HUD,
++// modify source art, or interpret adjacent palette indices as adjacent shades.
++#if defined(__GNUC__) && !defined(__clang__)
++__attribute__((optimize("O2")))
++#endif
++static void enhance_scene_detail(void)
++{
++    static ubyte last[768], luma[256], shades[256][2];
++    static int ready;
++    const ubyte *pal = display_palette;
++    int pitch = lbDisplay.GraphicsScreenWidth;
++    int width = lbDisplay.PhysicalScreenWidth;
++    int height = lbDisplay.PhysicalScreenHeight;
++    ubyte above[MAX_SUPPORTED_SCREEN_WIDTH];
++    if (!pal || !lbDisplay.WScreen || width < 3 || width > pitch ||
++        width > MAX_SUPPORTED_SCREEN_WIDTH || height < 3 ||
++        height > lbDisplay.GraphicsScreenHeight) return;
++    if (!ready || memcmp(last, pal, sizeof(last))) {
++        memcpy(last, pal, sizeof(last));
++        for (int i = 0; i < 256; ++i) {
++            const ubyte *c = &pal[3*i];
++            luma[i] = (c[0]*3 + c[1]*6 + c[2])/10;
++            for (int k = 0; k < 2; ++k) {
++                int offset = k ? 3 : -3, best = 18;
++                shades[i][k] = i;
++                if (luma[i] < 4 || luma[i] > 59) continue;
++                for (int j = 1; j < 256; ++j) {
++                    const ubyte *d = &pal[3*j];
++                    int r = d[0]-c[0]-offset, g = d[1]-c[1]-offset, b = d[2]-c[2]-offset;
++                    int error = r*r + g*g + b*b;
++                    if (error < best) {
++                        best = error;
++                        shades[i][k] = j;
++                    }
++                }
++            }
++        }
++        ready = 1;
++    }
++    memcpy(above, lbDisplay.WScreen, width);
++    for (int y = 1; y < height-1; ++y) {
++        ubyte *row = lbDisplay.WScreen + y*pitch;
++        int left = luma[row[0]];
++        for (int x = 1; x < width-1; ++x) {
++            int idx = row[x], cur = luma[idx];
++            int delta = 4*cur - left - luma[row[x+1]] - luma[above[x]] - luma[row[x+pitch]];
++            above[x] = idx;
++            left = cur;
++            if (abs(delta) >= 16 && abs(delta) <= 68)
++                row[x] = shades[idx][delta > 0];
++        }
++    }
++}
++
+ void engine_draw_whole_screen_top_down(void)
+ {
++    enhance_floor_lights = getenv("SWFX_LIGHTS") != NULL;
+     PlayerInfo *p_locplayer;
+ 
+     reset_drawlist();
+@@ -1245,6 +1308,8 @@ void engine_draw_whole_screen_top_down(void)
+     {
+         draw_explode();
+         draw_screen();
++        if (getenv("SWFX_DETAIL") && !nuclear_overexposure && !(ingame.Flags & GamF_ThermalView))
++            enhance_scene_detail();
+         draw_hud(p_locplayer->DirectControl[0]);
+         if (in_network_game)
+             draw_netplayer_name_text_over_thing();

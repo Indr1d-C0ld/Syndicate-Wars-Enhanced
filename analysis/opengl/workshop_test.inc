@@ -1,0 +1,50 @@
+{
+    int saved_weapon=agent->U.UPerson.CurrentWeapon;
+    int saved_screen=screentype;
+    Tuning empty={0};
+    for(int j=0;j<BENCH_COUNT;j++){
+        agent->U.UPerson.CurrentWeapon=bench_types[j];
+        GunCycle *s=cycle_gun[0]+j;
+        Tuning *g=tuning(0,j);
+        *g=(Tuning){.fitting=1,.load=1};
+        workshop_fired(agent,bench_types[j]);
+        CHECK(s->used==1 && s->heat==gain_heat[j]+23 && g->wear>0);
+        CHECK(!cycle_gun[1][j].used && !tuning(1,j)->wear);
+        workshop_step(0);CHECK(s->heat==gain_heat[j]+2);
+        target.Type=TT_VEHICLE;
+        CHECK(workshop_damage(agent,&target,100,bench_damage[j])==135);
+        target.Type=TT_PERSON;
+        CHECK(workshop_damage(agent,&target,100,bench_damage[j])==88);
+        g->load=2;
+        CHECK(workshop_damage(agent,&target,100,bench_damage[j])==118);
+        CHECK(workshop_vector(agent,bench_types[j])==3);
+        *g=empty;*s=(GunCycle){.used=bench_capacity[j]-1};
+        workshop_fired(agent,bench_types[j]);
+        CHECK(s->reason==FEED_GUN && workshop_blocked(agent,bench_types[j]));
+        for(int i=0;i<lock_time[j];i++)workshop_step(0);
+        CHECK(!workshop_blocked(agent,bench_types[j]) && !s->used);
+        s->heat=980;workshop_fired(agent,bench_types[j]);
+        CHECK(s->reason==VENT_GUN);
+        for(int i=0;i<32;i++)workshop_step(0);
+        CHECK(!s->delay && s->heat<=175);
+        g->wear=950;s->jam=2700;workshop_fired(agent,bench_types[j]);
+        CHECK(s->reason==JAM_GUN);
+        for(int i=0;i<26+(j==2?80:0);i++)workshop_step(0);
+        CHECK(!s->delay);
+        *s=(GunCycle){0};*g=empty;
+    }
+    agent->U.UPerson.CurrentWeapon=saved_weapon;
+    arc_tab=4;bench_cursor=1;
+    arc_key(SDLK_a);CHECK(!tuning(0,1)->fitting);
+    ingame.DisplayMode=DpM_PURPLEMNU;screentype=SCRT_EQUIP;
+    arc_key(SDLK_a);arc_key(SDLK_m);tuning(0,1)->wear=210;
+    career_file(6,1);career_file(6,0);
+    CHECK(tuning(0,1)->wear==210 && tuning(0,1)->fitting==1 && tuning(0,1)->load==1);
+    ingame.Credits=419;arc_key(SDLK_r);arc_key(SDLK_RETURN);
+    CHECK(ingame.Credits==419 && tuning(0,1)->wear==210);
+    ingame.Credits=500;arc_key(SDLK_r);CHECK(bench_confirm && ingame.Credits==500);
+    arc_key(SDLK_RETURN);CHECK(ingame.Credits==80 && tuning(0,1)->wear==0);
+    arc_key(SDLK_RETURN);CHECK(ingame.Credits==80);
+    arc_tab=2;bench_cursor=0;ingame.DisplayMode=DpM_ENGINEPLY;screentype=saved_screen;
+    fprintf(stderr,"GL workshop six weapons, loads, heat, feed, stoppages, repair and persistence checked\n");
+}
