@@ -198,6 +198,8 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 
 Back up existing profiles and campaign saves before testing. The launcher sets `XDG_CONFIG_HOME` to `analysis/work/profiles-gl` for the GL build. The Dossier uses SDL's preference directory, typically `~/.local/share/Melchior/SyndWars/` on Linux. Keep `dossier.dat` and its agent sidecars together with the corresponding campaign saves.
 
+If the Dossier shows `DATI CARRIERA NON DISPONIBILI` after loading, keep the affected slot intact. The game can load the base campaign even when the companion file fails validation. Research that skips a prerequisite, unknown projects or more than 9,999 components invalidate that file. The Dossier then starts with neutral career data. Restore a matching backup of the campaign and its `.agents-<slot>` file before saving over that slot.
+
 - **Missing pack** — run `./analysis/genera-materiali.sh` from the repository root.
 - **Missing maps or language** — check the target of `analysis/work/port` and confirm that the original port can load your installation.
 - **Linker reports incompatible libraries** — check the i386 development packages and the 32-bit OpenGL driver.
@@ -357,6 +359,8 @@ Usa `--vga` per palette, modelli, effetti e antialiasing. Aggiungi `--ambiente` 
 Prima di usare una nuova build, conserva una copia del profilo e della campagna. Il launcher GL usa `analysis/work/profiles-gl` per la configurazione. Il Dossier usa normalmente `~/.local/share/Melchior/SyndWars/`. Copia insieme il salvataggio, `dossier.dat` e il file `dossier.dat.agents-N` dello slot. Lo slot zero corrisponde alla modalità mortale.
 
 Il formato del gioco rimane invariato. Il file complementare SWID005 conserva laboratorio, moduli, traumi, cicatrici e usura. Legge SWID001–004. I dati mancanti partono da valori neutri. Le build precedenti non leggono SWID005. Salva la campagna dopo acquisti e modifiche.
+
+Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conserva lo slot originale. La campagna base può caricarsi anche quando il file complementare non supera i controlli. Progetti sconosciuti, ricerche prive di prerequisiti o più di 9.999 componenti invalidano il file. In questo caso il Dossier parte con i dati di carriera azzerati. Prima di sovrascrivere lo slot, ripristina la campagna e il relativo file `.agents-<slot>` dalla stessa copia di sicurezza.
 
 ### Verifiche e limiti
 

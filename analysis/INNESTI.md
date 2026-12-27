@@ -72,6 +72,8 @@ Un colpo che sottrae almeno il 15% della salute massima, dopo le riduzioni local
 
 Il salvataggio della campagna mantiene il formato del gioco. Il formato SWID002 ha aggiunto alla versione SWID001 le cinque durate di recupero e le richieste di alimentazione per ciascun agente. Il formato SWID003 estende questi dati con le configurazioni delle armi. SWID004 aggiunge la convalescenza e SWID005 conserva laboratorio, moduli, traumi, cicatrici e usura. Prima del primo salvataggio conserva una copia per le versioni precedenti. Le vecchie carriere SWID001 si caricano con i potenziamenti spenti. Stress, guasti e alimentazione istantanea sono transitori.
 
+Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conserva lo slot originale. La campagna base può caricarsi anche quando il file complementare non supera i controlli. Progetti sconosciuti, ricerche prive di prerequisiti o più di 9.999 componenti invalidano il file. In questo caso il Dossier parte con i dati di carriera azzerati. Prima di sovrascrivere lo slot, ripristina la campagna e il relativo file `.agents-<slot>` dalla stessa copia di sicurezza.
+
 [Simulazione](opengl/cyber.inc) · [Disegno e interfaccia](opengl/cyber_ui.inc) · [Shader](opengl/cyber_shader.inc) · [Prove](opengl/cyber_test.inc) · [Risultati](opengl/prove/dossier.txt) · [Confronti degli sprite](opengl/prove/cyber.txt)
 
 Per provare laboratorio, visori, migrazione e resa VGA usa `./analysis/verifica-clinica.sh 1280x720`. Per rigenerare la galleria usa `./analysis/cattura-dossier.sh`. Le prove usano un deposito isolato, un profilo temporaneo e una missione a finestra nascosta. Per verificare i confini delle maschere usa `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 1280x720 innesti`.

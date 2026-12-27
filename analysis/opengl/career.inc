@@ -121,6 +121,7 @@ static void career_file(int slot,int write_mode){
         else if(bytes!=sizeof data)ok=0;
         fclose(in);
         if(!ok || memcmp(&f,&data,offsetof(StaffFile,count)+1))return;
+        if(!valid_laboratory(data.lab))return;
         for(int i=0;i<f.count;i++){
             for(int j=0;j<BENCH_COUNT;j++){
                 Tuning g=data.guns[i][j];

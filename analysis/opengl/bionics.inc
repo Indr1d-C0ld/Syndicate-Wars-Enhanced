@@ -36,8 +36,18 @@ static int circuit_cost(int a,int z,int level){
     }
     return cost;
 }
+// Each branch occupies three bits, with projects researched in order.
+static int valid_laboratory(Laboratory lab){
+    if(lab.parts>9999 || (lab.plans>>(3*BRANCHES)))return 0;
+    for(int b=0;b<BRANCHES;b++){
+        unsigned plans=(lab.plans>>(3*b))&7u;
+        // Only contiguous low bits (0, 1, 3, 7) within the catalogue are valid.
+        if((plans & (plans+1)) || (plans>>branch_count(b)))return 0;
+    }
+    return 1;
+}
 static int valid_anatomy(const Anatomy *p,Laboratory lab){
-    if(p->scars>31 || lab.parts>9999)return 0;
+    if(p->scars>31)return 0;
     for(int z=0;z<5;z++)if(p->wear[z]>100 || p->trauma[z]>3)return 0;
     for(int b=0;b<BRANCHES;b++){
         int n=p->fitted[b];

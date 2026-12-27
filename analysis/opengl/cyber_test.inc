@@ -106,6 +106,28 @@
     FILE *bad=fopen(path,"wb");
     if(bad){CHECK(fwrite(&invalid,sizeof invalid,1,bad)==1);fclose(bad);}
     career_file(6,0);CHECK(staff_fault && !wounds[staff_id(0)]);
+    for(int b=0;b<BRANCHES;b++){
+        for(unsigned bits=0;bits<8;bits++){
+            Laboratory lab={.plans=bits<<(3*b),.parts=9999};
+            int legal=bits==0 || bits==1 || bits==3 || (bits==7 && branch_count(b)==3);
+            CHECK(valid_laboratory(lab)==legal);
+        }
+    }
+    invalid.bodies[0].wear[1]=0;
+    Laboratory cases[]={
+        {.parts=10000}, {.plans=1u<<31}, {.plans=design_bit(CORE,2)},
+        {.plans=7u<<(3*ARMS)}, {.plans=3u<<(3*CORE),.parts=9999}
+    };
+    for(int i=0;i<5;i++){
+        invalid.lab=cases[i];
+        bad=fopen(path,"wb");
+        CHECK(bad!=NULL);
+        if(bad){CHECK(fwrite(&invalid,sizeof invalid,1,bad)==1);fclose(bad);}
+        career_file(6,0);
+        if(i<4)CHECK(staff_fault && !laboratory.plans && !laboratory.parts && !member(0)->xp);
+        else CHECK(!staff_fault && laboratory.plans==invalid.lab.plans && laboratory.parts==9999 && member(0)->xp==354);
+    }
+    fprintf(stderr,"GL bionics checked 64 research masks, invalid sidecars and valid reload\n");
     for(int version=2;version<=4;version++){
         StaffFile old=v1;
         old.tag[6]='0'+version;old.drives[0].enabled=3;old.guns[0][0].wear=625;
