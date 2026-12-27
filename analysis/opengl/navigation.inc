@@ -5,7 +5,7 @@ enum { NAV_SIDE=25, GRID_N=NAV_SIDE*NAV_SIDE, NODE_N=GRID_N+2*GAP_LIMIT+1, LEG_N
 typedef struct {float x,z;} NavPoint;
 typedef struct {
     NavPoint path[LEG_N],goal,focus,prior;
-    int count,next,uid,target,target_uid,group,sector,stalled,portal;
+    int count,next,uid,target,target_uid,group,sector,stalled,portal,withdraw;
     unsigned retry,until,stamp,last_dust;
 } Route;
 #include "navigation_fx.inc"
@@ -39,6 +39,18 @@ static float nav_edge(struct Thing *t,NavPoint a,NavPoint b,int *portal){
         if(abs(y-floor)>52)return -1;
         floor=y;
         if(street[k].rubble)rough++;
+    }
+    // Match avoid_debris: the same radius, landing time and expiry.
+    if(city_stats.groups)for(int i=0;i<32;i++){
+        Wreck *w=wrecks+i;
+        unsigned age=env_tick-w->born;
+        if(!w->count || age>=420)continue;
+        for(int j=0;j<w->count;j++){
+            Landing p=w->chip[j];
+            if(age<p.due || fabsf(floor-p.y)>115)continue;
+            float vx=dx,vz=dz;
+            if(deflect(a.x-p.x,a.z-p.z,36+SDL_clamp(t->Radius,12,42),&vx,&vz))return -1;
+        }
     }
     if(fallout.solid){
         for(int i=0;i<STREET_FALLS;i++){
@@ -148,12 +160,15 @@ static int point_order(struct Thing *t){
 static NavPoint ordered_point(struct Thing *t){
     return (NavPoint){t->U.UPerson.GotoX,t->U.UPerson.GotoZ};
 }
+static int needs_distance(struct Thing *t){
+    return t->U.UPerson.MaxHealth>0 && t->Health*3<=t->U.UPerson.MaxHealth;
+}
 static int route_valid(struct Thing *t,Route *r){
     if(!r->count || env_tick>=r->until || t->Type!=TT_PERSON || t->Health<=0 ||
        (t->Flag&(TngF_Destroyed|TngF_InVehicle|TngF_StandOnVehicle|TngF_Unkn4000)) || t->U.UPerson.OnFace ||
        (t->Flag2&(TgF2_KnockedOut|TgF2_ExistsOffMap)) || r->uid!=t->U.UPerson.UniqueID || r->group!=t->U.UPerson.EffectiveGroup)return 0;
     if(!r->target)return point_order(t) && nav_dist(ordered_point(t),r->goal)<1;
-    return combat_target(t)==r->target && t->PTarget->U.UPerson.UniqueID==r->target_uid &&
+    return r->withdraw==needs_distance(t) && combat_target(t)==r->target && t->PTarget->U.UPerson.UniqueID==r->target_uid &&
            nav_dist(nav_pos(t->PTarget),r->focus)<240;
 }
 // Same faction and same acquired target only. The first combatant holds the
@@ -167,9 +182,24 @@ static NavPoint sector_point(NavPoint focus,NavPoint lead,int slot,int alternate
 static int plan_manoeuvre(struct Thing *t,Route *r,int target){
     int id=t->ThingOffset,rank=0,lead=0,busy=0,group=t->U.UPerson.EffectiveGroup;
     NavPoint focus=nav_pos(things+target);
+    if(needs_distance(t)){
+        NavPoint here=nav_pos(t);
+        float d=nav_dist(here,focus);
+        if(d<1 || d>1500)return 0;
+        float heading=atan2f(here.z-focus.z,here.x-focus.x);
+        for(int k=0;k<3;k++){
+            float a=heading+(k==1?.68f:k==2?-.68f:0);
+            NavPoint goal={here.x+360*cosf(a),here.z+360*sinf(a)};
+            int via;
+            if(nav_edge(t,here,goal,&via)<0 || !plan_path(t,goal,r,0))continue;
+            r->withdraw=1;r->focus=focus;r->target=target;r->target_uid=things[target].U.UPerson.UniqueID;
+            return 1;
+        }
+        return 0;
+    }
     for(int i=1;i<THINGS_LIMIT;i++){
         struct Thing *peer=things+i;
-        if(peer->Type!=TT_PERSON || peer->PTarget!=t->PTarget ||
+        if(peer->Type!=TT_PERSON || peer->PTarget!=t->PTarget || needs_distance(peer) ||
            peer->U.UPerson.EffectiveGroup!=group || combat_target(peer)!=target)continue;
         if(!lead)lead=i;
         if(i<id)rank++;
@@ -187,6 +217,24 @@ static int plan_manoeuvre(struct Thing *t,Route *r,int target){
         if(!nav_safe(goal) || nav_edge(t,goal,focus,&via)<0)continue;
         if(!plan_path(t,goal,r,busy))continue;
         r->sector=rank;r->focus=focus;r->target=target;r->target_uid=things[target].U.UPerson.UniqueID;
+        return 1;
+    }
+    return 0;
+}
+// Automatic weapons support a moving ally from outside an active manoeuvre.
+static int burst_window(struct Thing *t){
+    return (env_tick+t->ThingOffset)%10<3;
+}
+static int covering_burst(struct Thing *t){
+    int id=t->ThingOffset;
+    if(id<=0 || id>=THINGS_LIMIT || !burst_window(t) || needs_distance(t) ||
+       (routes[id].next && route_valid(t,routes+id)))return 0;
+    int target=combat_target(t);
+    if(!target)return 0;
+    for(int i=1;i<THINGS_LIMIT;i++){
+        Route *r=routes+i;
+        if(i==id || !r->next || r->target!=target || r->group!=t->U.UPerson.EffectiveGroup ||
+           !route_valid(things+i,r) || nav_dist(nav_pos(t),nav_pos(things+i))>950)continue;
         return 1;
     }
     return 0;
@@ -261,7 +309,7 @@ static int route_step(struct Thing *t,Route *r,int *dx,int *dz,int stationary){
     *dx=lrintf((goal.x-here.x)*speed*256/d);
     *dz=lrintf((goal.z-here.z)*speed*256/d);
     if(travel>=5 && env_tick-r->last_dust>=4){
-        route_foot(here,(goal.x-here.x)/d,(goal.z-here.z)/d,t->Y>>5,(r->last_dust/4&1)?1:-1,env_tick+t->ThingOffset);
+        if(!powered(career_slot(t),MOTOR,3))route_foot(here,(goal.x-here.x)/d,(goal.z-here.z)/d,t->Y>>5,(r->last_dust/4&1)?1:-1,env_tick+t->ThingOffset);
         int k=city_index(here.x,here.z);
         if(portal || street[k].rubble || (r->target && r->next>1)){
             float foot=(r->last_dust/4&1)?18:-18;

@@ -28,6 +28,7 @@ static void clear_debris(void){
     memset(staggered,0,sizeof staggered);
     memset(wrecks,0,sizeof wrecks);
     arrival_count=0;
+    memset(wall_stress,0,sizeof wall_stress);
     memset(wall_impulses,0,sizeof wall_impulses);
     memset(&shock,0,sizeof shock);
     memset(fire_links,0,sizeof fire_links);

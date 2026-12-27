@@ -71,6 +71,15 @@ static void portrait_large(int a){
     if(brain){B(14,t+16,5,9,38);B(15,t+17,3,6,19);}
     for(int i=0;i<brain;i++)B(15,t+17+2*i,2,1,phase/5%3==i?15:h+10);
     for(int i=0;i<derm;i++)B(20+i*2,t+25+i,2,1,42);
+    Anatomy *bio=body_of(a);
+    if(bio->fitted[EYES]){
+        int lens=(int[]){0,224,112,144}[bio->fitted[EYES]];
+        B(33,t+15,12,8,35);B(34,t+16,10,6,lens+5);
+        B(36,t+17,6,4,lens+11);B(38,t+18,2,2,15);
+        B(44,t+18,2,7,43);
+    }
+    if(bio->scars&24)for(int j=0;j<7;j++)B(19+j/2,t+22+j,1,1,j%2?skin-4:skin+1);
+    if(bio->fitted[SPINE])for(int j=0;j<4;j++)B(24,t+36+j*2,11,1,j==phase/5%4?142:40);
     // Raised raincoat collar and lapels move with breathing.
     int y0=44+breath;
     for(int y=0;y<74-y0;y++){
@@ -103,9 +112,13 @@ static void portrait_large(int a){
     for(int j=0;j<chest;j++)B(27+j*3,y0+4,2,3,h+13);
     for(int j=0;j<grade(member(a));j++)B(11+j*3,y0+14,2,4,253);
     for(int i=0;i<3;i++)B(33,y0+14+i*5,2,1,45);
+    for(int b=0;b<BRANCHES;b++)if(bio->fitted[b])B(12+b*4,68,3,2,body_of(a)->wear[socket_for[b]]>=75?222:142);
     edge(24,71,184,226,h+8);
 #undef B
 }
+static const char *perks[]={"","AUTOMATICHE  RAFFREDDAMENTO +0.4% A PASSO",
+    "FERITE  PENALITA AL PASSO DIMEZZATA","CURE DI SQUADRA  RECUPERO DOPPIO",
+    "PRECISIONE  RISCHIO INCEPPAMENTO OLTRE 70%","CARICHE SPECIALI  NESSUNA USURA EXTRA"};
 static void draw_career(void){
     int a=arc_agent,h=trim(a);
     Career *p=member(a);
@@ -115,6 +128,8 @@ static void draw_career(void){
     if(!arc_roster(a)){label(223,160,2,28,"POSTO VACANTE");return;}
     portrait_large(a);
     label(230,52,1,h+14,"IDENTITA'  /  %03d",staff_id(a)+1);
+    if(wounds[staff_id(a)])label(368,52,1,222,"RECUPERO %d VITT.  /  PASSO -%d%%",wounds[staff_id(a)],stride_penalty(a));
+    else label(478,52,1,142,"IN SERVIZIO");
     label(230,71,2,15,"%.19s",staff_edit?staff_text:callsign(a));
     if(staff_edit && arc_tick%16<8)ink(230+strlen(staff_text)*12,84,10,2,h+14);
     label(478,76,1,254,"GRADO %d   %s",r,grades[r]);
@@ -135,6 +150,7 @@ static void draw_career(void){
     label(241,213,1,142,"%s%s",role_info[p->role],p->role?" %":"");
     label(241,237,1,15,"MODULO   %-16s %s",parts[p->module],r>=2?"ATTIVO":"DAL GRADO 2");
     label(241,253,1,142,"%s%s",part_info[p->module],p->module?" %":"");
+    if(p->role)label(241,266,1,r>=3?254:43,"%s  %s",r>=3?"VETERANO":"DAL GRADO 3",perks[p->role]);
     if(staff_free())label(230,287,1,29,"SALVA LA CAMPAGNA PER CONSERVARE LE MODIFICHE");
     else label(230,287,1,254,"SE SOPRAVVIVI E VINCI  +%d XP   /   %u NEMICI   %u PERSUASI",duty_xp(a),duty[a].kills,duty[a].voices);
     if(staff_edit)label(24,307,1,254,"A-Z  0-9  SPAZIO  TRATTINO     INVIO  CONFERMA    ESC  ANNULLA    VUOTO  NOME ORIGINALE");

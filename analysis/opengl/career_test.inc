@@ -33,6 +33,40 @@
     member(0)->role=2;CHECK(career_persuasion(agent,100)==85);
     member(0)->role=1;CHECK(career_persuasion(agent,100)==100);
     career_badges();CHECK(archive.date[82] && archive.date[87]);
+    {
+        struct Thing patient={.Type=TT_PERSON,.Health=25};
+        patient.U.UPerson.MaxHealth=100;
+        PlayerInfo sortie={0};sortie.MyAgent[0]=&patient;
+        Career initial=*member(0);
+        recovery_step(&sortie);
+        CHECK(stride_penalty(0)==12);
+        career_file(6,1);career_file(6,0);
+        CHECK(!staff_fault && wounds[staff_id(0)]==2);
+        cryo_agents.RandomName[0]=2;cryo_agents.RandomName[1]=1;
+        CHECK(stride_penalty(1)==12 && !stride_penalty(0));
+        cryo_agents.RandomName[0]=1;cryo_agents.RandomName[1]=2;
+        member(0)->xp=650;member(0)->role=2;
+        CHECK(stride_penalty(0)==6);
+        patient.Health=100;recovery_step(&sortie);
+        CHECK(wounds[staff_id(0)]==1);
+        member(0)->role=3;wounds[staff_id(1)]=2;
+        recovery_step(&sortie);
+        CHECK(!stride_penalty(0) && !stride_penalty(1));
+        member(0)->role=1;cycle_gun[0][0].heat=50;workshop_step(0);
+        CHECK(cycle_gun[0][0].heat==36);
+        cycle_gun[0][0]=(GunCycle){0};
+        int original=agent->U.UPerson.CurrentWeapon;
+        member(0)->role=4;agent->U.UPerson.CurrentWeapon=WEP_LONGRANGE;
+        tuning(0,2)->wear=600;workshop_fired(agent,WEP_LONGRANGE);
+        CHECK(!cycle_gun[0][2].jam);
+        cycle_gun[0][2]=(GunCycle){0};*tuning(0,2)=(Tuning){0};
+        member(0)->role=5;agent->U.UPerson.CurrentWeapon=WEP_UZI;
+        tuning(0,0)->load=1;workshop_fired(agent,WEP_UZI);
+        CHECK(tuning(0,0)->wear==2);
+        cycle_gun[0][0]=(GunCycle){0};*tuning(0,0)=(Tuning){0};
+        agent->U.UPerson.CurrentWeapon=original;*member(0)=initial;
+        fprintf(stderr,"GL career wounds, reserve, recovery and five veteran roles checked\n");
+    }
     #include "workshop_test.inc"
     ingame.DisplayMode=DpM_PURPLEMNU;
     #include "cyber_test.inc"

@@ -238,5 +238,14 @@ int main(void){
     clear_debris();assert(!shock.hits && !wall_impulses[2].count && !arrival_count);
     puts("PASS hot and cold wall coordinates, no arrival behind cover, mission reset");
     puts("PASS secondary pressure cannot destroy a mission building");
+    pool[3].Health=700;
+    for(int i=0;i<3;i++){
+        env_tick+=i==2?49:12;
+        wall_impulses[0]=(ImpactQueue){.count=1,.wall={{.id=3,.key=3,.loss=40,.due=env_tick}}};
+        apply_impacts();
+        assert(pool[3].Health==(i==0?660:i==1?600:560));
+    }
+    clear_debris();assert(!wall_stress[3].turn);
+    puts("PASS repeated structural shock, stress expiry and reset");
     test_street_falls();
 }

@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Native UMod remains authoritative. Only the optional drive can be interrupted.
-static const int drive_cost[]={4,5,7,3,6};
-static int clinic_zone=2,clinic_level=1,clinic_confirm;
-static int implant_level(int a,int z){return cybmod_level(arc_mods(a),z);}
 static int drive_state(int a,int z){
     if(!implant_level(a,z))return 0;
     Augment *c=aug+staff_id(a);
+    if(body_of(a)->wear[z]>=100)return 6;
     if(c->recovery[z])return 1;
     if(bus[a].fault[z])return 2;
     if(!(c->enabled&(1<<z)))return 3;
@@ -14,6 +12,22 @@ static int drive_state(int a,int z){
 static int drive_level(int a,int z){
     return a>=0 && drive_state(a,z)==5?implant_level(a,z):0;
 }
+static int ocular_mode(void){
+    if(verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_EYE_TEST"))
+        return frames==60?1:frames==120?2:frames==180?3:0;
+    if(!arc_active() || ingame.DisplayMode!=DpM_ENGINEPLY || local_player_no>=PLAYERS_LIMIT)return 0;
+    for(int a=0;a<4;a++){
+        struct Thing *t=arc_person(a);
+        if(t && (unsigned)t->ThingOffset==players[local_player_no].DirectControl[0] && drive_level(a,MODGRP_BRAIN))
+            return body_of(a)->fitted[EYES];
+    }
+    return 0;
+}
+static int bio_pose(const struct Thing *t){
+    int a=career_slot(t);
+    if(a<0)return 0;
+    return (powered(a,ARMS,1)?1:0) | (body_of(a)->trauma[0]?2:0) | (powered(a,SHELL,3)?4:0);
+}
 static void drive_pulse(int a,struct Thing *t){
     Bus *b=bus+a;
     Augment *c=aug+staff_id(a);
@@ -21,10 +35,12 @@ static void drive_pulse(int a,struct Thing *t){
     int total=0,mask=0;
     for(int z=0;z<5;z++){
         int n=implant_level(a,z);
-        if(n && (c->enabled&(1<<z)) && !c->recovery[z] && !b->fault[z]){
-            total+=drive_cost[z]+n;mask|=1<<z;
+        if(n && body_of(a)->wear[z]<100 && (c->enabled&(1<<z)) && !c->recovery[z] && !b->fault[z]){
+            total+=circuit_cost(a,z,n);mask|=1<<z;
         }
     }
+    if((mask&(1<<MODGRP_CHEST)) && body_of(a)->fitted[CORE]==2)
+        total-=(total-circuit_cost(a,MODGRP_CHEST,implant_level(a,MODGRP_CHEST)))/5;
     // Preserve a tenth of the battery. Suspend the bank as a unit.
     if(total && t->U.UPerson.Energy>=total+t->U.UPerson.MaxEnergy/10){
         t->U.UPerson.Energy-=total;b->online=mask;
@@ -44,12 +60,23 @@ static void cyber_step(void){
             if(b->fault[z])b->fault[z]--;
         }
         if(!(b->clock++&15))drive_pulse(a,t);
+        if(!(b->clock&31) && powered(a,CORE,1) && t->Health>0 && t->Health*5<t->U.UPerson.MaxHealth*3)t->Health++;
+        if(!(b->clock&63) && powered(a,BLOOD,1)){
+            Anatomy *p=body_of(a);
+            for(int z=0;z<5;z++)if(p->wear[z] && p->wear[z]<100)p->wear[z]--;
+        }
     }
 }
 void cyber_stride(struct Thing *t,int *dx,int *dz){
     if(!(t->Flag&TngF_PlayerAgent) || (t->Flag&TngF_InVehicle))return;
-    int n=drive_level(career_slot(t),MODGRP_LEGS);
-    if(n){*dx=*dx*(100+5*n)/100;*dz=*dz*(100+5*n)/100;}
+    int a=career_slot(t);
+    int speed=100+5*drive_level(a,MODGRP_LEGS)-stride_penalty(a);
+    if(a>=0){
+        speed-=2*body_of(a)->trauma[MODGRP_LEGS];
+        if(powered(a,MOTOR,2) && t->U.UPerson.Energy*2>t->U.UPerson.MaxEnergy)speed+=12;
+        if(powered(a,SPINE,2) && drive_level(a,MODGRP_LEGS))speed+=5;
+    }
+    if(speed!=100){*dx=*dx*speed/100;*dz=*dz*speed/100;}
 }
 // The original damage call provides direction, not a skeletal contact point.
 void cyber_trauma(struct Thing *t,int prior,int type,int vx,int vy,int vz){
@@ -61,19 +88,36 @@ void cyber_trauma(struct Thing *t,int prior,int type,int vx,int vy,int vz){
         type==DMG_LASER || type==DMG_BEAM?MODGRP_EPIDERM:
         vy<-.24f*d?MODGRP_LEGS:side>.68f*d?MODGRP_ARMS:MODGRP_CHEST;
     int n=implant_level(a,z);
-    if(!n)return;
     Bus *b=bus+a;
     int severity=SDL_min(100,loss*100/SDL_max(1,t->U.UPerson.MaxHealth));
+    if((z==0 && powered(a,MOTOR,1)) || (z==3 && powered(a,SPINE,1)))severity/=2;
+    Anatomy *p=body_of(a);
+    if(severity>=15){
+        p->trauma[z]=SDL_min(3,p->trauma[z]+1);
+        b->injured|=1<<z;
+        p->scars|=1<<z;
+    }
+    if(!n)return;
+    if(z==3){
+        int duration=powered(a,BLOOD,2)?8:16;
+        for(int j=0;j<5;j++)if(j!=z && (b->online&(1<<j))){
+            b->fault[j]=SDL_max(b->fault[j],duration);b->online&=~(1<<j);
+        }
+    }
     b->stress[z]+=1+severity;
     if(b->stress[z]>=9+3*n){
         b->stress[z]=0;b->fault[z]=SDL_min(160,48+severity*3);
+        if(powered(a,MIND,2))b->fault[z]=b->fault[z]*3/4;
+        p->wear[z]=SDL_min(100,p->wear[z]+2+severity/4);
         b->online&=~(1<<z);
     }
 }
 static int cyber_visual(int a){
     int state=0;
     for(int z=0;z<5;z++)state|=drive_state(a,z)<<(3*z);
-    return state|((bus[a].clock&63)<<15);
+    int mods=0;
+    for(int b=0;b<BRANCHES;b++)if(body_of(a)->fitted[b])mods|=1<<socket_for[b];
+    return state|((bus[a].clock&63)<<15)|(mods<<21)|(body_of(a)->scars<<26);
 }
 extern TbBool __real_player_cryo_add_cybmod(ushort,ubyte);
 TbBool __wrap_player_cryo_add_cybmod(ushort a,ubyte type){
@@ -100,6 +144,7 @@ static const char *clinic_order(int apply){
     if(apply){
         if(!player_cryo_add_cybmod(a,type))return "INTERVENTO ANNULLATO";
         ingame.Credits-=cost;ingame.Expenditure+=cost;
+        surgery(a,z);body_of(a)->wear[z]=0;
         refresh_equip_list=1;
         if(!verify && (selected_agent==a || selected_agent==4))mod_draw_update_on_change(type);
     }
@@ -107,6 +152,7 @@ static const char *clinic_order(int apply){
 }
 static void clinic_select(void){
     clinic_confirm=0;arc_msg="";
+    if(clinic_lab)lab_select();
     int cur=arc_roster(arc_agent)?implant_level(arc_agent,clinic_zone):0;
     clinic_level=SDL_min(clinic_zone==4?4:3,cur+1);
 }
@@ -118,6 +164,26 @@ static void clinic_key(SDL_Keycode k){
         arc_agent=(arc_agent+(k==SDLK_LEFT?3:1))%4;arc_select();clinic_select();return;
     }
     if(!arc_roster(arc_agent))return;
+    if(k==SDLK_l){clinic_lab=!clinic_lab;clinic_select();return;}
+    if(k==SDLK_v){clinic_view=(clinic_view+1)%3;return;}
+    if(k==SDLK_c){clinic_layer=(clinic_layer+1)%4;return;}
+    if(k==SDLK_z){clinic_zoom=!clinic_zoom;return;}
+    if(k==SDLK_r || k==SDLK_h || (clinic_lab && k==SDLK_e) || (enter && (clinic_confirm>=2 || clinic_lab))){
+        int apply=enter && clinic_confirm>=2;
+        int op=apply?clinic_confirm:k==SDLK_r?FIX_OP:k==SDLK_h?REHAB_OP:k==SDLK_e?RESEARCH_OP:FIT_OP;
+        const char *err=lab_order(op,apply);
+        clinic_confirm=err || apply?0:op;
+        if(err)arc_msg=err;
+        else if(apply)arc_msg=op==RESEARCH_OP?"PROGETTO SVILUPPATO":"INTERVENTO COMPLETATO";
+        return;
+    }
+    if(clinic_lab && k!=SDLK_SPACE){
+        if(k==SDLK_UP || k==SDLK_DOWN){branch=(branch+(k==SDLK_UP?7:1))%BRANCHES;clinic_select();}
+        int count=branch_count(branch)+1;
+        if(k==SDLK_PLUS || k==SDLK_EQUALS || k==SDLK_KP_PLUS)choice=(choice+1)%count;
+        if(k==SDLK_MINUS || k==SDLK_KP_MINUS)choice=(choice+count-1)%count;
+        return;
+    }
     if(k==SDLK_UP || k==SDLK_DOWN){
         clinic_zone=(clinic_zone+(k==SDLK_UP?4:1))%5;clinic_select();
     }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Draw localized passes on visible scenery before compositing the particles.
 // A geometry tag of 255 denotes asphalt. 1 is other ground, 2..254 are faces.
-enum OpticalLayer {RESIDUE,REFLECTION,SHAFT,THERMAL,WAVE,DUST,CONTACT,CAST_SHADOW,GLOW,OPTICAL_LAYERS};
+enum OpticalLayer {RESIDUE,REFLECTION,SHAFT,THERMAL,WAVE,DUST,CONTACT,CAST_SHADOW,GLOW,PRECIPITATION,RIPPLE,OPTICAL_LAYERS};
 enum { PROFILE_MARK=20 };
 typedef struct {int x,y,z,kind;Uint32 seed;} Deposit;
 static Deposit deposits[192];
@@ -9,7 +9,8 @@ static unsigned deposit_next;
 static Billboard optical[OPTICAL_LAYERS][192];
 static int optical_count[OPTICAL_LAYERS],optic_test,optic_map,optic_mission;
 static GLuint optic_program,scene_copy;
-static int copy_w,copy_h,action_test;
+static int copy_w,copy_h,action_test,weather_test;
+#include "ocular.inc"
 static const char *optic_fragment=
 "#version 330 core\n"
 "uniform usampler2D overlay,geometry,visibility,people,outlines;"
@@ -30,7 +31,24 @@ static const char *optic_fragment=
 "if(d==0u || (!floorTile && params.w>float(d)+2.))discard;"
 "float r=length(uv),alpha=paint.a;vec3 c=paint.rgb;float seed=params.z;"
 "int kind=int(params.x);float time=clockTime;"
-"if(kind>=5){if(!floorTile)discard;"
+"if(kind==9){"
+"vec2 st=vec2(p)*540./screenSize.y;"
+"bool snow=paint.r>.8;float amount=0.;"
+"for(int i=0;i<2;i++){"
+"float layer=float(i);float scale=1.+layer*.55;"
+"vec2 q=st/scale;"
+"if(snow)q.x+=5.*sin(q.y*.026+time*1.6+layer);"
+"else q.x+=q.y*.20;"
+"q-=vec2(snow?9.:0.,snow?26.:238.)*time*(1.+.33*layer);"
+"vec2 cell=snow?vec2(23.,23.):vec2(18.,39.);"
+"vec2 id=floor(q/cell);vec2 offset=vec2(hash(id),hash(id+17.));"
+"vec2 delta=mod(q,cell)-cell*(.23+.54*offset);"
+"delta.y*=snow?1.:.135;"
+"amount+=max(0.,1.-length(delta)*.79)*(.45+.55*offset.x);}"
+"alpha*=amount;}"
+"else if(kind==10){if(!floorTile)discard;"
+"alpha*=1.-smoothstep(.04,.25,abs(r-.78));}"
+"else if(kind>=5){if(!floorTile)discard;"
 "if(kind==8){float fade=1.-smoothstep(.0,1.,r);"
 "c=vec3(1.,.32,.052);alpha*=fade*fade*(.7+.3*noise2(uv*43.));}"
 "else if(kind==5){float n=noise2(uv*12.);float grain=noise2(uv*78.);"
@@ -99,9 +117,12 @@ static void reset_deposits(void){
 }
 static void init_optics(void){
     reset_deposits();copy_w=copy_h=0;
+    weather_test=verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_WEATHER_TEST");
     optic_test=verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_OPTICS_TEST");
+    eye_program=0;
     optic_program=program(plume_vertex,optic_fragment,0);
     if(!optic_program)return;
+    eye_program=program(vert,eye_shader,0);
     glGenTextures(1,&scene_copy);
     glUseProgram(optic_program);
     sampler(optic_program,"image",2);sampler(optic_program,"overlay",3);
@@ -127,18 +148,35 @@ static void optic(int layer,float x,float y,float a,float b,float rot,float seed
     optical[layer][optical_count[layer]++]=(Billboard){{x,y,a,b},
         {(rgb>>16)/255.f,((rgb>>8)&255)/255.f,(rgb&255)/255.f,opacity},{layer,rot,seed,depth}};
 }
+static int visual_weather(void){
+    if(weather_test)return frames<150?MWeathr_Rainy:MWeathr_Snowy;
+    int m=ingame.CurrentMission;
+    if(m<0 || m>=MISSIONS_MAX_COUNT || (mission_list[m].Atmosphere&15)!=MAtmsph_Earth)return MWeathr_None;
+    return mission_list[m].Atmosphere>>4;
+}
+static void precipitation(void){
+    int weather=visual_weather();
+    if(!optic_program || (weather!=MWeathr_Rainy && weather!=MWeathr_Snowy))return;
+    float x=hi_w*.5f,y=hi_h*.5f;
+    // Layers 5..10 use two screen vectors in plume_vertex.
+    optic(PRECIPITATION,x,y,x,0,0,y,weather==MWeathr_Rainy?0x9acfff:0xe4f4ff,
+          weather==MWeathr_Rainy?.54f:.86f,0);
+}
 static int wet_street(void){
     int m=ingame.CurrentMission;
     return m>=0 && m<MISSIONS_MAX_COUNT && (mission_list[m].Atmosphere>>4)==MWeathr_Rainy;
 }
 static void reflect_lamps(void){
     if(!fx_active || !optic_program)return;
-    int wet=wet_street();
+    int weather=visual_weather(),wet=weather==MWeathr_Rainy;
     for(int i=0;i<light_count;i++){
         if(lamp_ids[i]<0)continue; // transient sources already use radiant()
         int rgb=0;
         for(int c=0;c<3;c++)rgb=rgb*256+(int)(255*tints[i][c]);
         float radius=sources[i][2],length=radius*(wet?.81f:.48f);
+        if((wet || weather==MWeathr_Snowy) && sources[i][3]>.3f)
+            optic(SHAFT,sources[i][0],sources[i][1]+radius*.31f,radius*.61f,radius*.79f,
+                wet?.18f:0,lamp_ids[i]%137,rgb,sources[i][3]*(wet?.29f:.42f),0);
         optic(REFLECTION,sources[i][0],sources[i][1]+length*.86f,radius*.34f,length,
             0,lamp_ids[i]%137,rgb,sources[i][3]*(wet?.56f:.21f),0);
     }
@@ -196,7 +234,7 @@ static void optics_draw(int w,int h,int check){
     sampler(optic_program,"shaped",actors_active && shape_on && (shape_count || civil_count || car_count));
     glEnable(GL_BLEND);
     size_t bytes=(size_t)w*h*4;
-    Uint8 *old=check && (flash_test || optic_test || action_test || room_test)?malloc(bytes):NULL,*now=old?malloc(bytes):NULL;
+    Uint8 *old=check && (weather_test || flash_test || optic_test || action_test || room_test)?malloc(bytes):NULL,*now=old?malloc(bytes):NULL;
     if(now)glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,old);
     for(int k=0;k<OPTICAL_LAYERS;k++){
         if(!optical_count[k])continue;

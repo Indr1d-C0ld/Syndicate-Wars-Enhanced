@@ -6,6 +6,9 @@ sector 0 remaining 0 distance 6.3
 sector 1 remaining 0 distance 1.8
 sector 2 remaining 0 distance 1.8
 sector 3 remaining 1 distance 4.6
+PASS routing around landed wreckage until expiry
+PASS weather contacts, teleport rejection and reset
+PASS withdrawal, covering burst, friendly obstruction, pause and recovery
 PASS four firing sectors, simultaneous advances, planning budget, target motion, persuasion and reset
 Verifica tattica superata
 PASS selective breaches, angle, residual energy, shards, rotating armour, collision samples and reset
@@ -28,6 +31,7 @@ PASS progressive tilt, load transfer, surviving support and delayed cascade
 PASS near 912, far 984, blocked and reused slot intact, no duplicate pressure damage
 PASS hot and cold wall coordinates, no arrival behind cover, mission reset
 PASS secondary pressure cannot destroy a mission building
+PASS repeated structural shock, stress expiry and reset
 PASS first impact, agent 70 -> 58, shield 6 -> 0, car 65 -> 47, civilian fled once
 PASS car escapes heat, renewed exposure burns through chassis, single crash
 PASS actual resting footprint diverts walking, exit clear and street reopens

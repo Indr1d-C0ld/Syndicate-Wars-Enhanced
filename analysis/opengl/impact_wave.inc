@@ -47,6 +47,10 @@ static void plan_impacts(int slot,int owner,PanelPoint point,float radius){
     }
     shock.scheduled+=queue->count;
 }
+// A second collapse within 48 turns flexes the already damaged frontage.
+// No recursive impulse and no damage to the last health point.
+typedef struct {unsigned turn;int key;} WallStress;
+static WallStress wall_stress[THINGS_LIMIT];
 static void apply_impacts(void){
     for(int i=0;i<32;i++){
         ImpactQueue *q=wall_impulses+i;
@@ -58,6 +62,11 @@ static void apply_impacts(void){
             if(t->Type!=TT_BUILDING || t->SubType!=SubTT_BLD_STANDARD ||
                t->U.UObject.Object!=hit.key || t->Health<=1 ||
                (t->Flag&(TngF_Destroyed|TngF_Unkn00040000)))continue;
+            WallStress *stress=wall_stress+hit.id;
+            if(stress->turn && stress->key==hit.key && env_tick-stress->turn<=48 &&
+               t->Health*4<=sites[hit.id].peak*3)
+                hit.loss+=hit.loss/2;
+            *stress=(WallStress){env_tick,hit.key};
             int loss=SDL_min(hit.loss,t->Health-1);
             t->Health-=loss;
             hit.loss=loss;remember_arrival(hit);

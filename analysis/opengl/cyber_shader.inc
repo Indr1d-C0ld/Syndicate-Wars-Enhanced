@@ -1,7 +1,7 @@
 // The same anatomical mask is sampled for standing, aiming, running and falling.
 // Restore tile-local coordinates so detailing follows the pose's atlas scale.
 "if(circuit!=0){"
-"int state=(circuit>>((zone-1)*3))&7;float clockPhase=float(circuit>>15)/64.;"
+"int state=(circuit>>((zone-1)*3))&7;float clockPhase=float((circuit>>15)&63)/64.;"
 "vec2 local=bank>0?fract(uv*2.):idle>=128?uv/.75:uv;"
 "vec2 grid=floor(local*128.);"
 "float seam=mod(grid.x+floor(grid.y*.5),max(4.,10.-level));"
@@ -17,4 +17,9 @@
 "if(state==2){float fault=step(.55,fract(clockPhase*7.+grid.y*.13));"
 "ink.rgb=mix(ink.rgb*.6,vec3(1.,.08,.025)*ink.a,.23+.63*fault*line);}"
 "if(state==4)ink.rgb*=.78;"
+"if((circuit & (1<<(20+zone)))!=0){"
+"ink.rgb+=ink.a*neon*(.16+.44*line);"
+"if(zone==4 && state==5)ink.rgb+=ink.a*vec3(.18,.62,.85)*band;}"
+"if((circuit & (1<<(25+zone)))!=0 && seam<1.)ink.rgb*=.52;"
+"if(state==6)ink.rgb=mix(ink.rgb*.42,vec3(.79,.12,.02)*ink.a,.48*line);"
 "}"

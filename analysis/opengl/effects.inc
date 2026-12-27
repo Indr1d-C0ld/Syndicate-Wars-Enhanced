@@ -505,6 +505,7 @@ static void prepare_fx(void){
     static Uint8 buildings[THINGS_LIMIT];
     int reset=optic_map!=current_map || optic_mission!=ingame.CurrentMission || render_anim_turn<fx_time;
     if(reset)reset_deposits();
+    precipitation();
     if(optic_test)optics_fixture();
     if(reset){
         reset_scraps();
@@ -800,7 +801,8 @@ static void draw_fx(int w,int h,int check){
     }
     int optics=0;
     for(int k=0;k<OPTICAL_LAYERS;k++)optics+=optical_count[k];
-    if(!vga_program && !fx_count && !scar_test && !shot_test && !panel_test && !env_test && !flash_test && !optic_test && !optics)return;
+    int vision=ocular_mode();
+    if(!vision && !vga_program && !fx_count && !scar_test && !shot_test && !panel_test && !env_test && !flash_test && !optic_test && !optics)return;
     size_t bytes=(size_t)w*h*4;
     Uint8 *before=check?malloc(bytes):NULL;
     if(before)glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,before);
@@ -860,7 +862,24 @@ static void draw_fx(int w,int h,int check){
         }
         free(before);
     }
+    ocular_pass(w,h,vision);
     vga_present(w,h,check);
+    if(vision && check && verify && getenv("SWFX_EYE_TEST")){
+        SDL_Surface *pic=SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_RGBA32);
+        if(pic){
+            glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,pic->pixels);
+            SDL_SaveBMP(pic,vision==1?"ir.bmp":vision==2?"night.bmp":"scope.bmp");
+            SDL_FreeSurface(pic);
+        }
+    }
+    if(weather_test && (frames==120 || frames==180)){
+        SDL_Surface *pic=SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_RGBA32);
+        if(pic){
+            glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,pic->pixels);
+            SDL_SaveBMP(pic,frames==120?"meteo-pioggia.bmp":"meteo-neve.bmp");
+            SDL_FreeSurface(pic);
+        }
+    }
     if(brace_test==1 && getenv("SWFX_TACTICAL_TEST"))stage_retreat();
     if(brace_test==3 && getenv("SWFX_NAV_TEST"))stage_navigation();
     if((brace_test || combat_test || limb_test || idle_test || wear_test) && frames>=42 && frames<234 && !(frames&1) && getenv("SWFX_PANEL_CLIP")){

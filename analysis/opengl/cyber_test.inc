@@ -16,6 +16,7 @@
     CHECK(implant_level(0,2)==1 && ingame.Credits==999999-10*mod_defs[7].Cost);
     CHECK(cybmod_chest_level(&players[local_player_no].Mods[0])==1);
     arc_key(SDLK_SPACE);CHECK(aug[staff_id(0)].enabled==4 && drive_state(0,2)==1);
+    #include "bionics_test.inc"
     clinic_zone=0;clinic_level=3;CHECK(clinic_order(1) && !implant_level(0,0));
     career_file(6,1);career_clear();career_file(6,0);
     CHECK(aug[staff_id(0)].recovery[2]==96 && aug[staff_id(0)].enabled==4);
@@ -37,12 +38,24 @@
     CHECK(career_persuasion(agent,100)==82);
     CHECK(career_hit(&target,agent,100,DMG_LASER)==79);
     CHECK(career_hit(agent,&target,100,DMG_UZI)==127);
+    Anatomy *body=body_of(0);
+    body->fitted[CORE]=1;body->fitted[BLOOD]=1;
+    body->wear[1]=11;bus[0].clock=63;agent->Health=42;
+    cyber_step();CHECK(agent->Health==43 && body->wear[1]==10);
+    body->fitted[SPINE]=2;body->fitted[MOTOR]=2;
+    agent->U.UPerson.Energy=700;dx=100;dz=100;cyber_stride(agent,&dx,&dz);
+    CHECK(dx==132 && dz==132);
+    body->fitted[ARMS]=2;CHECK(career_hit(agent,&target,100,DMG_UZI)==135);
+    body->fitted[MIND]=1;CHECK(career_persuasion(agent,100)==72);
+    *body=(Anatomy){0};agent->Health=60;
     for(int z=0;z<5;z++){
         int type=z==3?DMG_ELLASER:z==4?DMG_LASER:DMG_UZI;
         agent->U.UPerson.Angle=0;
         cyber_trauma(agent,100,type,z==1?100:0,z==0?-100:0,z==1?0:100);
+        CHECK(body->wear[z]==12 && body->trauma[z]==1);
+        if(z==3)CHECK(bus[0].fault[2]==16);
         CHECK(bus[0].fault[z] && drive_state(0,z)==2 && !drive_level(0,z));
-        CHECK(bus[0].online==(31u&~(1u<<z)));
+        CHECK(bus[0].online==(z==MODGRP_BRAIN?0u:31u&~(1u<<z)));
         for(int i=0;i<160;i++)cyber_step();
         agent->U.UPerson.Energy=500;drive_pulse(0,agent);
         CHECK(drive_state(0,z)==5 && !bus[0].fault[z]);
@@ -54,9 +67,26 @@
     StaffFile v1={.tag="SWID001",.faction=background_type,.count=cryo_agents.NumAgents};
     memcpy(v1.names,cryo_agents.RandomName,32);v1.team[0]=*member(0);
     char path[1100];snprintf(path,sizeof path,"%s.agents-6",arc_file);
+    Career others[3]={*member(1),*member(2),*member(3)};
+    StaffFile invalid=v1;
+    memcpy(invalid.tag,"SWID005",8);invalid.bodies[0].wear[1]=101;
+    FILE *bad=fopen(path,"wb");
+    if(bad){CHECK(fwrite(&invalid,sizeof invalid,1,bad)==1);fclose(bad);}
+    career_file(6,0);CHECK(staff_fault && !wounds[staff_id(0)]);
+    for(int version=2;version<=4;version++){
+        StaffFile old=v1;
+        old.tag[6]='0'+version;old.drives[0].enabled=3;old.guns[0][0].wear=625;
+        old.recovery[0]=1;
+        size_t length=version==2?offsetof(StaffFile,guns):version==3?offsetof(StaffFile,recovery):offsetof(StaffFile,lab);
+        FILE *legacy=fopen(path,"wb");
+        if(legacy){CHECK(fwrite(&old,length,1,legacy)==1);fclose(legacy);}
+        wounds[staff_id(0)]=2;career_file(6,0);
+        CHECK(!staff_fault && wounds[staff_id(0)]==(version==4) && aug[staff_id(0)].enabled==3);
+        CHECK(tuning(0,0)->wear==(version>=3?625:0));
+    }
     FILE *fixture=fopen(path,"wb");
     if(fixture){fwrite(&v1,offsetof(StaffFile,drives),1,fixture);fclose(fixture);}
-    Career others[3]={*member(1),*member(2),*member(3)};
+
     career_file(6,0);
     CHECK(!staff_fault && member(0)->xp==354 && !aug[staff_id(0)].enabled);
     for(int i=0;i<3;i++)*member(i+1)=others[i];

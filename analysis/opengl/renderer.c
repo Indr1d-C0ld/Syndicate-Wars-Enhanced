@@ -43,7 +43,10 @@ static const char *present =
 "if(resolving){color=vec4(resolveAt(p),1.);return;}"
 "p.y=viewport.y-1-p.y;"
 "if(direct){color=texelFetch(rgb,p*textureSize(rgb,0)/viewport,0).bgra;return;}"
-"p=p*textureSize(indices,0)/viewport;color=vec4(lit(p,costume(p,filtered(p))),1.);}";
+"p=p*textureSize(indices,0)/viewport;color=vec4(lit(p,costume(p,filtered(p))),1.);"
+"if(thermal && !hud(p)){float lum=luma(color.rgb);"
+"vec3 hot=mix(vec3(1.,.13,.025),vec3(1.,1.,.6),sqrt(lum));"
+"color.rgb=mix(vec3(.16,.42,.71)*lum,hot,smoothstep(.04,.8,warmth));}}";
 
 static GLuint program(const char *v,const char *f,int presentation)
 {
@@ -513,6 +516,7 @@ int __wrap_SDL_UpdateWindowSurface(SDL_Window *w)
                 if(a<0)continue;
                 const Uint8 *rgb=vga_palette[trim(a)+12];
                 pins[j]=rgb[0]|(rgb[1]<<8)|(rgb[2]<<16);
+                if(bio_pose(coat_owner[j])&4)pins[j]|=1<<24;
                 circuits[j]=cyber_visual(a);hardware[j]=weapon_details(coat_owner[j]);
                 dressed_agents++;
             }
@@ -598,6 +602,11 @@ int __wrap_SDL_UpdateWindowSurface(SDL_Window *w)
         glUniform1iv(loc,shape_count,sample);
         glDrawArrays(GL_TRIANGLES,0,3);
         glUniform1iv(loc,shape_count,identities);
+    }
+    if(high && bodies && ocular_mode()==1){
+        sampler(prog,"thermal",1);
+        glDrawArrays(GL_TRIANGLES,0,3);
+        sampler(prog,"thermal",0);
     }
     if(high)draw_fx(x,y,check);
     arc_render(x,y);

@@ -98,11 +98,23 @@ static void arc_capture(int w,int h){
                 *c=(Augment){.enabled=31};bus[0]=(Bus){.online=31};
                 c->recovery[2]=SDL_max(0,100-4*tick);
                 if(tick>=28)bus[0].fault[1]=SDL_max(0,120-4*(tick-28));
+                Anatomy old_body=*body_of(0);
+                Laboratory old_lab=laboratory;
+                *body_of(0)=(Anatomy){.fitted={1,2,1,1,2,1,2,1},.wear={4,37,8,2,15},.trauma={0,1}};
+                laboratory=(Laboratory){.parts=9,.plans=0xffffff};
                 clinic_zone=tick<28?2:tick<60?1:3;arc_tab=3;
+                clinic_lab=tick>=40 && tick<64;
+                branch=tick<52?ARMS:EYES;choice=tick<52?2:1;
+                if(clinic_lab)clinic_zone=socket_for[branch];
+                clinic_view=tick<20?0:tick<40?1:tick<60?2:0;
+                clinic_layer=tick<20?0:tick<40?3:tick<60?1:2;
+                clinic_zoom=tick>=68;
                 arc_panel(w,h);
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
                 snprintf(name,sizeof name,"clinica-%03d.bmp",tick);
                 SDL_SaveBMP(snap,name);
+                *body_of(0)=old_body;laboratory=old_lab;
+                clinic_layer=clinic_view=clinic_zoom=clinic_lab=branch=0;choice=1;
                 int j=bench_cursor=tick<40?1:3;
                 Tuning *config=tuning(0,j),original=*config;
                 GunCycle oldcycle=cycle_gun[0][j];
@@ -166,8 +178,12 @@ int __wrap_SDL_PollEvent(SDL_Event *event){
                 int x=(event->button.x*w/(float)ww-w*.5f)/s+320,y=(event->button.y*h/(float)hh-h*.5f)/s+180;
                 if(y>7 && y<35 && x>=150 && x<635){arc_tab=(x-150)/97;bench_confirm=0;clinic_select();arc_confirm=0;arc_msg="";}
                 if(arc_tab==4 && y>=75 && y<291 && x>=18 && x<172){bench_cursor=(y-75)/36;bench_confirm=0;arc_msg="";}
-                if(arc_tab==3 && y>=74 && y<209 && x>=230 && x<623){clinic_zone=(y-74)/27;clinic_select();}
+                if(arc_tab==3 && !clinic_lab && y>=74 && y<209 && x>=230 && x<623){clinic_zone=(y-74)/27;clinic_select();}
+                if(arc_tab==3 && clinic_lab && y>=84 && y<212 && x>=230 && x<623){branch=(y-84)/16;clinic_select();}
+                if(arc_tab==3 && x>=22 && x<214 && y>=68 && y<308)arc_key(SDLK_z);
                 if(!arc_tab && y>=87 && x>=16 && x<170 && y<307)arc_group=(y-87)/20;
+                if(arc_tab==3 && clinic_lab && y>=84 && y<212 && x>=230 && x<623){branch=(y-84)/16;clinic_select();}
+                if(arc_tab==3 && x>=22 && x<214 && y>=68 && y<308)arc_key(SDLK_z);
                 if(!arc_tab && y>=87 && y<232 && x>=184 && x<618)arc_choice=(y-87)/75*4+(x-184)/110;
                 if(arc_tab==1 && y>=84 && y<106 && x>=16 && x<348)arc_key(SDLK_1+(x-16)/112);
             }

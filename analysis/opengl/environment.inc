@@ -118,6 +118,7 @@ static void city_step(void){
         int key=car?t->U.UVehicle.UniqueID:t->U.UObject.Object;
         if(v->type!=type || v->key!=key){
             *v=(Site){type,key,car?t->U.UVehicle.MaxHealth:t->Health,t->Health,car?0:utility_site(t)};
+            wall_stress[i]=(WallStress){0};
             room_new_site(i);
             city_blocks[i]=car?(Envelope){0}:measure_block(t);
             fire_links[i]=(FireLink){0};fuel[i].start=0;

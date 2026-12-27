@@ -4,12 +4,12 @@ static const char *zones_ui[]={"GAMBE","BRACCIA","TORACE","NEURALE","PELLE"};
 static const char *functions_ui[]={"SERVOMOTORI","ATTUATORI","CORAZZA","SINAPSI","DERMA"};
 static const char *effects_ui[]={"VELOCITA'","DANNO INFLITTO","DANNO SUBITO","COSTO PERSUASIONE","DANNO DA FASCI"};
 static const int drive_pct[]={5,3,-3,-6,-4};
-static const char *conditions_ui[]={"ASSENTE","RECUPERO","GUASTO","STANDARD","IN ATTESA","ATTIVO"};
+static const char *conditions_ui[]={"ASSENTE","RECUPERO","GUASTO","STANDARD","IN ATTESA","ATTIVO","OFFLINE"};
 static int clinic_color(int a,int z){
     static const int ramps[]={144,224,112,192,160};
     int s=drive_state(a,z);
     if(s==1)return 240;
-    if(s==2)return 208;
+    if(s==2 || s==6)return 208;
     return s==0?32:ramps[z];
 }
 // 64 x 80 diagnostic sprite. All mechanisms use integer coordinates.
@@ -92,23 +92,53 @@ static void clinic_body(int a){
     edge(20,66,196,244,40);
 #undef CB
 }
+#include "anatomy_ui.inc"
+static void lab_panel(int a){
+    Anatomy *p=body_of(a);
+    label(231,71,1,142,"LABORATORIO  /  COMPONENTI %u",laboratory.parts);
+    label(478,71,1,45,"CIRCUITO   %s",zones_ui[clinic_zone]);
+    for(int b=0;b<BRANCHES;b++){
+        int y=84+b*16,n=p->fitted[b],z=socket_for[b],c=clinic_color(a,z);
+        ink(230,y,393,15,b==branch?166:19);ink(230,y,3,15,c+11);
+        label(240,y+4,1,b==branch?15:45,"%s",branches[b]);
+        label(324,y+4,1,n?142:41,"%s",n?devices[b][n-1].name:"LIBERO");
+        label(473,y+4,1,45,"LV %d",implant_level(a,z));
+        label(514,y+4,1,c+14,"%s",conditions_ui[drive_state(a,z)]);
+    }
+    const Device *d=choice?&devices[branch][choice-1]:NULL;
+    int known=choice && (laboratory.plans&design_bit(branch,choice));
+    label(241,220,1,15,"%d/%d  %s    %s",choice,branch_count(branch),d?d->name:"RIMOZIONE",
+          !choice?"":known?"SVILUPPATO":choice==3?"PROTOTIPO":"DA SVILUPPARE");
+    label(241,233,1,142,"%s",d?d->effect:"LIBERA IL POSTO SENZA PERDERE IL PROGETTO");
+    label(241,246,1,45,"LIVELLO MIN %d   ENERGIA +%d / 16 T   COSTO %d CR",SDL_min(choice,2),d?d->draw:0,clinic_cost(FIT_OP));
+    if(choice && !known)label(241,259,1,254,"E  RICERCA %d COMP.    %s",research_price(),
+        choice==3 && branch==CORE?"SOLO EUROCORP":choice==3 && branch==SHELL?"SOLO CHIESA":"");
+    else if(choice==p->fitted[branch])label(241,259,1,142,"%s",choice?"MODULO INSTALLATO":"ALLOGGIAMENTO LIBERO");
+    else if(arc_person(a))label(241,259,1,45,"MODIFICHE IN CRIOLABORATORIO");
+    else label(241,259,1,254,"INVIO  %s    RECUPERO MINIMO 32 T",choice?"INSTALLA":"RIMUOVI");
+}
 static void draw_clinic(void){
     int a=arc_agent,z=clinic_zone;
     label(20,49,1,142,"< >   AGENTE %02d    /    04",a+1);
-    label(17,338,1,143,"TAB  OFFICINA     < >  AGENTE    SU GIU  ZONA    SPAZIO  POTENZIAMENTO    ESC  CHIUDI");
-    label(17,350,1,45,"+ -  LIVELLO    INVIO  INTERVENTO    SALVA LA CAMPAGNA PER CONSERVARE LE MODIFICHE");
+    label(17,336,1,143,"L %s   V VISTA   C STRATO   Z ZOOM   R RIPARA   H TERAPIA   SPAZIO CIRCUITO   TAB OFFICINA",clinic_lab?"INNESTI":"MODULI");
+    label(17,350,1,45,"< > AGENTE   SU GIU ZONA   + - %s   INVIO CONFERMA   ESC CHIUDI   SALVA LA CAMPAGNA",clinic_lab?"MODULO":"LIVELLO");
     if(!arc_roster(a)){label(224,150,2,28,"POSTO VACANTE");return;}
-    clinic_body(a);
+    scanner(a);
     label(230,49,2,15,"%.19s",callsign(a));
     struct Thing *t=arc_person(a);
     if(t)label(483,53,1,142,"ENERGIA %d / %d",t->U.UPerson.Energy,t->U.UPerson.MaxEnergy);
     else label(482,53,1,254,"CREDITI %ld",ingame.Credits);
+    Anatomy *p=body_of(a);
+    int h=clinic_color(a,z);
+    ink(230,214,393,96,33);ink(230,214,3,96,h+12);
+    if(clinic_lab)lab_panel(a);
+    else {
     Augment *c=aug+staff_id(a);
     int total=0;
     for(int j=0;j<5;j++){
         int y=74+27*j,n=implant_level(a,j),s=drive_state(a,j),h=clinic_color(a,j);
         int on=c->enabled&(1<<j);
-        if(on && n)total+=drive_cost[j]+n;
+        if(on && n)total+=circuit_cost(a,j,n);
         ink(230,y,393,24,j==z?h+3:19);ink(230,y,3,24,h+12);
         if(j==z)edge(230,y,393,24,h+10);
         label(240,y+8,1,15,"%s",zones_ui[j]);
@@ -121,14 +151,23 @@ static void draw_clinic(void){
             label(563,y+8,1,15,"%3d T",ticks);
         }else if(n)label(495,y+8,1,45,"%s",functions_ui[j]);
     }
-    int cur=implant_level(a,z),h=clinic_color(a,z);
+    int cur=implant_level(a,z);
     int level=t?cur:clinic_level;
-    ink(230,214,393,96,33);ink(230,214,3,96,h+12);
-    label(241,222,1,15,"%s  /  %s  LV %d",zones_ui[z],t?"INSTALLATO":"PROPOSTO",level);
-    label(241,238,1,142,"%s %+d%%    CONSUMO %d OGNI 16 T",effects_ui[z],level*drive_pct[z],level?drive_cost[z]+level:0);
-    if(t)label(241,255,1,46,"RICHIESTA TOTALE %d OGNI 16 T   /   RISERVA 10%%",total);
-    else label(241,255,1,254,"COSTO %d    RECUPERO %d T    ATTUALE LV %d",10*mod_defs[cybmod_type(z,level)].Cost,64+32*level,cur);
+    label(241,220,1,15,"%s  /  %s LV %d",zones_ui[z],t?"INSTALLATO":"PROPOSTO",level);
+    if(t)label(241,233,1,142,"%s %+d%%   CONSUMO %d / 16 T",effects_ui[z],drive_level(a,z)*drive_pct[z],drive_level(a,z)?circuit_cost(a,z,cur):0);
+    else label(241,233,1,142,"%s %+d%% > %+d%%    CONSUMO %d > %d / 16 T",effects_ui[z],cur*drive_pct[z],level*drive_pct[z],
+        cur?circuit_cost(a,z,cur):0,level?circuit_cost(a,z,level):0);
+    if(t)label(241,246,1,46,"RICHIESTA LORDA %d OGNI 16 T   /   RISERVA 10%%",total);
+    else label(241,246,1,254,"COSTO %d CR   RECUPERO %d T    ATTUALE LV %d",10*mod_defs[cybmod_type(z,level)].Cost,64+32*level,cur);
     const char *err=clinic_order(0);
-    label(241,274,1,clinic_confirm?254:15,"%s",t?"T = PASSI DI SIMULAZIONE":clinic_confirm?"INVIO PER CONFERMARE LA SPESA":err?err:"INVIO PER PREPARARE L'INTERVENTO");
-    label(241,291,1,142,"%s",*arc_msg?arc_msg:"SPAZIO  ATTIVA O DISATTIVA IL POTENZIAMENTO");
+    label(241,259,1,45,"%s",t?"T = PASSI DI SIMULAZIONE":err?err:"INVIO PER PREPARARE L'INTERVENTO");
+    }
+    ink(240,273,370,1,39);
+    label(241,279,1,p->wear[z]>=75?222:45,"USURA %d%%   TRAUMA %d/3   R %d CR   H %d CR",p->wear[z],p->trauma[z],clinic_cost(FIX_OP),clinic_cost(REHAB_OP));
+    if(clinic_confirm==RESEARCH_OP)label(241,294,1,254,"INVIO  SVILUPPA PER %d COMPONENTI",research_price());
+    else if(clinic_confirm){
+        const char *actions[]={"","INTERVENTO","","MODULO","RIPARAZIONE","TERAPIA"};
+        int cost=clinic_confirm==1?10*mod_defs[cybmod_type(z,clinic_level)].Cost:clinic_cost(clinic_confirm);
+        label(241,294,1,254,"INVIO  %s  %d CR    FRECCE ANNULLANO",actions[clinic_confirm],cost);
+    }else label(241,294,1,142,"%.60s",*arc_msg?arc_msg:"L  CAMBIA PANNELLO   /   SPAZIO  COMMUTA CIRCUITO");
 }

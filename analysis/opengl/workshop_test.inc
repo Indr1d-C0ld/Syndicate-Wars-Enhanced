@@ -45,6 +45,31 @@
     ingame.Credits=500;arc_key(SDLK_r);CHECK(bench_confirm && ingame.Credits==500);
     arc_key(SDLK_RETURN);CHECK(ingame.Credits==80 && tuning(0,1)->wear==0);
     arc_key(SDLK_RETURN);CHECK(ingame.Credits==80);
-    arc_tab=2;bench_cursor=0;ingame.DisplayMode=DpM_ENGINEPLY;screentype=saved_screen;
-    fprintf(stderr,"GL workshop six weapons, loads, heat, feed, stoppages, repair and persistence checked\n");
+    cryo_agents.Weapons[0]|=GUN(WEP_UZI);
+    tuning(0,0)->wear=10;tuning(0,1)->wear=600;tuning(0,2)->wear=100;
+    tuning(1,0)->wear=30;
+    bench_cursor=2; // Previewing a weapon outside the loadout.
+    long spent=ingame.Expenditure;
+    arc_key(SDLK_t);CHECK(bench_confirm==3 && repair_quote(0,bench_confirm).cost==1220);
+    arc_key(SDLK_UP);CHECK(!bench_confirm);
+    arc_key(SDLK_t);arc_key(SDLK_RETURN);
+    CHECK(ingame.Credits==80 && ingame.Expenditure==spent && tuning(0,0)->wear==10 && tuning(0,1)->wear==600);
+    ingame.Credits=1220;arc_key(SDLK_t);
+    CHECK(arc_save());
+    arc_tick=2;arc_frame();draw_workshop();
+    SDL_Surface *preview=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+    CHECK(preview && SDL_SaveBMP(preview,"officina-revisione.bmp")==0);
+    SDL_FreeSurface(preview);
+    arc_key(SDLK_KP_ENTER);arc_key(SDLK_RETURN);
+    CHECK(!bench_confirm && !ingame.Credits && ingame.Expenditure==spent+1220);
+    CHECK(!tuning(0,0)->wear && !tuning(0,1)->wear && tuning(0,1)->load==1 && tuning(0,1)->fitting==1);
+    CHECK(tuning(1,0)->wear==30 && tuning(0,2)->wear==100);
+    arc_key(SDLK_t);CHECK(!bench_confirm);
+    cryo_agents.Weapons[0]&=~GUN(WEP_UZI);
+    tuning(1,0)->wear=tuning(0,2)->wear=0;
+    bench_cursor=0;ingame.DisplayMode=DpM_ENGINEPLY;screentype=saved_screen;
+    tuning(0,0)->wear=50;
+    arc_key(SDLK_t);CHECK(!bench_confirm && !arc_shop());
+    tuning(0,0)->wear=0;arc_tab=2;
+    fprintf(stderr,"GL workshop six weapons, loads, heat, feed, stoppages, single and batch repairs and persistence checked\n");
 }

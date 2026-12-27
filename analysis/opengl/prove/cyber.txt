@@ -8,4 +8,4 @@ GL cyber mode=1 changed=74 outside=0
 GL cyber mode=2 changed=227 outside=0
 GL cyber mode=4 changed=227 outside=0
 GL cyber mode=5 changed=227 outside=0
-GL VGA frame=240 changed=787767 colors=141 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=240 changed=787764 colors=141 outside=0 HUD mismatches=0 lamps=0 sparks=0

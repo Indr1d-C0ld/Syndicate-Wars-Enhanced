@@ -67,8 +67,13 @@ int tactical_pass(struct Thing *t,int v,int owner,int dx,int dz){
     return gap_count && city_allowed() && doorway(t,v,owner,t->X>>8,t->Z>>8,dx,dz);
 }
 static void gap_dust(PanelPoint p,int kind,unsigned seed,int foot);
+static void weather_stride(struct Thing *,float,float);
 void tactical_crossed(struct Thing *t,int oldx,int oldz){
-    if(!gap_count || !city_allowed() || t->U.UPerson.OnFace)return;
+    if(!city_allowed() || t->U.UPerson.OnFace)return;
+    if((t->Flag&TngF_PlayerAgent) && !(t->Flag&TngF_InVehicle) &&
+       (env_weather==MWeathr_Rainy || env_weather==MWeathr_Snowy))
+        weather_stride(t,oldx/256.f,oldz/256.f);
+    if(!gap_count)return;
     float x=oldx/256.f,z=oldz/256.f,ex=t->X/256.f,ez=t->Z/256.f;
     for(unsigned i=0;i<gap_count;i++){
         Gap *g=gaps+i;

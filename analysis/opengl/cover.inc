@@ -172,7 +172,7 @@ static void probe_cover(void){
 // Challenge only an already selected, hostile target. Two native casts must
 // establish the opening and the target, with no friendly or wall in between.
 int tactical_trigger(struct Thing *t){
-    if(!gap_count || !city_allowed() || !defender(t))return 0;
+    if(!city_allowed() || (!gap_count && (!t->PTarget || !burst_window(t))) || !defender(t))return 0;
     int j=bench_index(t->U.UPerson.CurrentWeapon);
     if(j<0 || j>2)return 0;
     Retreat *r=active_retreat(t);
@@ -181,6 +181,8 @@ int tactical_trigger(struct Thing *t){
     if(!dst || career_slot(dst)<0 || (t->Flag&(TngF_TriggerUse|TngF_WepCharging|TngF_ShootAtPos)) ||
        t->U.UPerson.WeaponTurn || dst->Health<=0 || (dst->Flag&TngF_InVehicle) ||
        !person_has_weapon_target_within_range(t,dst->ThingOffset))return 0;
+    int support=j<2 && !r && covering_burst(t);
+    if(!gap_count && !support)return 0;
     int x=t->X>>8,y=(t->Y>>8)+13,z=t->Z>>8;
     int ex=dst->X>>8,ey=(dst->Y>>8)+13,ez=dst->Z>>8;
     float len=hypotf(ex-x,ez-z);
@@ -189,7 +191,7 @@ int tactical_trigger(struct Thing *t){
     int ax=ex,ay=ey,az=ez;
     ubyte status=0;
     unsigned hit=bul_path_end(x,y,z,&ax,&ay,&az,50,t,&status);
-    if(status!=1)return 0;
+    if(status!=1)return support && hit==(unsigned)dst->ThingOffset;
     int v=cover_vector(hit);
     PanelPoint p=contact_point(v,(PanelPoint){ax,ay*8.f,az},dx,dz,slope);
     if(!shot_gap(v,p) || hypotf(ex-p.x,ez-p.z)<16)return 0;

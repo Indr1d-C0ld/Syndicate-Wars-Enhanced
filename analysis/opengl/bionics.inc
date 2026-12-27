@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Branches share the five native sockets. Choice 0 leaves a branch empty.
+enum { MOTOR, ARMS, CORE, MIND, SHELL, EYES, SPINE, BLOOD, BRANCHES };
+enum { RESEARCH_OP=2, FIT_OP, FIX_OP, REHAB_OP };
+typedef struct {Uint8 fitted[BRANCHES],wear[5],trauma[5],scars;} Anatomy;
+typedef struct {Uint32 plans,parts;} Laboratory;
+static Anatomy anatomy[256];
+static Laboratory laboratory;
+static const int socket_for[]={0,1,2,3,4,3,2,2};
+static const char *branches[]={"GAMBE","BRACCIA","TORACE","NEURALE","PELLE","OCCHI","COLONNA","SANGUE"};
+typedef struct {const char *name,*effect;int draw;} Device;
+static const Device devices[BRANCHES][3]={
+    {{"AMMORTIZZATORI","TRAUMA ALLE GAMBE -50%",2},{"SCATTO","PASSO +12% CON ENERGIA SOPRA IL 50%",5},{"PASSO FELPATO","NESSUNA TRACCIA DURANTE IL MOVIMENTO",2}},
+    {{"STABILIZZATORI","RECUPERO DAL RINCULO PIU RAPIDO",2},{"SERVOMOTORI","DANNO DELLE AUTOMATICHE +8%",4}},
+    {{"CUORE","GUARISCE 1 PV OGNI 32 T FINO AL 60%",4},{"BATTERIA","COSTO ALTRI CIRCUITI -20%",1},{"REATTORE","CALORE ARMI -0.5% PER PASSO",6}},
+    {{"COPROCESSORE","COSTO PERSUASIONE -10%",2},{"RIFLESSI","GUASTI TEMPORANEI -25%",4}},
+    {{"PIASTRE REATTIVE","DANNO RAP -18%",3},{"ISOLANTE","DANNO DA FASCI -10%",3},{"MIMETISMO","RIFLESSI DELLA TUTA ATTENUATI",3}},
+    {{"TERMOGRAFIA","EVIDENZIA LE SAGOME VISIBILI",3},{"NOTTURNA","AMPLIFICA LE OMBRE NELLA SCENA",3},{"INGRANDITORE","LENTE 2X AL CENTRO DELLA VISUALE",4}},
+    {{"INTERFACCIA","STRESS NEURALE DIMEZZATO",2},{"COORDINAZIONE","PASSO +5% CON GAMBE ALIMENTATE",3}},
+    {{"NANORIPARAZIONE","RIPARA 1% DI USURA OGNI 64 T",5},{"FILTRO IONICO","DIMEZZA LE INTERFERENZE ELETTRICHE",2}}
+};
+static int clinic_lab,branch,choice=1,clinic_view,clinic_layer,clinic_zoom;
+static Uint32 surgery_at;
+static int surgery_id=-1,surgery_zone;
+static int branch_count(int b){return devices[b][2].name?3:2;}
+static Anatomy *body_of(int a){return anatomy+staff_id(a);}
+static unsigned design_bit(int b,int n){return 1u<<(3*b+n-1);}
+static int powered(int a,int b,int n){
+    return a>=0 && body_of(a)->fitted[b]==n && (bus[a].online&(1<<socket_for[b]));
+}
+static int circuit_cost(int a,int z,int level){
+    int cost=drive_cost[z]+level;
+    for(int b=0;b<BRANCHES;b++){
+        int n=body_of(a)->fitted[b];
+        if(n && socket_for[b]==z)cost+=devices[b][n-1].draw;
+    }
+    return cost;
+}
+static int valid_anatomy(const Anatomy *p,Laboratory lab){
+    if(p->scars>31 || lab.parts>9999)return 0;
+    for(int z=0;z<5;z++)if(p->wear[z]>100 || p->trauma[z]>3)return 0;
+    for(int b=0;b<BRANCHES;b++){
+        int n=p->fitted[b];
+        if(n>branch_count(b) || (n && !(lab.plans&design_bit(b,n))))return 0;
+    }
+    return 1;
+}
+static void surgery(int a,int z){
+    surgery_id=staff_id(a);surgery_zone=z;surgery_at=SDL_GetTicks();
+}
+static int clinic_cost(int action){
+    int a=arc_agent,z=clinic_zone;
+    if(action==FIX_OP)return body_of(a)->wear[z]*12;
+    if(action==REHAB_OP)return 600*body_of(a)->trauma[z]+900*wounds[staff_id(a)];
+    if(action==FIT_OP)return choice?400+choice*300+branch*60:0;
+    return 0;
+}
+static int research_price(void){return 1+2*(choice-1);}
+static const char *lab_order(int action,int apply){
+    int a=arc_agent,z=clinic_zone;
+    if(!arc_active() || ingame.DisplayMode!=DpM_PURPLEMNU || screentype!=SCRT_CRYO)
+        return "SOLO NEL CRIOLABORATORIO";
+    if(!arc_roster(a) || local_player_no>=PLAYERS_LIMIT)return "POSTO VACANTE";
+    Anatomy *p=body_of(a);
+    int cost=clinic_cost(action);
+    if(action==RESEARCH_OP || action==FIT_OP){
+        if(!clinic_lab || z!=socket_for[branch] || choice>branch_count(branch))return "SELEZIONE NON VALIDA";
+        unsigned bit=choice?design_bit(branch,choice):0;
+        if(action==RESEARCH_OP){
+            if(!choice || (laboratory.plans&bit))return "NESSUN PROGETTO DA SVILUPPARE";
+            if(!is_research_cymod_completed(cybmod_type(z,1)))return "RICERCA L'INNESTO BASE";
+            if(choice>1 && !(laboratory.plans&design_bit(branch,choice-1)))return "SVILUPPA IL PROGETTO PRECEDENTE";
+            if(choice==3 && ((branch==CORE && background_type!=0) || (branch==SHELL && background_type!=1)))
+                return "PROTOTIPO DI ALTRA FAZIONE";
+            if(laboratory.parts<(unsigned)research_price())return "COMPONENTI INSUFFICIENTI";
+            if(apply){laboratory.parts-=research_price();laboratory.plans|=bit;}
+            return NULL;
+        }
+        if(p->fitted[branch]==choice)return "CONFIGURAZIONE GIA PRESENTE";
+        if(choice && !(laboratory.plans&bit))return "SVILUPPA PRIMA IL PROGETTO CON E";
+        if(choice && implant_level(a,z)<SDL_min(2,choice))return "LIVELLO INNESTO INSUFFICIENTE";
+        if(choice && p->wear[z]>=100)return "RIPARA PRIMA IL CIRCUITO";
+    }else if(action==FIX_OP){
+        if(!cost)return "CIRCUITO INTEGRO";
+    }else if(action==REHAB_OP){
+        if(!cost)return "NESSUNA TERAPIA NECESSARIA";
+    }else return "OPERAZIONE NON VALIDA";
+    if(ingame.Credits<cost)return "CREDITI INSUFFICIENTI";
+    if(!apply)return NULL;
+    ingame.Credits-=cost;ingame.Expenditure+=cost;
+    if(action==FIT_OP){
+        p->fitted[branch]=choice;
+        Augment *c=aug+staff_id(a);
+        c->recovery[z]=SDL_max(c->recovery[z],32);
+        if(choice)c->enabled|=1<<z;
+    }else if(action==FIX_OP)p->wear[z]=0;
+    else {p->trauma[z]=0;wounds[staff_id(a)]=0;}
+    surgery(a,z);
+    return NULL;
+}
+static void lab_select(void){
+    clinic_zone=socket_for[branch];
+    choice=arc_roster(arc_agent)?body_of(arc_agent)->fitted[branch]:0;
+    if(!choice)choice=1;
+}

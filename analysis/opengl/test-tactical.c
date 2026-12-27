@@ -14,6 +14,7 @@ __typeof__(render_anim_turn) render_anim_turn;
 __typeof__(next_object_face4) next_object_face4;
 __typeof__(game_object_faces4) game_object_faces4;
 struct InGame ingame;
+struct AgentInfo cryo_agents;
 struct LoginControl login_control[4];
 PlayerInfo players[PLAYERS_LIMIT];
 PlayerIdx local_player_no;

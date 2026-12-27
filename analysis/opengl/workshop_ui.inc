@@ -76,7 +76,11 @@ static void draw_workshop(void){
         int y=75+i*36,owned=arm_amount(a,bench_types[i]);
         ink(18,y,154,33,i==j?166:20);ink(18,y,3,33,owned?139:38);
         label(28,y+7,1,i==j?15:45,"%s",gun_titles[i]);
-        label(28,y+20,1,owned?142:43,"%s",owned?"IN DOTAZIONE":"NON EQUIPAGGIATA");
+        if(owned){
+            int wear=tuning(a,i)->wear;
+            label(28,y+20,1,wear>(i==2 && expertise(a,4)?700:550)?222:142,"USURA %d.%d%%",wear/10,wear%10);
+            if(bench_confirm&(1<<i))label(143,y+20,1,254,"REV");
+        }else label(28,y+20,1,43,"NON EQUIPAGGIATA");
     }
     gun_art(j,g,arc_tick);
     label(193,83,1,43,"SIM  /  %s",gun_titles[j]);
@@ -95,8 +99,11 @@ static void draw_workshop(void){
     label(452,250,1,s->delay?222:142,"%s",reasons_gun[s->reason]);
     if(s->delay)label(452,267,1,254,"%d T",s->delay);
     else label(452,267,1,45,"REVISIONE %d CR",repair_cost(g));
-    label(18,306,1,254,"%s",bench_confirm?"INVIO  CONFERMA COSTO REVISIONE":*arc_msg?arc_msg:arc_shop()?"MODIFICHE INCLUSE   /   SALVA LA CAMPAGNA":"MODIFICHE E REVISIONE DALLA SCHERMATA EQUIPAGGIAMENTO");
-    label(18,339,1,143,"< >  AGENTE    SU GIU  ARMA    A  ACCESSORIO    M  CARICA    R  REVISIONE    TAB  TRAGUARDI    ESC");
+    if(bench_confirm){
+        RepairQuote q=repair_quote(a,bench_confirm);
+        label(18,306,1,254,"REVISIONE  /  ARMI %d    TOTALE %d CR    INVIO CONFERMA    FRECCE ANNULLANO",q.count,q.cost);
+    }else label(18,306,1,254,"%s",*arc_msg?arc_msg:arc_shop()?"MODIFICHE INCLUSE   /   SALVA LA CAMPAGNA":"MODIFICHE E REVISIONE DALLA SCHERMATA EQUIPAGGIAMENTO");
+    label(18,339,1,143,"< > AGENTE   SU GIU ARMA   A ACCESSORIO   M CARICA   R REVISIONE   T TUTTE   TAB PAGINA   ESC");
     label(18,351,1,45,"I BONUS INDICATI INCLUDONO ACCESSORIO E CARICA. T = PASSI DI SIMULAZIONE");
 }
 // Display only real interruptions on the active weapon. No HUD when ready.

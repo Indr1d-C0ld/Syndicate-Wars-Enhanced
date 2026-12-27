@@ -356,7 +356,7 @@ static const char *actor_shader=
 // Estimate uncovered area at silhouette steps. Straight runs have two
 // occupied tangent neighbours and receive no extra filtering. Never sample
 // another costume or a UI pixel as background, even at viewport limits.
-"uniform bool contour,tailored;"
+"uniform bool contour,tailored,thermal;float warmth=0.;"
 "vec4 suitSample(vec2 uv,int layer,float lod,uint mods,int code,int pin,int circuit,int kit){"
 "if(layer>=112){int slot=layer-112;float level=clamp(lod-1.,0.,4.);"
 "float inset=exp2(ceil(level))/256.;"
@@ -441,6 +441,8 @@ static const char *actor_shader=
 "vec4 ink=vec4(0);"
 "for(int i=0;i<4;i++){vec2 uv=st+(vec2(i&1,i>>1)-.5)*stepUV/512.;"
 "ink+=.25*suitSample(uv,layer,lod,profile>>8u,wear[int(a.b&127u)-1],insignia[int(a.b&127u)-1],circuits[int(a.b&127u)-1],hardware[int(a.b&127u)-1]);}"
+"if((insignia[int(a.b&127u)-1] & (1<<24))!=0)ink.rgb*=.61;"
+"if(thermal)warmth=ink.a;"
 "int light=spill[int(a.b&127u)-1];"
 "if(light!=0){"
 "vec2 tip=vec2(light&255,(light>>8)&255)/255.;"

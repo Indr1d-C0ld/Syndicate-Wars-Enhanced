@@ -93,6 +93,7 @@ static int kick_phase(Uint32 turns){
 #include "handling.inc"
 #include "mira.inc"
 #include "meccanismi.inc"
+static int bio_pose(const struct Thing *);
 static int combat_pose(const struct Thing *t,int angle,int *weapon){
     if(!combat_on || angle<0 || angle>7)return -1;
     int fall=fall_pose(t,angle);
@@ -148,13 +149,16 @@ static int combat_pose(const struct Thing *t,int angle,int *weapon){
             mode==ANIM_PERS_Unkn14 || mode==ANIM_PERS_WEPHEAVY_Unkn15;
         if(!shooting && mode!=ANIM_PERS_WEPLIGHT_IDLE && mode!=ANIM_PERS_WEPHEAVY_IDLE &&
            mode!=ANIM_PERS_IDLE && mode!=ANIM_PERS_Unkn21)return -1;
-        Uint32 dt=(render_anim_turn-recoil[id].turn)/256;
+        int posture=bio_pose(t);
+        Uint32 elapsed=render_anim_turn-recoil[id].turn;
+        if((posture&1) && elapsed<4096)elapsed+=elapsed/2;
+        Uint32 dt=elapsed/256;
         if(recoil[id].turn && recoil[id].uid==t->U.UPerson.UniqueID &&
            recoil[id].weapon==*weapon)phase=kick_phase(dt);
         if(step_on && !combat_test && t->Health>0 && !(t->Flag&TngF_InVehicle)){
             int profile=aim_profile(*weapon);
             int sample=recoil[id].turn && recoil[id].uid==t->U.UPerson.UniqueID &&
-                recoil[id].weapon==*weapon?recoil_sample(profile,render_anim_turn-recoil[id].turn):-1;
+                recoil[id].weapon==*weapon?recoil_sample(profile,elapsed):-1;
             int request=shooting || (t->Flag&TngF_TriggerUse);
             if(gait[id].stage>=0){
                 Handling *h=hands+id;
@@ -205,6 +209,8 @@ static int mark_combat(struct SortSprite s,const struct Thing *t,int pose,int we
         damage[shape_count]|=(129+cached)<<4;
         size=SDL_max(1,(overall_scale+4)/8);
         x0=s.X-size/2;y0=s.Y-lrintf(.704f*size);
+        if((bio_pose(t)&2) && gait[t->ThingOffset].active && gait[t->ThingOffset].travel<96)
+            y0+=SDL_max(1,size/38);
         if(step_test && !(frames&1)){
             Gait *q=gait+t->ThingOffset;
             fprintf(stderr,"GL stride frame=%d slot=%d stage=%d pose=%d size=%d x=%d y=%d speed=%.1f\n",
