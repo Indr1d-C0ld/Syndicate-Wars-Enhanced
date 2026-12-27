@@ -62,6 +62,21 @@
     }
     agent->U.UPerson.Energy=105;drive_pulse(0,agent);
     CHECK(!bus[0].online && agent->U.UPerson.Energy==105);
+    clinic_zone=MODGRP_BRAIN;
+    body->fitted[EYES]=2;
+    arc_key(SDLK_p);CHECK(bus[0].priority==4 && !bus[1].priority);
+    int single=circuit_cost(0,3,implant_level(0,3));
+    agent->U.UPerson.Energy=99+single;drive_pulse(0,agent);
+    CHECK(!bus[0].online && agent->U.UPerson.Energy==99+single);
+    agent->U.UPerson.Energy=100+single;drive_pulse(0,agent);
+    CHECK(bus[0].online==8 && agent->U.UPerson.Energy==100 && powered(0,EYES,2));
+    agent->U.UPerson.Energy=100+single;bus[0].fault[3]=3;drive_pulse(0,agent);
+    CHECK(!bus[0].online && agent->U.UPerson.Energy==100+single);
+    bus[0].fault[3]=0;agent->U.UPerson.Energy=500;drive_pulse(0,agent);
+    CHECK(bus[0].online==31 && agent->U.UPerson.Energy==456);
+    arc_key(SDLK_SPACE);CHECK(!bus[0].priority && !powered(0,EYES,2));
+    arc_key(SDLK_p);CHECK(!bus[0].priority);
+    body->fitted[EYES]=0;
     *agent=keep;
     ingame.DisplayMode=DpM_PURPLEMNU;screentype=old_screen;
     StaffFile v1={.tag="SWID001",.faction=background_type,.count=cryo_agents.NumAgents};

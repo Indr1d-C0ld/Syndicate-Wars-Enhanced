@@ -120,7 +120,8 @@ static void lab_panel(int a){
 static void draw_clinic(void){
     int a=arc_agent,z=clinic_zone;
     label(20,49,1,142,"< >   AGENTE %02d    /    04",a+1);
-    label(17,336,1,143,"L %s   V VISTA   C STRATO   Z ZOOM   R RIPARA   H TERAPIA   SPAZIO CIRCUITO   TAB OFFICINA",clinic_lab?"INNESTI":"MODULI");
+    label(17,336,1,143,"L %s   V VISTA   C STRATO   Z ZOOM   %s   SPAZIO CIRCUITO   TAB OFFICINA",
+        clinic_lab?"INNESTI":"MODULI",arc_person(a)?"P PRIORITA":"R RIPARA   H TERAPIA");
     label(17,350,1,45,"< > AGENTE   SU GIU ZONA   + - %s   INVIO CONFERMA   ESC CHIUDI   SALVA LA CAMPAGNA",clinic_lab?"MODULO":"LIVELLO");
     if(!arc_roster(a)){label(224,150,2,28,"POSTO VACANTE");return;}
     scanner(a);
@@ -160,10 +161,18 @@ static void draw_clinic(void){
     if(t)label(241,246,1,46,"RICHIESTA LORDA %d OGNI 16 T   /   RISERVA 10%%",total);
     else label(241,246,1,254,"COSTO %d CR   RECUPERO %d T    ATTUALE LV %d",10*mod_defs[cybmod_type(z,level)].Cost,64+32*level,cur);
     const char *err=clinic_order(0);
-    label(241,259,1,45,"%s",t?"T = PASSI DI SIMULAZIONE":err?err:"INVIO PER PREPARARE L'INTERVENTO");
+    if(t){
+        int available=SDL_max(0,t->U.UPerson.Energy-t->U.UPerson.MaxEnergy/10);
+        int draw=cur?circuit_cost(a,z,cur):0;
+        label(241,259,1,draw>available?222:142,"MARGINE %d   /   SOLO %s %d OGNI 16 T",available,zones_ui[z],draw);
+    }else label(241,259,1,45,"%s",err?err:"INVIO PER PREPARARE L'INTERVENTO");
     }
     ink(240,273,370,1,39);
-    label(241,279,1,p->wear[z]>=75?222:45,"USURA %d%%   TRAUMA %d/3   R %d CR   H %d CR",p->wear[z],p->trauma[z],clinic_cost(FIX_OP),clinic_cost(REHAB_OP));
+    if(t){
+        int priority=bus[a].priority;
+        label(241,279,1,priority?254:45,"USURA %d%%   TRAUMA %d/3   PRIORITA %s",p->wear[z],p->trauma[z],
+            priority?zones_ui[priority-1]:"NESSUNA");
+    }else label(241,279,1,p->wear[z]>=75?222:45,"USURA %d%%   TRAUMA %d/3   R %d CR   H %d CR",p->wear[z],p->trauma[z],clinic_cost(FIX_OP),clinic_cost(REHAB_OP));
     if(clinic_confirm==RESEARCH_OP)label(241,294,1,254,"INVIO  SVILUPPA PER %d COMPONENTI",research_price());
     else if(clinic_confirm){
         const char *actions[]={"","INTERVENTO","","MODULO","RIPARAZIONE","TERAPIA"};

@@ -41,8 +41,14 @@ static void drive_pulse(int a,struct Thing *t){
     }
     if((mask&(1<<MODGRP_CHEST)) && body_of(a)->fitted[CORE]==2)
         total-=(total-circuit_cost(a,MODGRP_CHEST,implant_level(a,MODGRP_CHEST)))/5;
-    // Preserve a tenth of the battery. Suspend the bank as a unit.
-    if(total && t->U.UPerson.Energy>=total+t->U.UPerson.MaxEnergy/10){
+    // Only the player's chosen socket may stay powered below the bank budget.
+    int available=t->U.UPerson.Energy-t->U.UPerson.MaxEnergy/10;
+    if(total>available && b->priority && (mask&(1<<(b->priority-1)))){
+        int z=b->priority-1;
+        total=circuit_cost(a,z,implant_level(a,z));
+        mask=1<<z;
+    }
+    if(total && available>=total){
         t->U.UPerson.Energy-=total;b->online=mask;
     }
 }
@@ -164,6 +170,17 @@ static void clinic_key(SDL_Keycode k){
         arc_agent=(arc_agent+(k==SDLK_LEFT?3:1))%4;arc_select();clinic_select();return;
     }
     if(!arc_roster(arc_agent))return;
+    if(k==SDLK_p){
+        if(!arc_person(arc_agent)){arc_msg="PRIORITA DISPONIBILE IN MISSIONE";return;}
+        Bus *b=bus+arc_agent;
+        if(b->priority==clinic_zone+1){b->priority=0;arc_msg="PRIORITA ANNULLATA";return;}
+        if(!implant_level(arc_agent,clinic_zone) || !(aug[staff_id(arc_agent)].enabled&(1<<clinic_zone))){
+            arc_msg="ATTIVA PRIMA IL CIRCUITO CON SPAZIO";return;
+        }
+        b->priority=clinic_zone+1;
+        arc_msg="PRIORITA DAL PROSSIMO IMPULSO";
+        return;
+    }
     if(k==SDLK_l){clinic_lab=!clinic_lab;clinic_select();return;}
     if(k==SDLK_v){clinic_view=(clinic_view+1)%3;return;}
     if(k==SDLK_c){clinic_layer=(clinic_layer+1)%4;return;}
@@ -195,6 +212,7 @@ static void clinic_key(SDL_Keycode k){
         int bit=1<<clinic_zone;
         aug[staff_id(arc_agent)].enabled^=bit;
         bus[arc_agent].online&=~bit;
+        if(bus[arc_agent].priority==clinic_zone+1)bus[arc_agent].priority=0;
     }
     if(enter){
         const char *err=clinic_order(clinic_confirm);

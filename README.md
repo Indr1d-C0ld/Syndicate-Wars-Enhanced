@@ -103,6 +103,8 @@ Each victory recovers one component plus one for each qualifying enemy eliminati
 
 **Field diagnostics.** A power check runs every 16 simulation steps and protects 10% of maximum energy. ON indicates a request. ATTIVO means the circuit actually received power. A circuit can also be in recovery, waiting for energy or temporarily disabled. Electrical hits on installed neural hardware can interrupt neighbouring circuits. Ion filtering applies to electrical interference. Neither camouflage nor soft steps changes enemy detection.
 
+**Emergency power.** During a mission, select an enabled circuit in Innesti and press P. If the whole bank would drain the 10% reserve, only that circuit and its attached modules can draw power. The energy margin and the cost of the selected circuit are shown separately. A damaged or unaffordable circuit stays off. When there is enough energy the full bank resumes automatically. Press P again to clear the priority. Each agent starts a new mission with no priority.
+
 **Maintenance.** A stress fault adds wear. At 100% the optional circuit needs a repair. In the cryo lab use R and Enter to pay 12 credits per point of wear. A hit costing at least 15% of maximum health after local reductions adds a trauma grade, up to three. Each leg grade costs two percentage points of walking speed. Each arm grade costs two percentage points of damage against people. H and Enter treat the selected zone and general convalescence for 600 credits per local grade and 900 per remaining victory. Treatment leaves scars intact.
 
 ### Optics and weather
@@ -187,6 +189,7 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | L / E in Innesti | Switch to lab / research a design |
 | + or −, then Enter twice | Select level or module, review and confirm |
 | R or H, then Enter in Innesti | Repair a circuit or treat injuries |
+| P during a mission in Innesti | Set or clear emergency power priority for the selected circuit |
 | Space in Innesti | Toggle the selected implant boost |
 
 ### Saves and troubleshooting
@@ -299,6 +302,8 @@ A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle
 
 Apri il criolaboratorio e seleziona **04 Innesti**. I cinque circuiti nativi alimentano otto rami. Occhi e neurale condividono il circuito cerebrale. Colonna e sangue dipendono dal torace. Ogni 16 passi il sistema verifica la richiesta energetica e conserva una riserva del 10%. ON indica la richiesta del giocatore, ATTIVO indica il funzionamento effettivo.
 
+**Priorità energetica.** In missione seleziona un circuito richiesto e premi P. Se alimentare tutti gli innesti intaccherebbe la riserva, il sistema prova ad alimentare soltanto la zona prioritaria e i moduli collegati. Il margine mostra l’energia disponibile oltre la riserva. Un circuito guasto o troppo costoso resta spento. Appena torna energia sufficiente si riattiva l’intero gruppo. Premi di nuovo P per annullare la priorità. Ogni agente riparte senza priorità a inizio missione.
+
 Per il primo intervento completa la ricerca nativa del torace. Seleziona il livello con + o − e premi due volte Invio. Dopo una vittoria, apri il laboratorio con L. Scegli Torace e Cuore, premi E e conferma con Invio. Installa il modulo con due pressioni di Invio. Quando è alimentato, il cuore ripristina un punto salute ogni 32 passi fino al 60% del massimo.
 
 Ogni vittoria fornisce un componente più uno per ciascuna eliminazione valida per la carriera, fino a quattro aggiuntivi per agente. I progetti appartengono alla campagna. Gli stadi di ciascun ramo costano 1, 3 e 5 componenti e richiedono lo stadio precedente. Per installare il primo progetto serve un innesto di livello 1, per i successivi almeno il livello 2. La posizione 0 rimuove il modulo senza rimborso.
@@ -338,6 +343,7 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | V / C / Z | Vista anatomica / strato / ingrandimento |
 | L / E nel laboratorio | Cambia pannello / sviluppa progetto |
 | + e − / Invio | Cambia livello o modulo / prepara e conferma |
+| P in Innesti durante la missione | Imposta o annulla la priorità energetica |
 | Spazio / R / H in Innesti | Alimentazione / riparazione / terapia |
 
 Usa `--vga` per palette, modelli, effetti e antialiasing. Aggiungi `--ambiente` per la simulazione urbana in singolo. Con `--hd` carichi Neon, con `--aa` attenui i bordi. `--texture=NOME` e `--sprite=NOME` selezionano pacchetti locali in `mods`. `--af=8` richiede il filtraggio anisotropico 8×. `--compatto` riduce l’HUD e `--testo-grande` ingrandisce le etichette. Per le altre opzioni esegui `./avvia-gl.sh --help`.

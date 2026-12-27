@@ -26,14 +26,16 @@ static void weather_stride(struct Thing *t,float x,float z){
     route_foot((NavPoint){x+dx,z+dz},dx/d,dz/d,t->Y>>5,step->side?1:-1,env_tick+id);
 }
 static void draw_tracks(void){
-    if(weather_test && frames==120 && arc_person(0)){
+    // The port can reuse a previous scene on a display frame. Seed the
+    // short trail over a window, independently of the precise redraw turn.
+    if(weather_test && frames>=116 && frames<=120 && arc_person(0)){
         struct Thing *agent=arc_person(0);
         NavPoint pos={agent->X/256.f,agent->Z/256.f};
         // A short trail behind the agent at three stages of expansion.
         for(int i=1;i<=3;i++){
             pos.x-=96;
             route_foot(pos,1,0,agent->Y>>5,i&1?1:-1,120+i);
-            tracks[(shoe_cursor-1)%64].stamp-=i*384;
+            tracks[(shoe_cursor-1)%64].stamp-=i*256;
         }
     }
     if(!shoe_cursor)return;
