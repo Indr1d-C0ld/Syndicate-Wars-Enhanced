@@ -1,12 +1,14 @@
 # Officina · Armi individuali
 
-[Animazione del banco](grafica/dossier-officina.mp4) · [Impatti in VGA](grafica/officina-impatti.mp4) · [Clinica aggiornata](grafica/dossier-innesti.mp4) · [Galleria](grafica/dossier.html)
+[Preventivo di revisione](grafica/dossier-revisione.png) · [Animazione del banco](grafica/dossier-officina.mp4) · [Impatti in VGA](grafica/officina-impatti.mp4) · [Clinica aggiornata](grafica/dossier-innesti.mp4) · [Galleria](grafica/dossier.html)
 
 Avvia `./avvia-gl.sh --vga --ambiente 1280x720` dalla radice. In partita singola apri **Equipaggiamento** alla base, premi **Maiusc + F9** e seleziona **05 Officina**. Puoi usare Tab, le frecce verticali, la rotellina o il mouse. Le frecce orizzontali cambiano agente.
 
 - **A** cambia accessorio e **M** cambia munizione o carica. Le scelte sono gratuite e immediate per le armi possedute. L'anteprima mostra anche le armi ancora da acquistare.
-- **R** prepara una revisione a pagamento. **Invio** conferma. Un altro comando annulla la conferma. Il costo è di 2 crediti per ogni punto di usura su 1000.
-- Salva la campagna per conservare le modifiche. Configurazione e usura seguono la coppia agente e tipo di arma, anche in riserva e dopo una vendita. Il file complementare SWID003 accetta le versioni SWID001 e SWID002. I vecchi profili partono con armi standard e senza usura.
+- L’elenco mostra l’usura di ogni arma in dotazione. Il colore cambia oltre il 55% (70% per il fucile di precisione di un Tiratore veterano), quando inizia ad accumularsi il rischio di inceppamento.
+- **R** prepara la revisione dell’arma selezionata. **T** include tutte le armi usurate in dotazione all’agente corrente, anche se il cursore si trova su un’arma da acquistare. Le righe marcate **REV** sono incluse nel preventivo. Il costo è di 2 crediti per ogni punto di usura su 1000.
+- Controlla il numero di armi e il totale, poi premi **Invio** per confermare oppure una freccia per annullare. Se i crediti non bastano, nessuna arma viene riparata e il saldo rimane invariato. Accessori e cariche restano installati.
+- Salva la campagna per conservare le modifiche. Configurazione e usura seguono la coppia agente e tipo di arma, anche in riserva e dopo una vendita. Il file complementare SWID005 accetta le versioni da SWID001 a SWID004. I vecchi profili partono con armi standard e senza usura.
 - In missione l'Officina è consultabile. Durante un'interruzione compare un indicatore con numero dell'agente, arma, motivo e tempo residuo. Le notifiche di traguardo hanno precedenza.
 
 ## Bilanciamento iniziale
@@ -36,6 +38,8 @@ La ricarica è automatica, senza scorte aggiuntive da acquistare. Restano i cost
 | Frangibile o diffusa | +18% | −22% |
 
 Le varianti speciali aggiungono 2,3 punti di calore e un punto di usura a colpo. L'usura base cresce di 2 punti per le automatiche e 6 per le altre armi. Il bonus dell'amplificatore si somma alla carica. I modificatori della tabella riguardano i colpi diretti riconosciuti dal motore, esclusi i compagni controllati. Restano separate le specializzazioni e i moduli della Carriera. Le armi balistiche modificano anche l'intensità dell'urto sulle superfici di collisione. La variante perforante aumenta il danno contro bersagli rigidi. Con `--ambiente` può anche [perforare le coperture](COPERTURE.md) e proseguire con energia ridotta.
+
+I vantaggi da [Veterano](DOSSIER.md#convalescenza-e-veterani) modificano il raffreddamento delle automatiche, la soglia del fucile o il costo in usura delle cariche speciali secondo il ruolo scelto.
 
 ## Disegno e verifiche
 

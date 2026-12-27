@@ -61,7 +61,24 @@ Ogni missione vinta dà 100 XP ai superstiti presenti. Ciascuno riceve anche 8 X
 
 I moduli sono regolazioni personali applicate ai tipi di colpo. Alimentatore dà +8% a Uzi e minigun, Ottica +10% al fucile di precisione, Condensatore +9% a laser, elettrolaser e fascio. Ogni modulo specializzato penalizza gli altri colpi del 4%. Standard è neutro. I modificatori si sommano dopo le resistenze native e prima dello scudo, con arrotondamento agli interi. Si applicano ai colpi contro persone attribuiti dal motore, esclusi i colpi fra membri della squadra. Veicoli, edifici e danni ambientali senza autore conservano le regole originali. La soglia energetica per iniziare una persuasione rimane invariata.
 
+### Convalescenza e veterani
+
+La pagina Carriera indica quante vittorie servono per recuperare e la penalità al passo. Alla fine di una missione vinta, chi torna con il 50% di salute o meno ha bisogno di una vittoria per guarire. Al 25% o meno ne servono due. Ogni vittoria successiva riduce il tempo residuo di un’unità anche in riserva, prima di registrare le nuove ferite. Una sconfitta non avanza il recupero. Si può comunque schierare l’agente, che perde 6 punti percentuali di velocità a piedi per ogni vittoria residua.
+
+Dal grado 3 (650 XP) il ruolo selezionato concede un vantaggio aggiuntivo.
+
+| Ruolo | Vantaggio da Veterano |
+| --- | --- |
+| Assalto | Uzi e minigun dissipano altri 0,4 punti percentuali di calore per passo. |
+| Infiltrazione | La penalità di movimento scende a 3 punti per vittoria residua. |
+| Supporto | Se sopravvive sul campo, tutta la squadra recupera due unità per vittoria. Più specialisti non sommano il bonus. |
+| Tiratore | Per il fucile di precisione il rischio di inceppamento si accumula oltre il 70% di usura. |
+| Sabotaggio | Le cariche speciali non aggiungono il punto di usura extra. |
+
 ### Salvataggi e identità
+
+SWID004 aggiunge 32 valori di recupero in coda ai dati delle armi. SWID005 estende il file con il laboratorio e le condizioni anatomiche. La lettura di SWID004 conserva la convalescenza. Le versioni SWID001, SWID002 e SWID003 si caricano con tutti gli agenti ristabiliti. Il salvataggio nativo resta invariato. Prima di risalvare conserva una copia della campagna e dei file complementari se vuoi tornare alla build precedente, che non legge SWID005.
+
 
 Salva la campagna per conservare la carriera. Ogni slot ha un file complementare nella stessa directory del Dossier, denominato `dossier.dat.agents-N`. Lo slot zero corrisponde alla modalità mortale. Trasferisci anche questo file se copi una partita. Al caricamento vengono controllati firma, fazione, numero di agenti e tabella dei nomi. Un vecchio salvataggio senza carriera parte da zero. L'archivio SWAR001 è migrato alla prima nuova scrittura, mantenendo le date e i dodici kit.
 

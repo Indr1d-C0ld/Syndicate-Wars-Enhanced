@@ -5,6 +5,14 @@
 [![OpenGL 3.3](https://img.shields.io/badge/OpenGL-3.3-405c88)](analysis/opengl/renderer.c)
 [![Development preview](https://img.shields.io/badge/status-alpha-e18b48)](#scope-and-limitations)
 
+**[Italiano](#guida-in-italiano) · [English](#english)**
+
+**Espansione non ufficiale per Linux.** Apri un varco nella città, coordina quattro agenti e scegli quanto investire in armi, innesti e recupero. [Installazione](#installazione-su-linux) · [Manuale](#manuali-tecnici) · [Comandi](#comandi-e-opzioni)
+
+**Tags** · `syndicate-wars` `syndwarsfx` `cyberpunk` `real-time-tactics` `tactical-ai` `destructible-environments` `pixel-art` `vga` `opengl` `sdl2` `linux` `game-mod`
+
+## English
+
 **An unofficial, source-based expansion for Syndicate Wars on Linux.** Shoot through a damaged wall, open a passage for your squad and watch defenders abandon the exposed side. Follow individual agents from the cryo lab to the street, where their equipment, implants and weapon condition affect how they fight.
 
 [Italiano](#guida-in-italiano) · [Build](#build-on-linux) · [Controls](#controls) · [Gallery](#inside-the-dossier) · [Tests](#verification) · [License](#license-and-credits)
@@ -34,6 +42,8 @@ A local A* planner compares street routes with paths through breaches. It checks
 
 Up to four armed enemies in the same faction can coordinate around an agent they have already acquired. One holds the front while the others look for positions on the two flanks and behind the target. A moving target, an obstruction or loss of allegiance can invalidate a route. Existing mission logic still governs target acquisition.
 
+At one third health or below, a defender can break formation and back away. Allies with automatic weapons can cover a manoeuvre in short bursts if the acquired target is in range and the first hit on a direct line. A second collapse within 48 turns puts extra stress on a damaged facade. The planner avoids landed slabs until the street reopens.
+
 The London clips are scripted demonstrations with the four player sprites. The orange marker in the formation drill represents a virtual target. Separate tests exercise autonomous decisions on controlled maps.
 
 ### Pixel art at multiple zoom levels
@@ -43,6 +53,8 @@ The London clips are scripted demonstrations with the four player sprites. The o
 | ![Agents firing on the London map](analysis/grafica/vga-tiro-062.png) | ![Civilians around a city monument](analysis/grafica/vga-folla-dopo.png) |
 
 The VGA mode maps the rendered scene to a 256-colour palette. The OpenGL backend combines a 2×2 sampling grid, edge smoothing and procedural surface materials. Agents keep their long coats and uncovered heads. Walking, aiming, recoil, turns, falls and recovery use directional poses. The renderer adds cartridge cases, muzzle flashes, reflected light, dust, glass and fading footprints.
+
+Rain and snow follow the mission weather on Earth. Street lights illuminate the precipitation. Ground movement leaves brief splashes or snow spray with `--ambiente`.
 
 The [sprite generator](analysis/opengl/sagome.c) produces the animation sheets locally. [Metro](analysis/opengl/metro.c) and [Neon](analysis/opengl/neon.c) generate clothing, vehicle and city materials. Generated sheets stay out of version control.
 
@@ -60,9 +72,52 @@ Press **Shift + F9** at the base or in a single-player mission. Use **Tab** to c
 | ![Weapon workshop showing a detailed pixel-art minigun](analysis/grafica/dossier-officina.png) | ![Achievements grid with locked and unlocked icons](analysis/grafica/dossier-traguardi.png) |
 | Tune six weapon families, change loads and manage heat, wear and repairs. | Discover 88 achievements in 11 categories. Locked entries conceal their title and icon. |
 
+The career page shows recovery time and each role’s veteran perk. After a successful mission, agents at or below half health need one more victory to recover, or two at or below a quarter. Reserve agents recover as well. The SWID005 sidecar reads SWID001–004. Keep a backup before saving a campaign with this build, since previous builds cannot read SWID005.
+
 The squad page holds three loadout plans for each of four positions. Buying equipment uses campaign credits and checks availability. Weapon tuning and progression follow the agent. Save the campaign after making changes.
 
 [Open the local gallery after cloning](analysis/grafica/dossier.html) · [Workshop demonstration](analysis/grafica/dossier-officina.mp4) · [Implant demonstration](analysis/grafica/dossier-innesti.mp4)
+
+### Cybernetic clinic and laboratory
+
+At the base, open the cryo lab and use **Shift + F9 → 04 Innesti**. Five native implants supply eight branches. The eyes draw from the neural circuit. The spine and blood system share the chest circuit. Switching off a circuit saves energy but suspends all the modules that draw from it. Original implants retain their native effects.
+
+| Diagnostic scan | Module selection |
+| --- | --- |
+| ![Zoomed view of artificial muscle and neural hardware](analysis/grafica/dossier-zoom.png) | ![Eight laboratory branches and the ocular prototype selector](analysis/grafica/dossier-laboratorio.png) |
+
+**First installation.** Research the basic chest implant in the original game. Select Torace, use + or − to choose a level and press Enter twice to confirm the operation. Win a mission to earn a component. Return to the lab, press L, select Torace, select Cuore and use E followed by Enter to develop the design. Press Enter twice to install it. The heart draws four additional energy units per pulse. When powered, it restores one health point every 32 simulation steps up to 60% of maximum health.
+
+Each victory recovers one component plus one for each qualifying enemy elimination, capped at four extra components per deployed agent. Designs are shared across the campaign. Research stages cost 1, 3 and 5 components and require the previous stage in the same branch. The first choice requires a level-one implant, later choices need at least level two. Installation also costs campaign credits. Choice zero removes the module without a refund. Installation or removal takes at least 32 simulation steps to recover.
+
+| Branch | First design | Second design | Prototype |
+| --- | --- | --- | --- |
+| Legs | Shock absorbers halve local injury severity | Sprint adds 12% speed above half energy | Soft steps suppress visual tracks |
+| Arms | Stabilizers shorten the recoil animation | Servomotors add 8% automatic weapon damage against people | — |
+| Chest | Assisted heart | Battery saves 20% on other circuits | EuroCorp reactor cools weapons faster |
+| Neural | Coprocessor reduces persuasion cost by 10% | Reflexes shorten stress faults by 25% | — |
+| Skin | Reactive plates reduce RAP damage by 18% | Insulation reduces beam damage by 10% | Church camouflage darkens the suit |
+| Eyes | Thermal silhouettes | Night vision | Central 2× magnifier |
+| Spine | Neural interface halves neural stress | Coordination adds 5% speed with powered legs | — |
+| Blood | Nanorepair restores 1% wear every 64 steps below total failure | Ion filter halves interference duration | — |
+
+**Field diagnostics.** A power check runs every 16 simulation steps and protects 10% of maximum energy. ON indicates a request. ATTIVO means the circuit actually received power. A circuit can also be in recovery, waiting for energy or temporarily disabled. Electrical hits on installed neural hardware can interrupt neighbouring circuits. Ion filtering applies to electrical interference. Neither camouflage nor soft steps changes enemy detection.
+
+**Maintenance.** A stress fault adds wear. At 100% the optional circuit needs a repair. In the cryo lab use R and Enter to pay 12 credits per point of wear. A hit costing at least 15% of maximum health after local reductions adds a trauma grade, up to three. Each leg grade costs two percentage points of walking speed. Each arm grade costs two percentage points of damage against people. H and Enter treat the selected zone and general convalescence for 600 credits per local grade and 900 per remaining victory. Treatment leaves scars intact.
+
+### Optics and weather
+
+The controlled agent’s powered ocular module changes the view. Thermal vision highlights visible character silhouettes. The magnifier samples the centre of the frame. The HUD stays at its original scale. These captures use forced test modes to show all three effects in one mission.
+
+| Thermal | Night vision | 2× magnifier |
+| --- | --- | --- |
+| ![Visible agents in thermal vision](analysis/grafica/dossier-ir.png) | ![Street in night vision](analysis/grafica/dossier-night.png) | ![Circular optical magnifier](analysis/grafica/dossier-scope.png) |
+
+| Rain | Snow |
+| --- | --- |
+| ![Rain and reflected lighting in London](analysis/grafica/dossier-pioggia.png) | ![Snow on the same street](analysis/grafica/dossier-neve.png) |
+
+The two weather captures are test overrides. Normal play follows the mission’s weather. The [Italian clinic manual](analysis/INNESTI.md) includes the circuit costs and the [Dossier manual](analysis/DOSSIER.md) covers veteran abilities.
 
 ## Build on Linux
 
@@ -126,7 +181,12 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | Shift + F9, Tab, Esc | Open Dossier, switch page, close |
 | Q / E | Change achievement category |
 | A / M in Officina | Change accessory / ammunition |
-| R, then Enter in Officina | Review and confirm a repair |
+| R, then Enter in Officina | Review and confirm a repair for the selected weapon |
+| T, then Enter in Officina | Review and repair all worn weapons equipped by the selected agent |
+| V / C / Z in Innesti | Rotate view / change anatomy layer / magnify selection |
+| L / E in Innesti | Switch to lab / research a design |
+| + or −, then Enter twice | Select level or module, review and confirm |
+| R or H, then Enter in Innesti | Repair a circuit or treat injuries |
 | Space in Innesti | Toggle the selected implant boost |
 
 ### Saves and troubleshooting
@@ -146,7 +206,11 @@ Run the following from the repository root after building.
 ./analysis/verifica-tattica.sh
 ./analysis/verifica-spari.sh
 ./analysis/verifica-macerie.sh
+./analysis/verifica-meteo.sh 960x540
+./analysis/verifica-clinica.sh 1280x720
 ```
+
+The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. The weather test requires X11, OpenGL, installed game data and FFmpeg. It forces rain and snow for the preview and saves PNGs in `analysis/work`. It also runs the Dossier checks with a temporary profile.
 
 The tests cover collision order, selective passage, blocked firing lines, energy loss, route changes, four-sector manoeuvres, fire and debris. [Recorded results](analysis/opengl/prove/navigazione.txt) include an isolated map with controlled targets. The [London capture report](analysis/opengl/prove/aggiramento.txt) records travel, final position errors, palette membership and HUD comparisons.
 
@@ -158,7 +222,141 @@ This is an experimental Linux source release. The tactical planner handles nearb
 
 ## Guida in italiano
 
-Per la prima compilazione segui [Build on Linux](#build-on-linux). Dopo aver collegato i dati di gioco, avvia `./avvia-gl.sh --vga --ambiente 1280x720`. Alla base apri Equipaggiamento oppure il criolaboratorio e premi **Maiusc + F9**. Durante la missione puoi consultare il Dossier e controllare lo stato della squadra.
+**Syndicate Wars Enhanced** è un’espansione non ufficiale per Linux basata sul port SyndWarsFX. Mantiene la prospettiva isometrica, la squadra di quattro agenti, le campagne e la palette VGA. Le modifiche ampliano le scelte disponibili sul campo e alla base.
+
+[Installazione](#installazione-su-linux) · [Comandi](#comandi-e-opzioni) · [Clinica](#clinica-e-laboratorio) · [Salvataggi](#salvataggi-e-compatibilità) · [Prove](#verifiche-e-limiti) · [English](#english)
+
+> Serve una copia del gioco di tua proprietà, con i dati già installati per SyndWarsFX. Il repository contiene sorgenti, generatori grafici, documentazione e prove. Non distribuisce l’eseguibile originale o i dati commerciali.
+
+### Installazione su Linux
+
+La build usa GCC/G++ multilib, SDL2, OpenGL 3.3 e librerie a 32 bit. Su Debian amd64 con i386 già attiva, consulta l’[elenco dei pacchetti](#build-on-linux). Il compilatore e il driver grafico devono supportare i386. I generatori degli asset girano sull’host. Prevedi alcune centinaia di MiB per i pacchetti grafici oltre allo spazio necessario per dati e compilazione.
+
+~~~bash
+git clone https://github.com/Indr1d-C0ld/Syndicate-Wars-Enhanced.git
+cd Syndicate-Wars-Enhanced
+JOBS=4 ./prepare.sh
+~~~
+
+Scegli un percorso senza spazi. La prima esecuzione richiede accesso alla rete. Lo script recupera [SyndWarsFX alla revisione fissata](https://github.com/swfans/syndwarsfx/tree/bb499d836c8b0ed463a8df9eb1e047033b2c9f43), applica la patch panoramica, compila il backend OpenGL e genera i materiali. Se trova una cartella di sorgenti o di compilazione preesistente, si ferma per preservarla.
+
+Collega la tua installazione preparata sostituendo il percorso di esempio. Deve contenere `config.ini` e le cartelle `conf`, `data`, `language`, `levels`, `maps`, `qdata` e `sound`. Lascia al loro posto anche le eventuali cartelle `music` e `intro`.
+
+~~~bash
+ln -s /percorso/assoluto/dati-syndwarsfx analysis/work/port
+./avvia-gl.sh --vga --ambiente 960x540
+~~~
+
+Per uno schermo grande puoi avviare `./avvia-gl.sh --vga --ambiente 1920x1080 --compatto --testo-grande --luci --dettaglio`. È disponibile anche `1280x720`. Inserisci le opzioni grafiche prima degli argomenti nativi del port.
+
+### Una missione a Londra
+
+| Parete danneggiata | Crollo progressivo |
+| --- | --- |
+| ![Locali esposti e facciata superstite](analysis/grafica/vga-ala-144.png) | ![Polvere e detriti durante il cedimento](analysis/grafica/vga-ruin-130.png) |
+
+Con `--ambiente` prova a perforare due punti vicini alla base dello stesso muro lungo. Lascia un intervallo tra gli impatti. I colpi successivi attraverso lo stesso foro non lo allargano. Attendi il distacco del pannello, poi assegna un punto di arrivo a terra oltre la breccia. Un’apertura utile per il tiro può essere ancora troppo stretta per attraversarla.
+
+Uzi, minigun e fucile di precisione perdono energia con la distanza. Materiali, angolo e munizioni cambiano la risposta della superficie. I vetri producono schegge e i colpi possono rimbalzare. Un secondo urto da crollo entro 48 turni provoca il 50% di danni aggiuntivi su edifici standard con al massimo il 75% di salute. L’onda secondaria conserva almeno un punto di salute.
+
+La ricerca locale A* considera brecce, pendenze, fuoco, arredi caduti e lastre atterrate. I combattenti possono cedere il passaggio o usare ingressi diversi. Fino a quattro avversari della stessa fazione possono attaccare dai fianchi e alle spalle un bersaglio già acquisito. Un difensore a un terzo della salute o meno può arretrare. I compagni con armi automatiche possono coprire lo spostamento con raffiche brevi se il bersaglio è in gittata e la linea di tiro è libera.
+
+[Balistica](analysis/grafica/coperture.mp4) · [Ritirata](analysis/grafica/tattica.mp4) · [Accerchiamento](analysis/grafica/aggiramento.mp4)
+
+I filmati usano dimostrazioni guidate. Il segnalino arancione rappresenta un bersaglio virtuale. Le decisioni autonome vengono provate anche su mappe controllate.
+
+### Grafica e atmosfera
+
+La modalità VGA riconduce la scena a 256 colori. Il backend combina quattro campioni per pixel, attenuazione dei bordi e materiali procedurali. Gli agenti mantengono gli impermeabili. Le pose seguono corsa, mira, rinculo, frenate, cadute e ripresa. Bossoli, scintille, vetri, polvere e impronte reagiscono agli eventi della missione. I generatori [Sagome](analysis/opengl/sagome.c), [Metro](analysis/opengl/metro.c) e [Neon](analysis/opengl/neon.c) ricostruiscono i pacchetti in locale.
+
+| Pioggia | Neve |
+| --- | --- |
+| ![Londra sotto la pioggia](analysis/grafica/dossier-pioggia.png) | ![La stessa strada durante una nevicata](analysis/grafica/dossier-neve.png) |
+
+Nelle missioni terrestri il tempo segue lo scenario. I lampioni illuminano le precipitazioni e i passi sollevano neve o spruzzi d’acqua. Le immagini mostrano le due condizioni forzate per la prova grafica.
+
+### Dossier, carriera e officina
+
+Premi **Maiusc + F9** alla base o durante una missione in singolo. Tab cambia pagina, Esc chiude il Dossier. Le schermate di gestione originali restano disponibili.
+
+| Carriera | Officina |
+| --- | --- |
+| ![Carriera e specializzazione dell’agente](analysis/grafica/dossier-carriera.png) | ![Preventivo per due armi dello stesso agente](analysis/grafica/dossier-revisione.png) |
+
+**Traguardi** raccoglie 88 obiettivi in 11 categorie. **Squadra** conserva tre piani per ciascuna delle quattro posizioni. Le configurazioni del posto restano disponibili quando cambi agente. Acquisti e interventi consumano crediti della campagna.
+
+**Carriera** segue invece la persona. A fine missione vinta, chi torna con il 50% di salute o meno necessita di una vittoria per guarire. Al 25% o meno ne servono due. È possibile schierare comunque l’agente, con una penalità al passo del 6% per vittoria residua. Il recupero avanza anche in riserva.
+
+A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle automatiche, Infiltrazione dimezza la penalità da convalescenza e Supporto raddoppia il recupero della squadra se lo specialista sopravvive. Tiratore porta al 70% la soglia d’usura per il rischio di inceppamento del fucile. Sabotaggio elimina l’usura aggiuntiva delle cariche speciali.
+
+**Officina** gestisce sei famiglie di armi. Gli accessori modificano dissipazione, capacità o potenza. Le cariche cambiano il rendimento su persone, edifici e veicoli. In Equipaggiamento usa R per la revisione singola o T per tutte le armi usurate dell’agente. Il preventivo indica il totale e contrassegna le armi con REV. Invio conferma, una freccia annulla. Se il saldo è insufficiente, l’intero intervento viene annullato.
+
+### Clinica e laboratorio
+
+| Diagnostica posteriore | Laboratorio e ottiche |
+| --- | --- |
+| ![Circuiti dorsali e guasto al braccio](analysis/grafica/dossier-innesti.png) | ![Profilo dello scheletro e ramo oculare](analysis/grafica/dossier-laboratorio.png) |
+
+Apri il criolaboratorio e seleziona **04 Innesti**. I cinque circuiti nativi alimentano otto rami. Occhi e neurale condividono il circuito cerebrale. Colonna e sangue dipendono dal torace. Ogni 16 passi il sistema verifica la richiesta energetica e conserva una riserva del 10%. ON indica la richiesta del giocatore, ATTIVO indica il funzionamento effettivo.
+
+Per il primo intervento completa la ricerca nativa del torace. Seleziona il livello con + o − e premi due volte Invio. Dopo una vittoria, apri il laboratorio con L. Scegli Torace e Cuore, premi E e conferma con Invio. Installa il modulo con due pressioni di Invio. Quando è alimentato, il cuore ripristina un punto salute ogni 32 passi fino al 60% del massimo.
+
+Ogni vittoria fornisce un componente più uno per ciascuna eliminazione valida per la carriera, fino a quattro aggiuntivi per agente. I progetti appartengono alla campagna. Gli stadi di ciascun ramo costano 1, 3 e 5 componenti e richiedono lo stadio precedente. Per installare il primo progetto serve un innesto di livello 1, per i successivi almeno il livello 2. La posizione 0 rimuove il modulo senza rimborso.
+
+| Ramo | Progetti disponibili |
+| --- | --- |
+| Gambe | Ammortizzatori, scatto, passo felpato |
+| Braccia | Stabilizzatori, servomotori |
+| Torace | Cuore, batteria, reattore EuroCorp |
+| Neurale | Coprocessore, riflessi |
+| Pelle | Piastre reattive, isolante, mimetismo della Chiesa |
+| Occhi | Termografia, visione notturna, ingranditore 2× |
+| Colonna | Interfaccia, coordinazione |
+| Sangue | Nanoriparazione, filtro ionico |
+
+| Termografia | Visione notturna | Lente centrale |
+| --- | --- | --- |
+| ![Sagome evidenziate](analysis/grafica/dossier-ir.png) | ![Ombre amplificate](analysis/grafica/dossier-night.png) | ![Dettaglio ingrandito al centro](analysis/grafica/dossier-scope.png) |
+
+I visori seguono l’agente controllato. Le catture usano modalità di prova forzate. La termografia evidenzia le sagome visibili. Il mimetismo attenua i riflessi della tuta e il passo felpato elimina le tracce grafiche. Entrambi lasciano invariata la percezione dei nemici.
+
+I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede una riparazione. I traumi locali possono ridurre il passo o i danni inflitti. R prepara la riparazione, H prepara la terapia della zona e della convalescenza generale. Controlla il costo prima di confermare. Il [manuale della clinica](analysis/INNESTI.md) spiega costi, consumi, sinergie e limiti.
+
+### Comandi e opzioni
+
+| Tasto | Azione |
+| --- | --- |
+| Rotella oppure Home / Fine | Zoom |
+| F7 / F8 | Ripristina zoom automatico / alterna panoramico e 640 × 480 |
+| Canc / Pagina giù | Rotazione della scena |
+| Ins / Pagina su | Inclinazione della visuale |
+| Maiusc + F9, Tab, Esc | Apri, cambia scheda, chiudi |
+| Q / E in Traguardi | Cambia categoria |
+| A / M in Officina | Accessorio / carica |
+| R / T in Officina | Revisione singola / multipla |
+| ← → / ↑ ↓ in Innesti | Cambia agente / zona o ramo |
+| V / C / Z | Vista anatomica / strato / ingrandimento |
+| L / E nel laboratorio | Cambia pannello / sviluppa progetto |
+| + e − / Invio | Cambia livello o modulo / prepara e conferma |
+| Spazio / R / H in Innesti | Alimentazione / riparazione / terapia |
+
+Usa `--vga` per palette, modelli, effetti e antialiasing. Aggiungi `--ambiente` per la simulazione urbana in singolo. Con `--hd` carichi Neon, con `--aa` attenui i bordi. `--texture=NOME` e `--sprite=NOME` selezionano pacchetti locali in `mods`. `--af=8` richiede il filtraggio anisotropico 8×. `--compatto` riduce l’HUD e `--testo-grande` ingrandisce le etichette. Per le altre opzioni esegui `./avvia-gl.sh --help`.
+
+### Salvataggi e compatibilità
+
+Prima di usare una nuova build, conserva una copia del profilo e della campagna. Il launcher GL usa `analysis/work/profiles-gl` per la configurazione. Il Dossier usa normalmente `~/.local/share/Melchior/SyndWars/`. Copia insieme il salvataggio, `dossier.dat` e il file `dossier.dat.agents-N` dello slot. Lo slot zero corrisponde alla modalità mortale.
+
+Il formato del gioco rimane invariato. Il file complementare SWID005 conserva laboratorio, moduli, traumi, cicatrici e usura. Legge SWID001–004. I dati mancanti partono da valori neutri. Le build precedenti non leggono SWID005. Salva la campagna dopo acquisti e modifiche.
+
+### Verifiche e limiti
+
+Dopo una modifica ai sorgenti chiudi il gioco ed esegui `./analysis/compila-gl.sh`. Se mancano materiali o sprite, usa `./analysis/genera-materiali.sh`. Per mappe o lingue mancanti controlla il collegamento `analysis/work/port`. Per errori di collegamento verifica le librerie i386.
+
+Gli [script di prova](#verification) controllano balistica, tattica, macerie, salvataggi e resa grafica. Le prove OpenGL richiedono dati installati, X11, driver compatibile e FFmpeg. Le immagini di esempio usano squadre e condizioni controllate. I test coprono singole meccaniche e scene. La campagna completa resta da verificare. Per percorsi lunghi, quote elevate e veicoli rimane il comportamento del port. La simulazione urbana aggiuntiva esclude multigiocatore e replay.
+
+Per segnalare un problema indica missione, comando di avvio, risoluzione, driver, passi per riprodurlo e risultato atteso. Evita percorsi personali, file commerciali e salvataggi. Il codice del progetto è GPLv3 o successiva. Consulta [LICENSE](LICENSE) e [NOTICE](NOTICE.md) per attribuzioni, proprietà dei dati e condizioni separate del codice assembly a monte. Grazie a Bullfrog Productions e alla comunità di [SyndWarsFX](https://github.com/swfans/syndwarsfx).
+
+### Manuali tecnici
 
 | Manuale | Contenuto |
 | --- | --- |

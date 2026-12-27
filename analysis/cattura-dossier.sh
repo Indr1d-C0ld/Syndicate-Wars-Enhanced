@@ -13,7 +13,7 @@ grep -Eq '^GL dossier checks=[0-9]+ failures=0$' "$log"
 grep -q '^GL dossier modal=1$' "$log"
 grep -q '^GL dossier entries=88 count=30 role=1$' "$log"
 grep -q '^GL VGA frame=240 .*outside=0 HUD mismatches=0' "$log"
-grep -E '^GL workshop|^GL cyber|^GL career|^GL dossier|^GL VGA |^GL compare frame=240' "$log" >opengl/prove/dossier.txt
+grep -E '^GL bionics|^GL workshop|^GL cyber|^GL career|^GL dossier|^GL VGA |^GL compare frame=240' "$log" >opengl/prove/dossier.txt
 python3 verifica-clinica.py | tee -a opengl/prove/dossier.txt
 for pair in 114:traguardi 125:riservato 142:squadra 083:notifica 175:carriera; do
     ffmpeg -y -loglevel error -i "$dir/dossier-${pair%:*}.bmp" -vf vflip -frames:v 1 "grafica/dossier-${pair#*:}.png"
@@ -27,5 +27,8 @@ grep -q '^GL cyber clinic' "$log"
 ffmpeg -y -loglevel error -i "$dir/clinica-037.bmp" -vf vflip -frames:v 1 grafica/dossier-innesti.png
 ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/clinica-%03d.bmp" -frames:v 80 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 9 -movflags +faststart grafica/dossier-innesti.mp4
 grep -q '^GL workshop six weapons' "$log"
+ffmpeg -y -loglevel error -i "$dir/officina-revisione.bmp" -frames:v 1 grafica/dossier-revisione.png
 ffmpeg -y -loglevel error -i "$dir/officina-002.bmp" -vf vflip -frames:v 1 grafica/dossier-officina.png
 ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/officina-%03d.bmp" -frames:v 80 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 9 -movflags +faststart grafica/dossier-officina.mp4
+ffmpeg -y -loglevel error -i "$dir/clinica-053.bmp" -vf vflip -frames:v 1 grafica/dossier-laboratorio.png
+ffmpeg -y -loglevel error -i "$dir/clinica-077.bmp" -vf vflip -frames:v 1 grafica/dossier-zoom.png

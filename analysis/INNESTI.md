@@ -26,18 +26,48 @@ Gli effetti sui colpi si sommano ai modificatori di carriera dopo le resistenze 
 
 ## Come leggere la diagnostica
 
-La colonna ON mostra la richiesta del giocatore. La condizione a destra mostra se il circuito è effettivamente alimentato. Tutti i circuiti pronti vengono alimentati insieme. Se il costo porterebbe l'energia sotto il 10% della capacità, entrano in attesa senza addebito e riprovano dopo 16 passi. Puoi spegnere i circuiti meno importanti per alleggerire il carico. Il totale indicato è la richiesta a regime.
+La colonna ON mostra la richiesta del giocatore. La condizione a destra mostra se il circuito è effettivamente alimentato. Tutti i circuiti pronti vengono alimentati insieme. La richiesta lorda comprende anche i moduli e precede lo sconto della batteria. Se il costo porterebbe l'energia sotto il 10% della capacità, entrano in attesa senza addebito e riprovano dopo 16 passi. Puoi spegnere i circuiti meno importanti per alleggerire il carico. Durante un guasto il pannello indica zero per il contributo effettivo della zona.
 
 I tempi T sono passi della simulazione in missione. Aprire il Dossier sospende il conteggio. Dopo l'operazione servono 64 più 32 passi per livello. Un agente può partire subito, con i bonus opzionali della zona temporaneamente sospesi. Il recupero residuo segue la persona anche in riserva. La rigenerazione dei circuiti guasti richiede da 48 a 160 passi e si azzera a inizio missione.
 
-Quando il danno raggiunge la salute, il motore fornisce direzione, intensità e tipo di colpo. La zona è una stima. Scariche elettriche interessano il circuito neurale, laser e fasci la pelle. Per gli altri colpi la direzione suggerisce gambe, braccia o torace. Ogni zona installata accumula stress separatamente. La soglia aumenta con il livello. Al superamento della soglia il solo circuito interessato si spegne e lampeggia in rosso. Il recupero postoperatorio ha priorità nella visualizzazione.
+Quando il danno raggiunge la salute, il motore fornisce direzione, intensità e tipo di colpo. La zona è una stima. Scariche elettriche interessano il circuito neurale, laser e fasci la pelle. Per gli altri colpi la direzione suggerisce gambe, braccia o torace. Ogni zona installata accumula stress separatamente. La soglia aumenta con il livello. Al superamento della soglia il circuito interessato si spegne e lampeggia in rosso. Un colpo elettrico sul circuito neurale installato interrompe per 16 passi anche gli altri circuiti alimentati. Il recupero postoperatorio ha priorità nella visualizzazione.
 
 Il modello diagnostico usa pixel interi, giunti, piastre, pistoni, contatti e una linea di scansione. In missione il renderer usa le maschere corporee delle singole pose. Le nervature aumentano con il livello e gli impulsi luminosi seguono il circuito. L'impermeabile e la sagoma originale restano visibili. Il video di esempio usa una dotazione simulata e tempi accelerati.
 
+## Anatomia e laboratorio
+
+**V** alterna fronte, dorso e profilo. **C** passa da corazza a scheletro, muscoli e circuiti. **Z** o un clic sul modello ingrandisce la zona selezionata. Il punto di osservazione segue la selezione. Il modello si anima durante l’intervento. I riquadri colorati segnalano usura e traumi. Le cicatrici rimangono visibili anche dopo le cure.
+
+**L** alterna la clinica standard e il laboratorio. Seleziona un ramo con ↑ e ↓ oppure con un clic. Usa + e − per passare tra i progetti. La posizione 0 rimuove il modulo senza rimborso. Ogni ramo ospita un solo modulo, ogni agente ha la propria configurazione. Il laboratorio è consultabile in missione. Gli acquisti e le cure richiedono il criolaboratorio alla base.
+
+1. Completa la ricerca nativa di livello 1 per il circuito richiesto. Una vittoria fornisce un componente più uno per ogni eliminazione valida per la carriera, fino a quattro per agente.
+2. Premi **E**, controlla il preventivo e conferma con **Invio**. I tre stadi costano rispettivamente 1, 3 e 5 componenti. Ogni stadio richiede il precedente. I progetti appartengono alla campagna e sono condivisi.
+3. Il primo modulo di ogni ramo richiede l’innesto di livello 1, i successivi richiedono almeno il livello 2. Usa **Invio** due volte per installare o sostituire. La spesa in crediti è indicata sul pannello. Un cambio di selezione annulla il preventivo. Il circuito viene richiesto automaticamente, con almeno 32 passi di recupero.
+4. **Spazio** commuta il circuito comune. Occhi e neurale condividono l’alimentazione. Torace, colonna e sangue condividono quella toracica. Gli effetti opzionali richiedono corrente. Salva la campagna per mantenere le modifiche.
+
+| Ramo | Primo progetto | Secondo progetto | Prototipo |
+| --- | --- | --- | --- |
+| Gambe | Ammortizzatori, gravità del trauma dimezzata | Scatto, +12% al passo sopra metà energia | Passo felpato, sopprime le tracce grafiche |
+| Braccia | Stabilizzatori, animazione del rinculo più breve | Servomotori, +8% alle automatiche contro persone | — |
+| Torace | Cuore, +1 PV ogni 32 passi fino al 60% | Batteria, −20% sulla richiesta degli altri circuiti | Reattore EuroCorp, raffreddamento aggiuntivo di 0,5 punti per passo |
+| Neurale | Coprocessore, −10% al costo di persuasione | Riflessi, −25% alla durata dei guasti da stress | — |
+| Pelle | Piastre, −18% ai danni RAP | Isolante, −10% ai danni da fasci | Mimetismo della Chiesa, attenua la luminosità della tuta |
+| Occhi | Termografia delle sagome visibili | Visione notturna | Lente centrale 2× |
+| Colonna | Interfaccia, stress neurale dimezzato | Coordinazione, +5% al passo con gambe alimentate | — |
+| Sangue | Nanoriparazione, −1% di usura ogni 64 passi sui circuiti recuperabili | Filtro ionico, interferenza elettrica ridotta a 8 passi | — |
+
+La visione segue l’agente controllato direttamente e usa gli effetti OpenGL con `--vga`. La termografia evidenzia le sagome disegnate, senza rivelare unità nascoste. Passo felpato e mimetismo modificano l’aspetto visivo. Non cambiano le regole di percezione dell’IA. Il filtro ionico agisce sulle interferenze elettriche, non sui gas.
+
+## Manutenzione e riabilitazione
+
+Ogni guasto da stress aggiunge 2 punti di usura più un quarto della gravità del colpo, arrotondato per difetto. A 100 il circuito opzionale resta fuori servizio. La riparazione con **R** costa 12 crediti per punto. La nanoriparazione non riattiva un circuito arrivato a 100. Un nuovo livello nativo acquistato nel Dossier azzera l’usura della zona.
+
+Un colpo che sottrae almeno il 15% della salute massima, dopo le riduzioni locali, aggiunge un trauma fino a tre per zona. Ogni grado alle gambe riduce il passo di 2 punti percentuali, ogni grado alle braccia riduce di 2 punti il danno contro persone. Le altre zone conservano il segno diagnostico. La guarigione dopo una vittoria segue il recupero della squadra. Una zona appena ferita non recupera in quella missione. **H** cura i traumi della zona e la convalescenza generale dell’agente per 600 crediti a grado locale e 900 per vittoria residua. Conferma con **Invio**.
+
 ## Dati e verifiche
 
-Il salvataggio della campagna mantiene il formato del gioco. Il formato SWID002 ha aggiunto alla versione SWID001 le cinque durate di recupero e le richieste di alimentazione per ciascun agente. Il formato SWID003 estende questi dati con le configurazioni delle armi. Le vecchie carriere SWID001 si caricano con i potenziamenti spenti. Stress, guasti e alimentazione istantanea sono transitori.
+Il salvataggio della campagna mantiene il formato del gioco. Il formato SWID002 ha aggiunto alla versione SWID001 le cinque durate di recupero e le richieste di alimentazione per ciascun agente. Il formato SWID003 estende questi dati con le configurazioni delle armi. SWID004 aggiunge la convalescenza e SWID005 conserva laboratorio, moduli, traumi, cicatrici e usura. Prima del primo salvataggio conserva una copia per le versioni precedenti. Le vecchie carriere SWID001 si caricano con i potenziamenti spenti. Stress, guasti e alimentazione istantanea sono transitori.
 
 [Simulazione](opengl/cyber.inc) · [Disegno e interfaccia](opengl/cyber_ui.inc) · [Shader](opengl/cyber_shader.inc) · [Prove](opengl/cyber_test.inc) · [Risultati](opengl/prove/dossier.txt) · [Confronti degli sprite](opengl/prove/cyber.txt)
 
-Per ripetere la verifica usa `./analysis/cattura-dossier.sh`. Le prove usano un deposito isolato, un profilo temporaneo e una missione a finestra nascosta. Per verificare i confini delle maschere usa `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 1280x720 innesti`.
+Per provare laboratorio, visori, migrazione e resa VGA usa `./analysis/verifica-clinica.sh 1280x720`. Per rigenerare la galleria usa `./analysis/cattura-dossier.sh`. Le prove usano un deposito isolato, un profilo temporaneo e una missione a finestra nascosta. Per verificare i confini delle maschere usa `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 1280x720 innesti`.
