@@ -135,14 +135,15 @@ static void draw_clinic(void){
     if(clinic_lab)lab_panel(a);
     else {
     Augment *c=aug+staff_id(a);
-    int total=0;
+    PulsePlan plan=t?pulse_plan(a,t):(PulsePlan){0};
     for(int j=0;j<5;j++){
         int y=74+27*j,n=implant_level(a,j),s=drive_state(a,j),h=clinic_color(a,j);
         int on=c->enabled&(1<<j);
-        if(on && n)total+=circuit_cost(a,j,n);
+
         ink(230,y,393,24,j==z?h+3:19);ink(230,y,3,24,h+12);
         if(j==z)edge(230,y,393,24,h+10);
         label(240,y+8,1,15,"%s",zones_ui[j]);
+        if(t && on && n)label(384,y+8,1,(plan.mask&(1<<j))?142:222,"%s",(plan.mask&(1<<j))?"+":"-");
         for(int k=0;k<(j==4?4:3);k++)ink(302+12*k,y+8,9,7,k<n?h+12:37);
         label(362,y+8,1,on?142:42,"%s",on?"ON":"--");
         label(398,y+8,1,h+14,"%s",!t && s==4?"PRONTO":conditions_ui[s]);
@@ -158,7 +159,8 @@ static void draw_clinic(void){
     if(t)label(241,233,1,142,"%s %+d%%   CONSUMO %d / 16 T",effects_ui[z],drive_level(a,z)*drive_pct[z],drive_level(a,z)?circuit_cost(a,z,cur):0);
     else label(241,233,1,142,"%s %+d%% > %+d%%    CONSUMO %d > %d / 16 T",effects_ui[z],cur*drive_pct[z],level*drive_pct[z],
         cur?circuit_cost(a,z,cur):0,level?circuit_cost(a,z,level):0);
-    if(t)label(241,246,1,46,"RICHIESTA LORDA %d OGNI 16 T   /   RISERVA 10%%",total);
+    if(t)label(241,246,1,plan.cost<plan.demand?254:46,"SIMULAZIONE  %d / %d   ENERGIA DOPO %d   RISERVA 10%%",
+        plan.cost,plan.demand,t->U.UPerson.Energy-plan.cost);
     else label(241,246,1,254,"COSTO %d CR   RECUPERO %d T    ATTUALE LV %d",10*mod_defs[cybmod_type(z,level)].Cost,64+32*level,cur);
     const char *err=clinic_order(0);
     if(t){

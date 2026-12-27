@@ -28,10 +28,11 @@ static int bio_pose(const struct Thing *t){
     if(a<0)return 0;
     return (powered(a,ARMS,1)?1:0) | (body_of(a)->trauma[0]?2:0) | (powered(a,SHELL,3)?4:0);
 }
-static void drive_pulse(int a,struct Thing *t){
+typedef struct { int mask, cost, demand; } PulsePlan;
+// Preview and simulation share the same eligibility, discount and reserve rules.
+static PulsePlan pulse_plan(int a,const struct Thing *t){
     Bus *b=bus+a;
     Augment *c=aug+staff_id(a);
-    b->online=0;
     int total=0,mask=0;
     for(int z=0;z<5;z++){
         int n=implant_level(a,z);
@@ -42,15 +43,20 @@ static void drive_pulse(int a,struct Thing *t){
     if((mask&(1<<MODGRP_CHEST)) && body_of(a)->fitted[CORE]==2)
         total-=(total-circuit_cost(a,MODGRP_CHEST,implant_level(a,MODGRP_CHEST)))/5;
     // Only the player's chosen socket may stay powered below the bank budget.
+    int demand=total;
     int available=t->U.UPerson.Energy-t->U.UPerson.MaxEnergy/10;
     if(total>available && b->priority && (mask&(1<<(b->priority-1)))){
         int z=b->priority-1;
         total=circuit_cost(a,z,implant_level(a,z));
         mask=1<<z;
     }
-    if(total && available>=total){
-        t->U.UPerson.Energy-=total;b->online=mask;
-    }
+    if(!total || available<total)return (PulsePlan){0,0,demand};
+    return (PulsePlan){mask,total,demand};
+}
+static void drive_pulse(int a,struct Thing *t){
+    PulsePlan plan=pulse_plan(a,t);
+    bus[a].online=plan.mask;
+    t->U.UPerson.Energy-=plan.cost;
 }
 static void cyber_step(void){
     if(!arc_active() || ingame.DisplayMode!=DpM_ENGINEPLY || !execute_commands ||

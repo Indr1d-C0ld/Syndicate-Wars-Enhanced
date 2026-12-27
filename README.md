@@ -105,6 +105,8 @@ Each victory recovers one component plus one for each qualifying enemy eliminati
 
 **Emergency power.** During a mission, select an enabled circuit in Innesti and press P. If the whole bank would drain the 10% reserve, only that circuit and its attached modules can draw power. The energy margin and the cost of the selected circuit are shown separately. A damaged or unaffordable circuit stays off. When there is enough energy the full bank resumes automatically. Press P again to clear the priority. Each agent starts a new mission with no priority.
 
+**Power preview.** In the field, open Innesti and try different circuits while the game is paused. A `+` next to ON means the circuit would receive power now. A `-` means it would stay off. SIMULAZIONE shows the projected cost followed by the demand of all ready circuits, including any battery discount. For example, `9 / 44` with 109 energy and a reserve of 100 means only the priority circuit would run, leaving 100. The preview spends no energy. Conditions can change before the next pulse.
+
 **Maintenance.** A stress fault adds wear. At 100% the optional circuit needs a repair. In the cryo lab use R and Enter to pay 12 credits per point of wear. A hit costing at least 15% of maximum health after local reductions adds a trauma grade, up to three. Each leg grade costs two percentage points of walking speed. Each arm grade costs two percentage points of damage against people. H and Enter treat the selected zone and general convalescence for 600 credits per local grade and 900 per remaining victory. Treatment leaves scars intact.
 
 ### Optics and weather
@@ -303,6 +305,8 @@ A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle
 Apri il criolaboratorio e seleziona **04 Innesti**. I cinque circuiti nativi alimentano otto rami. Occhi e neurale condividono il circuito cerebrale. Colonna e sangue dipendono dal torace. Ogni 16 passi il sistema verifica la richiesta energetica e conserva una riserva del 10%. ON indica la richiesta del giocatore, ATTIVO indica il funzionamento effettivo.
 
 **Priorità energetica.** In missione seleziona un circuito richiesto e premi P. Se alimentare tutti gli innesti intaccherebbe la riserva, il sistema prova ad alimentare soltanto la zona prioritaria e i moduli collegati. Il margine mostra l’energia disponibile oltre la riserva. Un circuito guasto o troppo costoso resta spento. Appena torna energia sufficiente si riattiva l’intero gruppo. Premi di nuovo P per annullare la priorità. Ogni agente riparte senza priorità a inizio missione.
+
+**Anteprima energetica.** In missione apri Innesti e prova diverse combinazioni a gioco sospeso. Accanto a ON, `+` indica che il circuito riceverebbe energia adesso, `-` che resterebbe spento. SIMULAZIONE mostra il consumo previsto e il fabbisogno di tutti i circuiti pronti, già scontato se la batteria lo consente. Con 109 unità di energia e 100 di riserva, `9 / 44` indica che funzionerebbe solo il circuito prioritario e resterebbero 100 unità. L’anteprima non consuma energia. Le condizioni possono cambiare prima del prossimo impulso.
 
 Per il primo intervento completa la ricerca nativa del torace. Seleziona il livello con + o − e premi due volte Invio. Dopo una vittoria, apri il laboratorio con L. Scegli Torace e Cuore, premi E e conferma con Invio. Installa il modulo con due pressioni di Invio. Quando è alimentato, il cuore ripristina un punto salute ogni 32 passi fino al 60% del massimo.
 
