@@ -376,7 +376,6 @@ static int route_step(struct Thing *t,Route *r,int *dx,int *dz,int stationary){
     *dx=lrintf((goal.x-here.x)*speed*256/d);
     *dz=lrintf((goal.z-here.z)*speed*256/d);
     if(travel>=5 && env_tick-r->last_dust>=4){
-        if(!powered(career_slot(t),MOTOR,3))route_foot(here,(goal.x-here.x)/d,(goal.z-here.z)/d,t->Y>>5,(r->last_dust/4&1)?1:-1,env_tick+t->ThingOffset);
         int k=city_index(here.x,here.z);
         if(portal || street[k].rubble || (r->target && r->next>1)){
             float foot=(r->last_dust/4&1)?18:-18;

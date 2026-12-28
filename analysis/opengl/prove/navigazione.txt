@@ -12,7 +12,12 @@ sector 2 remaining 0 distance 1.8
 sector 3 remaining 1 distance 4.6
 PASS routing around landed wreckage until expiry
 PASS wounded retreat ranks clear diagonals ahead of rubble, avoids fire and preserves straight ties
+PASS routed steps use collision displacement, preserve manual cadence and skip stationary turns
 PASS spatial stride spacing, split moves, side alternation and cornering
+PASS rain rings retain road gradients in both directions and ignore ledges
+PASS terrain contacts follow ramps in both directions and reject ledges and elevated surfaces
+PASS snow powder lift, wind reversal, drag and settled footprint independence
+PASS delayed toe ripple grows and fades on the projected road plane
 PASS continuous precipitation across animation clock and lattice wraps
 PASS precipitation drift, pause, reversal and weather reset
 PASS rain ripple projection, camera rotation, tilt and degenerate view

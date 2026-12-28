@@ -70,8 +70,10 @@ static void gap_dust(PanelPoint p,int kind,unsigned seed,int foot);
 static void weather_stride(struct Thing *,float,float);
 void tactical_crossed(struct Thing *t,int oldx,int oldz){
     if(!city_allowed() || t->U.UPerson.OnFace)return;
-    if((t->Flag&TngF_PlayerAgent) && !(t->Flag&TngF_InVehicle) &&
-       (env_weather==MWeathr_Rainy || env_weather==MWeathr_Snowy))
+    int id=t->ThingOffset;
+    int routed=env_tick && id>0 && id<THINGS_LIMIT && stepped[id]==env_tick;
+    int wet_agent=(t->Flag&TngF_PlayerAgent) && (env_weather==MWeathr_Rainy || env_weather==MWeathr_Snowy);
+    if((routed || wet_agent) && !(t->Flag&(TngF_InVehicle|TngF_StandOnVehicle)))
         weather_stride(t,oldx/256.f,oldz/256.f);
     if(!gap_count)return;
     float x=oldx/256.f,z=oldz/256.f,ex=t->X/256.f,ez=t->Z/256.f;

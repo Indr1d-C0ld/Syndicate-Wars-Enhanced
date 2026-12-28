@@ -1,29 +1,34 @@
+PASS routed steps use collision displacement, preserve manual cadence and skip stationary turns
 PASS spatial stride spacing, split moves, side alternation and cornering
+PASS rain rings retain road gradients in both directions and ignore ledges
+PASS terrain contacts follow ramps in both directions and reject ledges and elevated surfaces
+PASS snow powder lift, wind reversal, drag and settled footprint independence
+PASS delayed toe ripple grows and fades on the projected road plane
 PASS continuous precipitation across animation clock and lattice wraps
 PASS precipitation drift, pause, reversal and weather reset
 PASS rain ripple projection, camera rotation, tilt and degenerate view
 PASS weather contacts, snow compression lifetime, teleport rejection and reset
 GL weather mode=960x540
-GL dossier checks=4458 failures=0
+GL dossier checks=4578 failures=0
 GL optics frame=120 layer=9 count=1 changed=34358 outside=0
-GL VGA frame=120 changed=435097 colors=186 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL optics frame=180 layer=9 count=1 changed=6352 outside=0
-GL VGA frame=180 changed=435139 colors=167 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL optics frame=120 layer=10 count=3 changed=158 outside=0
+GL VGA frame=120 changed=435103 colors=182 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL optics frame=180 layer=9 count=1 changed=6331 outside=0
+GL VGA frame=180 changed=435152 colors=168 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL optics frame=120 layer=10 count=11 changed=295 outside=0
 GL snow tracks=3 settled=1 frame=176
 GL weather mode=1280x720
-GL dossier checks=4458 failures=0
-GL optics frame=120 layer=9 count=1 changed=61587 outside=0
-GL VGA frame=120 changed=788200 colors=182 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL optics frame=180 layer=9 count=1 changed=11085 outside=0
-GL VGA frame=180 changed=787599 colors=167 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL optics frame=120 layer=10 count=9 changed=703 outside=0
-GL snow tracks=3 settled=1 frame=176
+GL dossier checks=4578 failures=0
+GL optics frame=120 layer=9 count=1 changed=61731 outside=0
+GL VGA frame=120 changed=788385 colors=187 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL optics frame=180 layer=9 count=1 changed=11053 outside=0
+GL VGA frame=180 changed=787528 colors=169 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL optics frame=120 layer=10 count=11 changed=533 outside=0
+GL snow tracks=3 settled=1 frame=177
 GL weather mode=1920x1080
-GL dossier checks=4458 failures=0
+GL dossier checks=4578 failures=0
 GL optics frame=120 layer=9 count=1 changed=139522 outside=0
 GL VGA frame=120 changed=1802607 colors=190 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL optics frame=180 layer=9 count=1 changed=24946 outside=0
-GL VGA frame=180 changed=1800810 colors=172 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL optics frame=120 layer=10 count=9 changed=1536 outside=0
+GL VGA frame=180 changed=1800809 colors=172 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL optics frame=120 layer=10 count=17 changed=1732 outside=0
 GL snow tracks=3 settled=1 frame=176

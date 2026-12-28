@@ -20,7 +20,12 @@ struct LoginControl login_control[4];
 PlayerInfo players[PLAYERS_LIMIT];
 PlayerIdx local_player_no;
 ubyte execute_commands,in_network_game,pktrec_mode;
-int alt_at_point(short x,short z){return 0;}
+static int slope_fixture;
+int alt_at_point(short x,short z){
+    if(slope_fixture==1)return ((x-400)/4+(z-400)/8)*32;
+    if(slope_fixture==2)return x>=410?80*32:0;
+    return 0;
+}
 TbBool floor_texture_is_fluid(ushort t){return 0;}
 TbBool groups_have_truce(short a,short b){return a==4 || b==4;}
 TbBool groups_have_kill_on_sight(short a,short b){return a==2;}

@@ -1,20 +1,41 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // A paired sole and heel, loose grit and a brief puff at the outside edge.
 // Positions and orientation stay fixed in the world while the camera turns.
-typedef struct {PanelPoint p;float ux,uz;Uint32 stamp;unsigned seed;int weather;} Footfall;
+typedef struct {PanelPoint p,toe;float ux,uz;Uint32 stamp;unsigned seed;int weather;unsigned wind_tick;int rise_x,rise_z;} Footfall;
+// Sample a 64-unit span around the heel once, not on every draw.
+// Reject a discontinuity on either side rather than tilting across a ledge.
+static int road_rise(PanelPoint p,int dx,int dz){
+    int lo=ground_height(p.x-dx,p.z-dz),hi=ground_height(p.x+dx,p.z+dz);
+    int centre=(int)p.y-3;
+    return abs(lo-centre)<=32 && abs(hi-centre)<=32?hi-lo:0;
+}
 static Footfall tracks[64];
 static unsigned shoe_cursor;
 static void route_foot(NavPoint pos,float ux,float uz,int y,int side,unsigned seed){
     if(!fx_active)return;
+    // Sample both contacts once. Do not stretch a sole across a ledge or
+    // snap an elevated walker to the road underneath.
     PanelPoint p={pos.x-side*17*uz,y+3,pos.z+side*17*ux};
-    tracks[shoe_cursor++%64]=(Footfall){p,ux,uz,render_anim_turn,seed,visual_weather()};
+    PanelPoint toe={p.x+13*ux,p.y,p.z+13*uz};
+    int heel_y=ground_height(p.x,p.z),toe_y=ground_height(toe.x,toe.z);
+    if(abs(heel_y-y)<=52){
+        p.y=heel_y+3;
+        toe.y=abs(toe_y-heel_y)<=13?toe_y+3:p.y;
+    }
+    Footfall *f=&tracks[shoe_cursor++%64];
+    *f=(Footfall){.p=p,.toe=toe,.ux=ux,.uz=uz,.stamp=render_anim_turn,.seed=seed,
+        .weather=visual_weather(),.wind_tick=env_on && env_tick?env_tick:render_anim_turn/256};
+    if(f->weather==MWeathr_Rainy && abs(heel_y-y)<=52){
+        f->rise_x=road_rise(p,32,0);
+        f->rise_z=road_rise(p,0,32);
+    }
 }
-// Ground contacts on manual movement. Route-driven strides already emit tracks.
+// Accumulate the displacement accepted by the collision solver for both control modes.
 typedef struct {int uid,side;float travel;} WeatherStep;
 static WeatherStep weather_steps[THINGS_LIMIT];
 static void weather_stride(struct Thing *t,float x,float z){
     int id=t->ThingOffset;
-    if(!fx_active || powered(career_slot(t),MOTOR,3) || id<=0 || id>=THINGS_LIMIT || stepped[id]==env_tick)return;
+    if(!fx_active || powered(career_slot(t),MOTOR,3) || id<=0 || id>=THINGS_LIMIT)return;
     WeatherStep *step=weather_steps+id;
     float dx=t->X/256.f-x,dz=t->Z/256.f-z,d=hypotf(dx,dz);
     if(step->uid!=t->U.UPerson.UniqueID || d>=192)
@@ -34,7 +55,7 @@ static float track_strength(int weather,float age){
     float life=weather==MWeathr_Snowy?48.f:24.f;
     return SDL_max(0.f,1.f-age/life);
 }
-// Project a circular wave on the horizontal road plane. Rotate its local
+// Project a circular wave on the local road plane. Rotate its local
 // basis so the first vector is horizontal, independent of walking direction.
 typedef struct {float width,shear,height;} RippleAxes;
 static RippleAxes ripple_axes(float xx,float xy,float zx,float zy,float age){
@@ -44,6 +65,26 @@ static RippleAxes ripple_axes(float xx,float xy,float zx,float zy,float age){
     float ratio=expansion/(span*span);
     return (RippleAxes){expansion,(xx*xy+zx*zy)*ratio,
         SDL_max(1.f,fabsf(xx*zy-zx*xy)*ratio)};
+}
+// The forefoot meets the water after the heel. Reuse the local road
+// projection so zoom and camera tilt affect both rings identically.
+static float toe_ripple(float age,RippleAxes heel,RippleAxes *toe){
+    if(age<=1.5f || age>=7.f || heel.width<=0)return 0;
+    float phase=(age-1.5f)/5.5f;
+    float ratio=(.65f+2.35f*phase)/(1+3*age/7.f);
+    *toe=(RippleAxes){heel.width*ratio,heel.shear*ratio,SDL_max(1.f,heel.height*ratio)};
+    return .52f*SDL_min(1.f,phase*5)*(1-phase);
+}
+// Loose powder loses its initial momentum while the crosswind takes over.
+static PanelPoint step_particle(Footfall f,unsigned seed,float u,PanelPoint wind){
+    int snow=f.weather==MWeathr_Snowy;
+    float travel=snow?u*(1-.5f*u):u;
+    float drift=(((seed>>8)&255)-127.f)*.23f*travel;
+    float d=-(18.f+(seed&31))*travel;
+    float carry=snow?(32+((seed>>16)&31))*u*u:0;
+    float rise=u*(1-u)*(24+(seed>>27))*(snow?1.6f:1.f);
+    return (PanelPoint){f.p.x+f.ux*d-f.uz*drift+wind.x*carry,f.p.y+rise,
+                        f.p.z+f.uz*d+f.ux*drift+wind.z*carry};
 }
 static void draw_tracks(void){
     // The port can reuse a previous scene on a display frame. Seed the
@@ -68,8 +109,7 @@ static void draw_tracks(void){
         if(fade<=0 || fabsf(f.p.x-engn_xc)>7500 || fabsf(f.p.z-engn_zc)>7500)continue;
         struct ShEnginePoint p=project_piece(f.p);
         if(p.X<0 || p.Y<0 || p.X>=hi_w || p.Y>=hi_h)continue;
-        PanelPoint toe={f.p.x+13*f.ux,f.p.y,f.p.z+13*f.uz};
-        struct ShEnginePoint q=project_piece(toe);
+        struct ShEnginePoint q=project_piece(f.toe);
         float angle=atan2f(q.Y-p.Y,q.X-p.X),scale=SDL_max(1.f,hypotf(q.X-p.X,q.Y-p.Y));
 
         fx_depth=SDL_clamp(125+p.Depth/48,2,254);
@@ -82,23 +122,27 @@ static void draw_tracks(void){
         }
         mote(p.X,p.Y,.48f*scale,.42f*scale,3,angle,0,0x211d27,fade*.56f);
         mote(q.X,q.Y,.83f*scale,.49f*scale,3,angle,0,0x302933,fade*.48f);
-        if(age>=7)continue;
-        float u=age/7;
+        float duration=f.weather==MWeathr_Snowy?10.f:7.f;
+        if(age>=duration)continue;
+        float u=age/duration;
         int weather=f.weather,wet=weather==MWeathr_Rainy;
         if(wet){
             PanelPoint east=f.p,south=f.p;
-            east.x+=64;south.z+=64;
+            east.x+=64;east.y+=f.rise_x;
+            south.z+=64;south.y+=f.rise_z;
             struct ShEnginePoint ex=project_piece(east),sz=project_piece(south);
             RippleAxes wave=ripple_axes(ex.X-p.X,ex.Y-p.Y,sz.X-p.X,sz.Y-p.Y,u);
             if(wave.width>0)
                 optic(RIPPLE,p.X,p.Y,wave.width,0,wave.shear,wave.height,0xaccfec,.75f*(1-u),-1);
+            RippleAxes front;
+            float opacity=toe_ripple(age,wave,&front);
+            if(opacity>0)
+                optic(RIPPLE,q.X,q.Y,front.width,0,front.shear,front.height,0xaccfec,opacity,-1);
         }
+        PanelPoint wind=weather==MWeathr_Snowy?wind_heading(f.wind_tick):(PanelPoint){0};
         for(int j=0;j<4;j++){
             unsigned s=mix_citizen(f.seed+19*j);
-            float drift=(((s>>8)&255)-127.f)*.23f;
-            float d=-(18+(s&31))*u;
-            PanelPoint g={f.p.x+f.ux*d-f.uz*drift*u,f.p.y+u*(1-u)*(24+(s>>27)),
-                          f.p.z+f.uz*d+f.ux*drift*u};
+            PanelPoint g=step_particle(f,s,u,wind);
             struct ShEnginePoint v=project_piece(g);
             float w=SDL_max(1.f,scale*.32f);
             mote(v.X,v.Y,w*1.3f,w,3,angle+6*u,s%11,wet?0x93c5e1:weather==MWeathr_Snowy?0xe1ecfc:j&1?0xc1aa83:0x564738,1-u);

@@ -61,7 +61,10 @@ static void stage_navigation(void){
         if(frames>=54+(3-i)*6 && r->next){
             int dx=0,dz=0;
             route_step(t,r,&dx,&dz,1);
-            if(dx || dz)tactical_displace(t,dx,dz);
+            if(dx || dz){
+                stepped[ids[i]]=env_tick;
+                tactical_displace(t,dx,dz);
+            }
         }
         if(frames==226)fprintf(stderr,"GL formation actor=%d sector=%d travel=%d remaining=%d prints=%u\n",
             ids[i],r->sector,(int)nav_dist(nav_pos(t),start[i]),(int)nav_dist(nav_pos(t),r->goal),shoe_cursor);
