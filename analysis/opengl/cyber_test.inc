@@ -81,6 +81,15 @@
     body->fitted[ARMS]=2;CHECK(career_hit(agent,&target,100,DMG_UZI)==135);
     body->fitted[MIND]=1;CHECK(career_persuasion(agent,100)==72);
     *body=(Anatomy){0};agent->Health=60;
+    CHECK(stress_limit(1)==12 && stress_limit(2)==15 && stress_limit(3)==18 && stress_limit(4)==21);
+    CHECK(stress_color(8,18)==142 && stress_color(9,18)==254);
+    CHECK(stress_color(13,18)==254 && stress_color(14,18)==222);
+    agent->U.UPerson.Angle=0;
+    cyber_trauma(agent,75,DMG_UZI,0,0,100);
+    CHECK(bus[0].stress[2]==16 && !bus[0].fault[2] && !body->wear[2]);
+    cyber_trauma(agent,61,DMG_UZI,0,0,100);
+    CHECK(!bus[0].stress[2] && bus[0].fault[2]==51 && body->wear[2]==2);
+    *body=(Anatomy){0};bus[0]=(Bus){.online=31};
     for(int z=0;z<5;z++){
         int type=z==3?DMG_ELLASER:z==4?DMG_LASER:DMG_UZI;
         agent->U.UPerson.Angle=0;

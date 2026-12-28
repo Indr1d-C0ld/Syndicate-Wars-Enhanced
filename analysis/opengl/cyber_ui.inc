@@ -117,6 +117,9 @@ static void lab_panel(int a){
     else if(arc_person(a))label(241,259,1,45,"MODIFICHE IN CRIOLABORATORIO");
     else label(241,259,1,254,"INVIO  %s    RECUPERO MINIMO 32 T",choice?"INSTALLA":"RIMUOVI");
 }
+static int stress_color(int amount,int limit){
+    return amount*4>=limit*3?222:amount*2>=limit?254:142;
+}
 static void draw_clinic(void){
     int a=arc_agent,z=clinic_zone;
     label(20,49,1,142,"< >   AGENTE %02d    /    04",a+1);
@@ -152,10 +155,20 @@ static void draw_clinic(void){
             ink(477,y+9,78,4,36);ink(477,y+9,78*ticks/192,4,h+12);
             label(563,y+8,1,15,"%3d T",ticks);
         }else if(n)label(495,y+8,1,45,"%s",functions_ui[j]);
+        if(t && n){
+            int limit=stress_limit(n),stress=bus[a].stress[j];
+            // One segment per stress point, grouped in threes.
+            for(int i=0;i<limit;i++)
+                ink(302+6*i+2*(i/3),y+18,5,2,i<stress?stress_color(stress,limit):37);
+        }
     }
     int cur=implant_level(a,z);
     int level=t?cur:clinic_level;
     label(241,220,1,15,"%s  /  %s LV %d",zones_ui[z],t?"INSTALLATO":"PROPOSTO",level);
+    if(t && cur){
+        int stress=bus[a].stress[z],limit=stress_limit(cur);
+        label(478,220,1,stress_color(stress,limit),"STRESS %d / %d",stress,limit);
+    }
     if(t)label(241,233,1,142,"%s %+d%%   CONSUMO %d / 16 T",effects_ui[z],drive_level(a,z)*drive_pct[z],drive_level(a,z)?circuit_cost(a,z,cur):0);
     else label(241,233,1,142,"%s %+d%% > %+d%%    CONSUMO %d > %d / 16 T",effects_ui[z],cur*drive_pct[z],level*drive_pct[z],
         cur?circuit_cost(a,z,cur):0,level?circuit_cost(a,z,level):0);

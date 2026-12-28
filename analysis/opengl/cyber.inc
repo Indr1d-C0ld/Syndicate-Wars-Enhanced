@@ -90,6 +90,7 @@ void cyber_stride(struct Thing *t,int *dx,int *dz){
     }
     if(speed!=100){*dx=*dx*speed/100;*dz=*dz*speed/100;}
 }
+static int stress_limit(int level){return 9+3*level;}
 // The original damage call provides direction, not a skeletal contact point.
 void cyber_trauma(struct Thing *t,int prior,int type,int vx,int vy,int vz){
     int a=career_slot(t),loss=prior-t->Health;
@@ -117,7 +118,7 @@ void cyber_trauma(struct Thing *t,int prior,int type,int vx,int vy,int vz){
         }
     }
     b->stress[z]+=1+severity;
-    if(b->stress[z]>=9+3*n){
+    if(b->stress[z]>=stress_limit(n)){
         b->stress[z]=0;b->fault[z]=SDL_min(160,48+severity*3);
         if(powered(a,MIND,2))b->fault[z]=b->fault[z]*3/4;
         p->wear[z]=SDL_min(100,p->wear[z]+2+severity/4);

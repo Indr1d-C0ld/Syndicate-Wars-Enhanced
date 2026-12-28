@@ -95,7 +95,7 @@ static void arc_capture(int w,int h){
                 Bus prev=bus[0];
                 int tick=frames-150;
                 t->U.UPerson.UMod.Mods=0x46db;
-                *c=(Augment){.enabled=31};bus[0]=(Bus){.online=31,.priority=4};
+                *c=(Augment){.enabled=31};bus[0]=(Bus){.online=31,.priority=4,.stress={5,0,9,15,2}};
                 c->recovery[2]=SDL_max(0,100-4*tick);
                 if(tick>=28)bus[0].fault[1]=SDL_max(0,120-4*(tick-28));
                 Anatomy old_body=*body_of(0);
