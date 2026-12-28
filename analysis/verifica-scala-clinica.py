@@ -29,8 +29,8 @@ def enlarged(source, factor):
         yield row * factor
 
 
-for scene in ("clinica", "officina"):
-    for n in range(80):
+for scene, numbers in (("clinica", range(80)), ("officina", range(80)), ("dossier", (142,))):
+    for n in numbers:
         name = f"{scene}-{n:03}.bmp"
         source = panel(name, 960, 540)
         for factor in (2, 3):
@@ -40,4 +40,4 @@ for scene in ("clinica", "officina"):
                 index = next(i for i, pair in enumerate(zip(actual, expected)) if pair[0] != pair[1])
                 y, x = divmod(index // 4, 640*factor)
                 raise ValueError(f"{name}: {factor}x mismatch at ({x}, {360*factor-1-y})")
-    print(f"GL {scene} captures=80 scales=1,2,3 pixel_mismatches=0")
+    print(f"GL {scene} captures={len(numbers)} scales=1,2,3 pixel_mismatches=0")

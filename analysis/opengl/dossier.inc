@@ -16,7 +16,8 @@ static int arc_loaded,arc_fault,arc_dirty,arc_queue[BADGES],arc_read,arc_write;
 static Uint32 arc_start,arc_retry;
 static char arc_file[1024];
 static int arc_tab,arc_group,arc_choice,arc_agent,arc_slot,arc_gun=1,arc_confirm;
-static Kit draft;
+static Kit draft,kit_clip;
+static int kit_source; // One-based squad position, zero while the clipboard is empty.
 static const char *arc_msg="";
 static const char *roles[]={"LIBERO","ASSALTO","INFILTRAZIONE","SUPPORTO","TIRATORE","SABOTAGGIO"};
 static const char *groups[]={"ARSENALE","COMBINAZIONI","INNESTI","RICERCA","SQUADRA","PERSUASIONE","SCONTRO","METROPOLI","OPERAZIONI","LOGISTICA","CARRIERA"};
@@ -104,26 +105,79 @@ static int arm_amount(int a,int w){
     if(fp>=WFRPK_COUNT)return 1;
     return arc_person(a)?SDL_max(1,players[local_player_no].FourPacks[fp][a]):cryo_agents.FourPacks[a].Amount[fp];
 }
+// Entries before the cursor undo edits. Entries after it replay them.
+// Only the draft is exchanged, never the saved profile or a purchase.
+enum { KIT_HISTORY=16 };
+static Kit kit_history[KIT_HISTORY];
+static int kit_cursor,kit_end;
+static void kit_record(Kit before){
+    before.amount[0]=draft.amount[0];
+    if(!memcmp(&before,&draft,sizeof draft))return;
+    if(kit_cursor==KIT_HISTORY){
+        memmove(kit_history,kit_history+1,(KIT_HISTORY-1)*sizeof(Kit));
+        kit_cursor--;
+    }
+    kit_history[kit_cursor++]=before;
+    kit_end=kit_cursor;
+}
+static void kit_recall(int redo){
+    if(redo?kit_cursor==kit_end:!kit_cursor){
+        arc_msg=redo?"NESSUNA MODIFICA DA RIPETERE":"NESSUNA MODIFICA DA ANNULLARE";
+        return;
+    }
+    int i=redo?kit_cursor++:--kit_cursor;
+    Kit current=draft;
+    draft=kit_history[i];draft.amount[0]=current.amount[0];
+    kit_history[i]=current;
+    arc_msg=redo?"MODIFICA BOZZA RIPETUTA":"MODIFICA BOZZA ANNULLATA";
+}
 static void arc_select(void){
+    kit_cursor=kit_end=0;
     draft=archive.kits[arc_agent][arc_slot];
     if(!draft.amount[0] && arc_roster(arc_agent))
         for(int w=1;w<=KIT_LIMIT;w++)draft.amount[w]=arm_amount(arc_agent,w);
     arc_confirm=0;arc_msg="";
 }
-static int kit_cost,kit_units,kit_weight,kit_energy;
+static int kit_cost,kit_units,kit_weight,kit_energy,kit_slots;
+static long long kit_balance;
+// Trim only the draft. Reserve funds and slots for the highlighted type first.
+static void kit_fit(void){
+    if(!arc_shop()){arc_msg="ADATTA SOLO DA EQUIPAGGIAMENTO";return;}
+    u32 mask=cryo_agents.Weapons[arc_agent];
+    struct WeaponsFourPack packs=cryo_agents.FourPacks[arc_agent];
+    long balance=ingame.Credits;
+    int changed=0;
+    for(int i=0;i<=KIT_LIMIT;i++){
+        if(i==arc_gun)continue;
+        int w=i?i:arc_gun;
+        if(!draft.amount[w])continue;
+        int count=arm_amount(arc_agent,w),cost=100*weapon_defs[w].Cost;
+        while(count<draft.amount[w] && cost<=balance && weapon_available_for_purchase(w)
+            && weapons_add_one(&mask,&packs,w)){
+            balance-=cost;
+            count++;
+        }
+        if(count<draft.amount[w]){draft.amount[w]=count;changed=1;}
+    }
+    arc_msg=changed?"BOZZA ADATTATA - Z ANNULLA":"BOZZA GIA COMPATIBILE";
+}
 static const char *kit_plan(int apply){
     kit_cost=kit_units=kit_weight=kit_energy=0;
     int a=arc_agent,slots=0;
+    u32 combined=arc_roster(a)?arc_guns(a):0;
     for(int w=1;w<=KIT_LIMIT;w++)if(draft.amount[w]){
+        combined|=GUN(w);
         slots++;kit_weight+=weapon_defs[w].Weight;
         kit_energy+=weapon_defs[w].EnergyUsed;
         int n=(int)draft.amount[w]-arm_amount(a,w);
         if(n>0){kit_cost+=n*100*weapon_defs[w].Cost;kit_units+=n;}
     }
+    kit_slots=weapons_count_used_slots(combined);
+    kit_balance=(long long)ingame.Credits-kit_cost;
     if(!slots)return "SELEZIONA UN'ARMA";
     if(!arc_shop())return "ACQUISTI SOLO DA EQUIPAGGIAMENTO";
     if(!kit_units)return "DOTAZIONE GIA' COMPLETA";
-    if(kit_cost>ingame.Credits)return "CREDITI INSUFFICIENTI";
+    if(kit_balance<0)return "CREDITI INSUFFICIENTI";
     // Simulate native slot and pack rules first. Never sell surplus gear.
     u32 mask=cryo_agents.Weapons[a];
     struct WeaponsFourPack packs=cryo_agents.FourPacks[a];

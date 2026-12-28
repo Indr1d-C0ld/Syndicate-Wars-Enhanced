@@ -76,6 +76,16 @@ The career page shows recovery time and each role’s veteran perk. After a succ
 
 The squad page holds three loadout plans for each of four positions. Buying equipment uses campaign credits and checks availability. Weapon tuning and progression follow the agent. Save the campaign after making changes.
 
+![Squadra showing a missing weapon and the credit shortfall](analysis/grafica/dossier-squadra.png)
+
+**Share a loadout draft.** In Squadra press B to copy the current plan and quantities, including unsaved edits. Choose a destination with ← or → and 1, 2 or 3, then press V to replace its draft. Paste again for other agents while the Dossier is open. Each quote uses the recipient’s inventory. Pasting cancels a pending purchase and leaves saved profiles, weapons and credits untouched. Press S to save the destination profile. Closing the Dossier clears the copy.
+
+**Undo a draft edit.** In Squadra press Z to undo up to 16 changes and Y to redo them. This includes pasted plans, role suggestions and quantity changes. A new edit clears the redo history. Switching agents or profiles or closing the Dossier clears both histories. Undo cancels a pending confirmation, but cannot reverse a purchase or overwrite a saved profile.
+
+**Check a loadout before buying.** In Squadra a yellow + marks a shortage. The number beside it is the target quantity. SLOT counts all weapon types the agent would carry, including those kept outside the draft (EXTRA). A red 7/6 means you must free a slot first. RESIDUO estimates credits left after buying the missing items. MANCANO shows the shortfall. Research and stock limits still apply.
+
+**Fit a plan to the available budget.** In Equipment, open Squadra, highlight a weapon in your draft and press F. The planner allocates credits and slots to that weapon first, then works through the other requested items in catalogue order. It trims quantities that cannot be bought, including unavailable research, and keeps requested equipment you already own. It never sells or buys anything. Press Z to undo, S to save the adjusted profile or Enter twice to purchase the missing items.
+
 **Tactical reload.** Before leaving cover, open **05 Officina** in a mission, select the weapon marked **USO** and press **F**. The magazine or cell refills after the normal reload time shown in simulation steps. An extended magazine adds seven steps. The countdown runs when play resumes, so the agent cannot fire that weapon immediately. Reloading requires an agent on foot and a partially used weapon. It cannot interrupt cooling or clear a jam. Automatic reload remains available.
 
 **Early cooling.** At 60% heat or above, select the weapon marked **USO** in Officina and press **V** while on foot. The weapon stops firing for 20 simulation steps and finishes at or below 17.5% heat. Use a lull in combat to avoid the automatic 32-step shutdown at 100%. Cooling leaves ammunition, wear and accumulated jam risk unchanged. It cannot interrupt another action on the weapon.
@@ -200,6 +210,10 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | Insert / Page Up | Tilt the camera |
 | Shift + F9, Tab, Esc | Open Dossier, switch page, close |
 | Q / E | Change achievement category |
+| Left / right click a Squadra catalogue row | Add / remove one unit from the draft. The row stays in place for repeated clicks. |
+| Z / Y in Squadra | Undo / redo a draft edit |
+| F in Squadra at the equipment screen | Fit the draft to the budget, prioritising the highlighted weapon |
+| B / V in Squadra | Copy / paste a loadout draft |
 | V in Officina during a mission | Cool the weapon in hand at 60% heat or above |
 | F in Officina during a mission | Reload the weapon in hand early |
 | A / M in Officina | Change accessory / ammunition |
@@ -237,7 +251,7 @@ Run the following from the repository root after building.
 ./analysis/verifica-clinica.sh 1280x720
 ```
 
-The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding.
+The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also checks the Squadra panel with the portrait scan line at the same animation step in all three captures.
 
 The weather test requires X11, OpenGL, installed game data and FFmpeg. It forces rain and snow for the preview and saves PNGs in `analysis/work`. It also runs the Dossier checks with a temporary profile.
 
@@ -314,6 +328,16 @@ Premi **Maiusc + F9** alla base o durante una missione in singolo. Tab cambia pa
 
 **Traguardi** raccoglie 88 obiettivi in 11 categorie. **Squadra** conserva tre piani per ciascuna delle quattro posizioni. Le configurazioni del posto restano disponibili quando cambi agente. Acquisti e interventi consumano crediti della campagna.
 
+![Squadra con un’arma mancante e i crediti necessari](analysis/grafica/dossier-squadra.png)
+
+**Condividere una bozza.** In Squadra premi B per copiare il piano e le quantità, comprese le modifiche non salvate. Scegli la destinazione con ← o → e 1, 2 o 3, poi premi V per sostituire la bozza. Puoi incollarla su altri agenti finché il Dossier resta aperto. Il preventivo tiene conto della dotazione del destinatario. Incollare annulla un acquisto in attesa di conferma e lascia invariati profili salvati, armi e crediti. Premi S per salvare il profilo di destinazione. Alla chiusura del Dossier la copia viene cancellata.
+
+**Annullare le modifiche alla bozza.** In Squadra premi Z per annullare fino a 16 modifiche e Y per ripeterle. Puoi recuperare la bozza precedente dopo aver incollato un piano, applicato un suggerimento o cambiato le quantità. Una nuova modifica elimina i passaggi da ripetere. Cambiare agente o profilo oppure chiudere il Dossier azzera la cronologia. Z annulla una conferma in sospeso, ma non revoca un acquisto né sovrascrive un profilo salvato.
+
+**Controllare il piano prima dell’acquisto.** In Squadra un + giallo indica che manca almeno un pezzo. Il numero accanto è la quantità desiderata. SLOT conta tutti i tipi di arma che l’agente porterebbe, inclusi quelli conservati fuori dalla bozza (EXTRA). Un 7/6 in rosso avverte che devi prima liberare un posto. RESIDUO indica i crediti che resterebbero dopo l’acquisto delle mancanze. MANCANO indica quanti crediti servono ancora. Restano validi i vincoli di ricerca e i limiti delle scorte.
+
+**Adattare il piano al budget.** In Equipaggiamento apri Squadra, evidenzia un’arma della bozza e premi F. Il sistema riserva crediti e spazio prima per quell’arma, poi per le altre richieste in ordine di catalogo. Riduce le quantità impossibili da acquistare, anche per ricerca incompleta, e conserva gli oggetti richiesti già in dotazione. Non vende né acquista nulla. Premi Z per annullare, S per salvare il profilo adattato o Invio due volte per acquistare le mancanze.
+
 **Carriera** segue invece la persona. A fine missione vinta, chi torna con il 50% di salute o meno necessita di una vittoria per guarire. Al 25% o meno ne servono due. È possibile schierare comunque l’agente, con una penalità al passo del 6% per vittoria residua. Il recupero avanza anche in riserva.
 
 A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle automatiche, Infiltrazione dimezza la penalità da convalescenza e Supporto raddoppia il recupero della squadra se lo specialista sopravvive. Tiratore porta al 70% la soglia d’usura per il rischio di inceppamento del fucile. Sabotaggio elimina l’usura aggiuntiva delle cariche speciali.
@@ -380,6 +404,10 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Canc / Pagina giù | Rotazione della scena |
 | Ins / Pagina su | Inclinazione della visuale |
 | Maiusc + F9, Tab, Esc | Apri, cambia scheda, chiudi |
+| Clic sinistro / destro sul catalogo di Squadra | Aggiungi / togli un pezzo dalla bozza. La riga resta ferma per i clic ripetuti. |
+| Z / Y in Squadra | Annulla / ripeti una modifica alla bozza |
+| F in Squadra da Equipaggiamento | Adatta la bozza al budget dando priorità all’arma evidenziata |
+| B / V in Squadra | Copia / incolla una bozza di equipaggiamento |
 | Q / E in Traguardi | Cambia categoria |
 | V in Officina durante la missione | Raffredda l’arma in mano dal 60% di calore |
 | F in Officina durante la missione | Ricarica anticipata dell’arma in mano |
@@ -408,7 +436,7 @@ Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conse
 
 Dopo una modifica ai sorgenti chiudi il gioco ed esegui `./analysis/compila-gl.sh`. Se mancano materiali o sprite, usa `./analysis/genera-materiali.sh`. Per mappe o lingue mancanti controlla il collegamento `analysis/work/port`. Per errori di collegamento verifica le librerie i386.
 
-Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video.
+Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Verifica anche il pannello Squadra con la linea di scansione del ritratto allo stesso passo di animazione nelle tre catture.
 
 Gli [script di prova](#verification) controllano balistica, tattica, macerie, salvataggi e resa grafica. Le prove OpenGL richiedono dati installati, X11, driver compatibile e FFmpeg. Le immagini di esempio usano squadre e condizioni controllate. I test coprono singole meccaniche e scene. La campagna completa resta da verificare. Per percorsi lunghi, quote elevate e veicoli rimane il comportamento del port. La simulazione urbana aggiuntiva esclude multigiocatore e replay.
 

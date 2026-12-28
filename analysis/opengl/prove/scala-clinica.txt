@@ -1,19 +1,19 @@
 GL clinic mode=960x540
-GL dossier checks=4420 failures=0
+GL dossier checks=4458 failures=0
 GL VGA frame=60 changed=432791 colors=80 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL VGA frame=120 changed=444003 colors=34 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL VGA frame=120 changed=443927 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL VGA frame=180 changed=435403 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=114 outside=0
 GL workshop frames=80 colours=55 outside=0
 GL clinic mode=1280x720
-GL dossier checks=4420 failures=0
+GL dossier checks=4458 failures=0
 GL VGA frame=60 changed=793902 colors=88 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL VGA frame=120 changed=806824 colors=32 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL VGA frame=180 changed=788120 colors=148 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=113 outside=0
 GL workshop frames=80 colours=54 outside=0
 GL clinic mode=1920x1080
-GL dossier checks=4420 failures=0
+GL dossier checks=4458 failures=0
 GL VGA frame=60 changed=1813263 colors=90 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL VGA frame=120 changed=1849038 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL VGA frame=180 changed=1802311 colors=152 outside=0 HUD mismatches=0 lamps=0 sparks=0
@@ -21,3 +21,4 @@ GL cyber frames=80 colours=113 outside=0
 GL workshop frames=80 colours=54 outside=0
 GL clinica captures=80 scales=1,2,3 pixel_mismatches=0
 GL officina captures=80 scales=1,2,3 pixel_mismatches=0
+GL dossier captures=1 scales=1,2,3 pixel_mismatches=0

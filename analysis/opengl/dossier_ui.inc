@@ -55,6 +55,7 @@ static const char *gun_label(int w){
     const char *name=weapon_codename(w);
     return name && *name?name:"---";
 }
+static int kit_first=1;
 static void draw_squad(void){
     const char *status=kit_plan(0);
     label(16,55,2,15,"AGENTE %02d",arc_agent+1);
@@ -68,10 +69,10 @@ static void draw_squad(void){
     ink(16,111,332,191,19);
     label(26,121,1,175,"PIANO   %s",roles[draft.role]);
     label(218,121,1,29,"R  CAMBIA PIANO");
-    label(26,142,1,141,"CATALOGO         ORA   KIT   COSTO    RICERCA");
-    int first=SDL_clamp(arc_gun-4,1,KIT_LIMIT-8);
+    label(26,142,1,141,"CATALOGO         ORA   KIT   COSTO   RICERCA");
+    label(298,142,1,142,"SX+ DX-");
     for(int i=0;i<9;i++){
-        int w=first+i,y=157+i*15;
+        int w=kit_first+i,y=157+i*15;
         if(w==arc_gun)ink(20,y-4,322,14,38);
         label(26,y,1,w==arc_gun?15:30,"%02d %-13.13s %2d   %3d  %6d    %s",w,gun_label(w),
             arm_amount(arc_agent,w),draft.amount[w],100*weapon_defs[w].Cost,
@@ -89,16 +90,20 @@ static void draw_squad(void){
     }
     int j=0;
     for(int w=1;w<=KIT_LIMIT;w++)if(draft.amount[w]){
-        label(370+(j%2)*120,172+j/2*14,1,15,"%dx %.14s",draft.amount[w],gun_label(w));j++;
+        int missing=draft.amount[w]>arm_amount(arc_agent,w);
+        label(370+(j%2)*120,172+j/2*14,1,missing?254:15,"%s%dx %.14s",missing?"+":" ",draft.amount[w],gun_label(w));j++;
     }
-    label(370,219,1,142,"SLOT %d/6     PESO %d    ENERGIA %d",j,kit_weight,kit_energy);
+    label(370,219,1,kit_slots>WEAPONS_CARRIED_MAX_COUNT?222:142,"SLOT %d/%d   PESO KIT %d   ENERGIA %d",
+        kit_slots,WEAPONS_CARRIED_MAX_COUNT,kit_weight,kit_energy);
     label(370,237,1,46,"DA COMPRARE %d     COSTO %d",kit_units,kit_cost);
     ink(366,254,249,39,19);
     label(374,261,1,arc_confirm?254:175,"%s",arc_confirm?"INVIO PER CONFERMARE LA SPESA":status?status:"INVIO PER ACQUISTARE LE MANCANZE");
-    label(374,278,1,142,"LE ARMI EXTRA RESTANO ALL'AGENTE");
+    label(374,278,1,kit_balance<0?222:142,"EXTRA %d   %s %lld CR",kit_slots-j,
+        kit_balance<0?"MANCANO":"RESIDUO",kit_balance<0?-kit_balance:kit_balance);
     if(!arc_fault && !arc_dirty)label(20,312,1,254,"%s",arc_msg);
     label(16,337,1,143,"1 2 3  PROFILO   SU GIU  ARMA   + -  QUANTITA   S  SALVA    C  COPIA DOTAZIONE   P  SUGGERISCI");
-    label(16,349,1,29,"TAB  CARRIERA    INVIO  ACQUISTO   ESC  CHIUDI          CAMBIO PROFILO SCARTA LE MODIFICHE");
+    label(16,349,1,29,"B COPIA  V INCOLLA  Z ANNULLA  Y RIPETI  F ADATTA  R PIANO  INVIO ACQUISTO  TAB CARRIERA  ESC");
+    if(kit_source)label(480,312,1,142,"BOZZA DA AGENTE %02d",kit_source);
 }
 static void arc_key(SDL_Keycode k){
     if(staff_edit){career_key(k);return;}
@@ -119,9 +124,24 @@ static void arc_key(SDL_Keycode k){
     arc_msg="";
     if(k==SDLK_LEFT || k==SDLK_RIGHT){arc_agent=(arc_agent+(k==SDLK_RIGHT?1:3))%4;arc_select();}
     if(k>=SDLK_1 && k<=SDLK_3){arc_slot=k-SDLK_1;arc_select();}
+    if(k==SDLK_z || k==SDLK_y){kit_recall(k==SDLK_y);return;}
+    Kit before=draft;
+    if(k==SDLK_b){
+        kit_clip=draft;kit_source=arc_agent+1;
+        arc_msg="BOZZA COPIATA - CAMBIA AGENTE O PROFILO E PREMI V";
+        return;
+    }
+    if(k==SDLK_v){
+        if(!kit_source){arc_msg="PREMI B PER COPIARE UNA BOZZA";return;}
+        draft=kit_clip;draft.amount[0]=0;kit_record(before);
+        arc_msg="BOZZA INCOLLATA - S PER SALVARE IL PROFILO";
+        return;
+    }
+    if(k==SDLK_f)kit_fit();
     if(k==SDLK_r)draft.role=(draft.role+1)%6;
     if(k==SDLK_UP)arc_gun=arc_gun==1?KIT_LIMIT:arc_gun-1;
     if(k==SDLK_DOWN)arc_gun=arc_gun%KIT_LIMIT+1;
+    if(k==SDLK_UP || k==SDLK_DOWN)kit_first=SDL_clamp(arc_gun-4,1,KIT_LIMIT-8);
     if(k==SDLK_p){
         static const Uint8 base[][3]={{1,0,0},{1,2,8},{7,11,1},{27,28,1},{15,3,1},{12,13,14}};
         memset(draft.amount+1,0,KIT_LIMIT);
@@ -142,6 +162,7 @@ static void arc_key(SDL_Keycode k){
         else arc_msg="LIMITE RAGGIUNTO";
     }
     if((k==SDLK_MINUS || k==SDLK_KP_MINUS) && draft.amount[arc_gun])draft.amount[arc_gun]--;
+    kit_record(before);
     if(k==SDLK_s){
         draft.amount[0]=1;archive.kits[arc_agent][arc_slot]=draft;
         int agents=0;
@@ -159,4 +180,12 @@ static void arc_key(SDL_Keycode k){
         else if(!arc_confirm)arc_confirm=1;
         else {arc_msg="ACQUISTO COMPLETATO";arc_confirm=0;}
     }
+}
+
+// Keep the clicked row stationary for repeated changes to a multi-pack.
+static void kit_click(int button,int x,int y){
+    if(x<20 || x>=342 || y<153 || y>=288 || (y-153)%15==14)return;
+    if(button!=SDL_BUTTON_LEFT && button!=SDL_BUTTON_RIGHT)return;
+    arc_gun=kit_first+(y-153)/15;
+    arc_key(button==SDL_BUTTON_LEFT?SDLK_PLUS:SDLK_MINUS);
 }

@@ -23,11 +23,25 @@ Le medaglie sono composte a 32 × 32 pixel con cornice, motivo di categoria, sim
 | ← → e 1, 2, 3 | Seleziona uno dei quattro posti della squadra e una delle sue tre configurazioni |
 | R e P | Cambia piano e genera una proposta modificabile per il piano scelto |
 | C | Copia la dotazione attuale nella bozza |
+| Clic sinistro / destro su una riga del catalogo | Aggiunge / rimuove un pezzo nella bozza e annulla una conferma di acquisto in sospeso |
+| Z / Y | Annulla o ripete una modifica della bozza |
+| F | Adatta la bozza a crediti, disponibilità e spazio da Equipaggiamento |
+| B / V | Copia o incolla una bozza tra agenti e profili |
 | ↑ ↓ e + − | Seleziona l'arma e varia la quantità desiderata |
 | S | Registra la bozza, anche in missione |
 | Invio due volte | Conferma l'acquisto delle mancanze solo dalla schermata Equipaggiamento della base |
 
+La rotellina scorre il catalogo. I clic mantengono ferma la riga selezionata, così puoi impostare più pezzi dello stesso tipo fino al limite consentito. Per acquistare usa Invio due volte.
+
 I profili di equipaggiamento seguono il posto in squadra, anche quando cambi agente o campagna. Cambiare posto o profilo e uscire scarta le modifiche non salvate. La proposta può includere tecnologie future. Il preventivo somma i pezzi mancanti. Peso ed energia sommano i valori di catalogo per tipo di arma e non stimano la durata in combattimento. Gli oggetti in eccesso rimangono in inventario. Per liberare spazio usa le funzioni del gioco. I piani Libero, Assalto, Infiltrazione, Supporto, Tiratore e Sabotaggio guidano la scelta del kit. La specializzazione attiva si sceglie separatamente in Carriera. Gli innesti si installano dal criolaboratorio, anche attraverso la scheda Innesti.
+
+**Condividere una bozza.** In Squadra premi B per copiare il piano e le quantità, comprese le modifiche non salvate. Scegli la destinazione con ← o → e 1, 2 o 3, poi premi V per sostituire la bozza. Puoi incollarla su altri agenti finché il Dossier resta aperto. Il preventivo tiene conto della dotazione del destinatario. Incollare annulla un acquisto in attesa di conferma e lascia invariati profili salvati, armi e crediti. Premi S per salvare il profilo di destinazione. Alla chiusura del Dossier la copia viene cancellata.
+
+**Annullare le modifiche alla bozza.** In Squadra premi Z per annullare fino a 16 modifiche e Y per ripeterle. Puoi recuperare la bozza precedente dopo aver incollato un piano, applicato un suggerimento o cambiato le quantità. Una nuova modifica elimina i passaggi da ripetere. Cambiare agente o profilo oppure chiudere il Dossier azzera la cronologia. Z annulla una conferma in sospeso, ma non revoca un acquisto né sovrascrive un profilo salvato.
+
+**Controllare il piano prima dell’acquisto.** In Squadra un + giallo indica che manca almeno un pezzo. Il numero accanto è la quantità desiderata. SLOT conta tutti i tipi di arma che l’agente porterebbe, inclusi quelli conservati fuori dalla bozza (EXTRA). Un 7/6 in rosso avverte che devi prima liberare un posto. RESIDUO indica i crediti che resterebbero dopo l’acquisto delle mancanze. MANCANO indica quanti crediti servono ancora. Restano validi i vincoli di ricerca e i limiti delle scorte.
+
+**Adattare il piano al budget.** In Equipaggiamento apri Squadra, evidenzia un’arma della bozza e premi F. Il sistema riserva crediti e spazio prima per quell’arma, poi per le altre richieste in ordine di catalogo. Riduce le quantità impossibili da acquistare, anche per ricerca incompleta, e conserva gli oggetti richiesti già in dotazione. Non vende né acquista nulla. Premi Z per annullare, S per salvare il profilo adattato o Invio due volte per acquistare le mancanze.
 
 Il file SDL è normalmente `~/.local/share/Melchior/SyndWars/dossier.dat` su Linux, oppure sotto `$XDG_DATA_HOME`. Contiene firma SWAR002, 88 date e 12 configurazioni. La scrittura usa un temporaneo e rinomina. Un file di formato inatteso fa comparire un avviso e blocca la sovrascrittura. Per salvare gli acquisti nella campagna usa anche il salvataggio normale del gioco.
 

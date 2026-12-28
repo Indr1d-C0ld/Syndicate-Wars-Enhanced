@@ -30,7 +30,8 @@ static void arc_present(int width,int height,int menu){
     glViewport(0,0,width,height);
 }
 static void arc_panel(int w,int h){
-    arc_tick=verify && frames>=150?frames-150:(int)(SDL_GetTicks()/48);
+    // Synchronise the squad portrait scan line across verification resolutions.
+    arc_tick=verify && frames>=134?(frames>=150?frames-150:frames-134):(int)(SDL_GetTicks()/48);
     arc_frame();
     if(arc_tab==4)draw_workshop();else if(arc_tab==3)draw_clinic();else if(arc_tab==2)draw_career();else if(arc_tab)draw_squad();else draw_awards();
     arc_present(w,h,1);
@@ -160,7 +161,7 @@ int __wrap_SDL_PollEvent(SDL_Event *event){
     int ok=__real_SDL_PollEvent(event);
     if(!ok || !event || !context || !window || !frames || event->type!=SDL_KEYDOWN ||
        event->key.keysym.sym!=SDLK_F9 || !(event->key.keysym.mod&KMOD_SHIFT) || event->key.repeat || !arc_active())return ok;
-    bench_confirm=0;staff_edit=0;arc_load();arc_prepare();arc_select();clinic_select();
+    bench_confirm=0;staff_edit=0;kit_source=0;arc_load();arc_prepare();arc_select();clinic_select();
     if(!arc_program)return ok;
     if(arc_read<arc_write){arc_tab=0;arc_group=arc_queue[arc_read]/8;arc_choice=arc_queue[arc_read]%8;}
     int open=1;
@@ -189,6 +190,7 @@ int __wrap_SDL_PollEvent(SDL_Event *event){
                 if(s>=1)s=floorf(s);
                 if(!ww || !hh || s<=0)continue;
                 int x=(event->button.x*w/(float)ww-w*.5f)/s+320,y=(event->button.y*h/(float)hh-h*.5f)/s+180;
+                if(arc_tab==1)kit_click(event->button.button,x,y);
                 if(arc_tab==3)scanner_click(event->button.button,x,y);
                 if(event->button.button!=SDL_BUTTON_LEFT)continue;
                 if(y>7 && y<35 && x>=150 && x<635){arc_tab=(x-150)/97;bench_confirm=0;clinic_select();arc_confirm=0;arc_msg="";}
