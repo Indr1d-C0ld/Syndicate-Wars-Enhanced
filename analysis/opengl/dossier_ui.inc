@@ -2,6 +2,49 @@
 #include <stdarg.h>
 #include "dossier.inc"
 #include "dossier_pixels.inc"
+// Keep the same four slots above the portrait, scanner and weapon list.
+static SDL_Rect agent_rect(int a){return (SDL_Rect){61+39*a,46,36,18};}
+static int worst_trauma(int a){
+    const Anatomy *p=body_of(a);
+    int worst=-1;
+    for(int z=0;z<5;z++)
+        if(p->trauma[z] && (worst<0 || p->trauma[z]>p->trauma[worst]))worst=z;
+    return worst;
+}
+static void draw_agent_picker(void){
+    label(16,47,1,142,"AGENTE");
+    label(16,56,1,staff_edit?39:45,staff_edit?"BLOCCO":"DX INN.");
+    for(int a=0;a<4;a++){
+        SDL_Rect r=agent_rect(a);
+        int x=r.x,y=r.y,selected=arc_agent==a,occupied=arc_roster(a);
+        ink(x,y,r.w,r.h,selected?166:20);
+        edge(x,y,r.w,r.h,selected?174:occupied?43:32);
+        if(selected)ink(x+1,y+r.h-2,r.w-2,1,174);
+        label(x+4,y+5,1,selected?15:occupied?142:43,"%02d",a+1);
+        if(!occupied){ink(x+21,y+8,8,1,43);continue;}
+        int injury=worst_trauma(a)>=0,rest=wounds[staff_id(a)]!=0;
+        if(!injury && !rest){
+            int h=trim(a);
+            ink(x+22,y+3,6,6,h+9);ink(x+23,y+3,4,1,h+14);
+            ink(x+22,y+5,6,2,17);ink(x+23,y+5,4,1,15);
+            ink(x+21,y+10,8,1,h+14);ink(x+19,y+11,12,3,h+8);
+            ink(x+24,y+10,2,4,19);
+        }
+        if(injury){
+            int cx=x+(rest?21:25);
+            ink(cx-3,y+7,7,3,222);ink(cx-1,y+5,3,7,222);
+        }
+        if(rest){
+            int cx=x+(injury?30:25);
+            ink(cx-3,y+4,7,1,254);ink(cx-3,y+12,7,1,254);
+            for(int j=0;j<=3;j++){
+                ink(cx-j,y+8-j,1,1,254);ink(cx+j,y+8-j,1,1,254);
+                ink(cx-j,y+8+j,1,1,254);ink(cx+j,y+8+j,1,1,254);
+            }
+            ink(cx-2,y+11,5,1,254);
+        }
+    }
+}
 #include "career_ui.inc"
 #include "cyber_ui.inc"
 #include "workshop_ui.inc"
@@ -107,11 +150,11 @@ static int kit_first=1;
 static void draw_squad(void){
     const Kit *plan=&kit_edit()->plan;
     const char *status=kit_plan(0);
-    label(16,55,2,15,"AGENTE %02d",arc_agent+1);
-    label(161,60,1,143,"< >   CAMBIA AGENTE");
+    draw_agent_picker();
+    label(230,52,1,143,"< > AGENTE");
     int changes=kit_changes();
-    if(changes)label(300,60,1,254,"BOZZE %02d/12",changes);
-    label(400,60,1,29,"CREDITI   %ld",ingame.Credits);
+    if(changes)label(317,52,1,254,"BOZZE %02d/12",changes);
+    label(414,52,1,29,"CREDITI   %ld",ingame.Credits);
     for(int j=0;j<3;j++){
         int x=16+j*112;
         ink(x,84,108,22,j==arc_slot?166:20);
@@ -163,9 +206,30 @@ static void arc_switch_tab(int next){
     bench_confirm=arc_confirm=0;
     clinic_select();
 }
+// Viewing another agent invalidates quotes. Never move a pending purchase
+// to the new slot or touch the player's in-mission control selection.
+static void arc_choose_agent(int a){
+    if(arc_agent==a)return;
+    arc_agent=a;
+    arc_select();
+    bench_confirm=0;
+    clinic_select();
+}
+static void arc_inspect_agent(int a){
+    if(!arc_roster(a))return;
+    int z=worst_trauma(a);
+    arc_choose_agent(a);
+    arc_switch_tab(3);
+    clinic_lab=0;
+    clinic_zone=z<0?MODGRP_CHEST:z;
+    clinic_select();
+}
 static void arc_key(SDL_Keycode k){
     if(staff_edit){career_key(k);return;}
     if(k==SDLK_TAB){arc_switch_tab((arc_tab+1)%5);return;}
+    if(arc_tab && (k==SDLK_LEFT || k==SDLK_RIGHT)){
+        arc_choose_agent((arc_agent+(k==SDLK_RIGHT?1:3))%4);return;
+    }
     if(arc_tab==4){bench_key(k);return;}
     if(arc_tab==3){clinic_key(k);return;}
     if(arc_tab==2){career_key(k);return;}
@@ -188,7 +252,6 @@ static void arc_key(SDL_Keycode k){
         if(arc_slot!=k-SDLK_1){arc_slot=k-SDLK_1;arc_select();}
         return;
     }
-    if(k==SDLK_LEFT || k==SDLK_RIGHT){arc_agent=(arc_agent+(k==SDLK_RIGHT?1:3))%4;arc_select();return;}
     int enter=k==SDLK_RETURN || k==SDLK_KP_ENTER;
     if(!enter)arc_confirm=0;
     arc_msg="";
@@ -284,6 +347,13 @@ static void arc_wheel(int dy){
 static void arc_click(int button,int x,int y){
     if(staff_edit)return;
     SDL_Point mouse={x,y};
+    if(arc_tab)for(int a=0;a<4;a++){
+        SDL_Rect r=agent_rect(a);
+        if(!SDL_PointInRect(&mouse,&r))continue;
+        if(button==SDL_BUTTON_LEFT)arc_choose_agent(a);
+        else if(button==SDL_BUTTON_RIGHT)arc_inspect_agent(a);
+        return;
+    }
     if(button==SDL_BUTTON_LEFT){
         for(int i=0;i<5;i++){
             SDL_Rect r=arc_tab_rect(i);

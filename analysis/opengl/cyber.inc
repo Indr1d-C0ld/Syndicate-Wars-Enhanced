@@ -25,16 +25,33 @@ static int thermal_equipped(void){
 static int prepare_native_heat(void){
     return eye_fixture() || thermal_equipped();
 }
-static int field_vision(void){
-    if(!arc_active() || ingame.DisplayMode!=DpM_ENGINEPLY || local_player_no>=PLAYERS_LIMIT)return 0;
+static int controlled_agent(void){
+    if(!arc_active() || ingame.DisplayMode!=DpM_ENGINEPLY || local_player_no>=PLAYERS_LIMIT)return -1;
     for(int a=0;a<4;a++){
         struct Thing *t=arc_person(a);
-        if(t && (unsigned)t->ThingOffset==players[local_player_no].DirectControl[0]){
-            if(bus[a].plain_view || !drive_level(a,MODGRP_BRAIN))return 0;
-            return body_of(a)->fitted[EYES];
-        }
+        if(t && t->Health>0 && (unsigned)t->ThingOffset==players[local_player_no].DirectControl[0])return a;
     }
-    return 0;
+    return -1;
+}
+static int field_vision(void){
+    int a=controlled_agent();
+    if(a<0 || bus[a].plain_view || !drive_level(a,MODGRP_BRAIN))return 0;
+    return body_of(a)->fitted[EYES];
+}
+static int toggle_visor(int a){
+    if(a<0 || !body_of(a)->fitted[EYES])return 0;
+    bus[a].plain_view=!bus[a].plain_view;
+    return 1;
+}
+// Leave native F10 and Ctrl+F10 alone. The field key follows direct control,
+// independently of the Dossier selection and the pinned power monitor.
+static int field_visor_key(const SDL_KeyboardEvent *key){
+    int mod=key->keysym.mod;
+    if(key->type!=SDL_KEYDOWN || key->keysym.sym!=SDLK_F10 || !(mod&KMOD_SHIFT) ||
+       (mod&(KMOD_CTRL|KMOD_ALT|KMOD_GUI|KMOD_MODE)) || !execute_commands)return 0;
+    int a=controlled_agent();
+    if(key->repeat)return a>=0 && body_of(a)->fitted[EYES];
+    return toggle_visor(a);
 }
 static int ocular_mode(void){
     if(eye_fixture())return frames==60?1:frames==120?2:frames==180?3:0;
@@ -55,30 +72,42 @@ static int drive_reserve(int a,const struct Thing *t){
 static int drive_margin(int a,const struct Thing *t){
     return SDL_max(0,t->U.UPerson.Energy-drive_reserve(a,t));
 }
-// Preview and simulation share the same eligibility, discount and reserve rules.
+// A chest battery reduces the draw of the other sockets in this set only.
+static int bank_cost(int a,int mask,const int costs[5]){
+    int total=0;
+    for(int z=0;z<5;z++)if(mask&(1<<z))total+=costs[z];
+    if((mask&(1<<MODGRP_CHEST)) && body_of(a)->fitted[CORE]==2)
+        total-=(total-costs[MODGRP_CHEST])/5;
+    return total;
+}
+// Preview and simulation share eligibility, discounts and the reserve floor.
 static PulsePlan active_plan_after_ticks(int a,const struct Thing *t,int ticks){
-    Bus *b=bus+a;
-    Augment *c=aug+staff_id(a);
-    int total=0,mask=0;
+    const Bus *b=bus+a;
+    const Augment *c=aug+staff_id(a);
+    int costs[5]={0},mask=0;
     for(int z=0;z<5;z++){
         if(b->solo && b->solo!=z+1)continue;
         int n=implant_level(a,z);
         if(n && body_of(a)->wear[z]<100 && (c->enabled&(1<<z)) && c->recovery[z]<=ticks && b->fault[z]<=ticks){
-            total+=circuit_cost(a,z,n);mask|=1<<z;
+            costs[z]=circuit_cost(a,z,n);mask|=1<<z;
         }
     }
-    if((mask&(1<<MODGRP_CHEST)) && body_of(a)->fitted[CORE]==2)
-        total-=(total-circuit_cost(a,MODGRP_CHEST,implant_level(a,MODGRP_CHEST)))/5;
-    // Only the player's chosen socket may stay powered below the bank budget.
-    int demand=total;
-    int available=drive_margin(a,t);
-    if(total>available && b->priority && (mask&(1<<(b->priority-1)))){
-        int z=b->priority-1;
-        total=circuit_cost(a,z,implant_level(a,z));
-        mask=1<<z;
+    int demand=bank_cost(a,mask,costs),available=drive_margin(a,t);
+    if(demand<=available)return (PulsePlan){mask,demand,demand};
+    // With no second choice this retains the original all-or-primary rule.
+    // Do not spend spare energy on circuits the player did not prioritise.
+    if(b->priority){
+        int first=b->priority-1,second=b->secondary-1;
+        if(second>=0 && costs[first] && costs[second]){
+            int pair=(1<<first)|(1<<second);
+            int draw=bank_cost(a,pair,costs);
+            if(draw<=available)return (PulsePlan){pair,draw,demand};
+        }
+        if(costs[first] && costs[first]<=available)return (PulsePlan){1<<first,costs[first],demand};
+        if(second>=0 && costs[second] && costs[second]<=available)
+            return (PulsePlan){1<<second,costs[second],demand};
     }
-    if(!total || available<total)return (PulsePlan){0,0,demand};
-    return (PulsePlan){mask,total,demand};
+    return (PulsePlan){0,0,demand};
 }
 static PulsePlan plan_after_ticks(int a,const struct Thing *t,int ticks){
     return bus[a].standby && !bus[a].one_pulse?(PulsePlan){0}:active_plan_after_ticks(a,t,ticks);
@@ -237,6 +266,13 @@ static void clinic_triage(void){
     arc_msg="G  TRAUMA SUCCESSIVO IN ORDINE DI GRAVITA";
 }
 static void clinic_key(SDL_Keycode k){
+    if(k==SDLK_m){
+        if(!arc_person(arc_agent))return;
+        int pin=!bus[arc_agent].monitor;
+        for(int a=0;a<4;a++)bus[a].monitor=pin && a==arc_agent;
+        arc_msg=pin?"MONITOR INNESTI SUL CAMPO - M PER NASCONDERE":"MONITOR INNESTI NASCOSTO";
+        return;
+    }
     int enter=k==SDLK_RETURN || k==SDLK_KP_ENTER;
     if(k==SDLK_q && arc_roster(arc_agent) && ingame.DisplayMode==DpM_PURPLEMNU && screentype==SCRT_CRYO){
         clinic_compare=!clinic_compare;clinic_confirm=0;arc_msg="";return;
@@ -245,16 +281,11 @@ static void clinic_key(SDL_Keycode k){
     clinic_compare=0;
     if(!enter)clinic_confirm=0;
     arc_msg="";
-    if(k==SDLK_LEFT || k==SDLK_RIGHT){
-        arc_agent=(arc_agent+(k==SDLK_LEFT?3:1))%4;arc_select();clinic_select();return;
-    }
     if(k==SDLK_g){clinic_triage();return;}
     if(!arc_roster(arc_agent))return;
     if(k==SDLK_o && arc_person(arc_agent)){
-        if(!body_of(arc_agent)->fitted[EYES]){arc_msg="NESSUN VISORE INSTALLATO";return;}
-        Bus *b=bus+arc_agent;
-        b->plain_view=!b->plain_view;
-        arc_msg=b->plain_view?"VISTA BASE - CONSUMO INVARIATO":"VISORE ABILITATO - RICHIEDE ENERGIA NEURALE";
+        if(!toggle_visor(arc_agent)){arc_msg="NESSUN VISORE INSTALLATO";return;}
+        arc_msg=bus[arc_agent].plain_view?"VISTA BASE - CONSUMO INVARIATO":"VISORE ABILITATO - RICHIEDE ENERGIA NEURALE";
         return;
     }
     if(k==SDLK_s && arc_person(arc_agent)){
@@ -277,20 +308,30 @@ static void clinic_key(SDL_Keycode k){
         arc_msg="RISERVA DAL PROSSIMO IMPULSO";
         return;
     }
-    if(k==SDLK_p || k==SDLK_i){
+    if(k==SDLK_p || k==SDLK_i || k==SDLK_2 || k==SDLK_KP_2){
         if(!arc_person(arc_agent)){arc_msg="COMANDO DISPONIBILE IN MISSIONE";return;}
         Bus *b=bus+arc_agent;
-        int *target=k==SDLK_i?&b->solo:&b->priority;
-        if(*target==clinic_zone+1){
-            *target=0;
-            arc_msg=k==SDLK_i?"GRUPPO DAL PROSSIMO IMPULSO":"PRIORITA ANNULLATA";
-            return;
+        int slot=clinic_zone+1;
+        if(k==SDLK_p && b->priority==slot){
+            b->priority=b->secondary=0;arc_msg="PRIORITA ANNULLATE";return;
+        }
+        if(k==SDLK_i && b->solo==slot){
+            b->solo=0;arc_msg="GRUPPO DAL PROSSIMO IMPULSO";return;
         }
         if(!implant_level(arc_agent,clinic_zone) || !(aug[staff_id(arc_agent)].enabled&(1<<clinic_zone))){
             arc_msg="ATTIVA PRIMA IL CIRCUITO CON SPAZIO";return;
         }
-        *target=clinic_zone+1;
-        arc_msg=k==SDLK_i?"ISOLAMENTO DAL PROSSIMO IMPULSO":"PRIORITA DAL PROSSIMO IMPULSO";
+        if(k==SDLK_i){
+            b->solo=slot;arc_msg="ISOLAMENTO DAL PROSSIMO IMPULSO";
+        }else if(k==SDLK_p){
+            if(b->secondary==slot)b->secondary=b->priority;
+            b->priority=slot;arc_msg="PRIORITA DAL PROSSIMO IMPULSO";
+        }else if(!b->priority)arc_msg="SCEGLI PRIMA LA PRIORITA CON P";
+        else if(b->priority==slot)arc_msg="SCEGLI UN ALTRO CIRCUITO PER LA SECONDA PRIORITA";
+        else{
+            b->secondary=b->secondary==slot?0:slot;
+            arc_msg=b->secondary?"SECONDA PRIORITA DAL PROSSIMO IMPULSO":"SECONDA PRIORITA ANNULLATA";
+        }
         return;
     }
     if(k==SDLK_l){clinic_lab=!clinic_lab;clinic_select();return;}
@@ -325,7 +366,8 @@ static void clinic_key(SDL_Keycode k){
         aug[staff_id(arc_agent)].enabled^=bit;
         bus[arc_agent].online&=~bit;
         if(bus[arc_agent].solo==clinic_zone+1)bus[arc_agent].solo=0;
-        if(bus[arc_agent].priority==clinic_zone+1)bus[arc_agent].priority=0;
+        if(bus[arc_agent].priority==clinic_zone+1)bus[arc_agent].priority=bus[arc_agent].secondary=0;
+        if(bus[arc_agent].secondary==clinic_zone+1)bus[arc_agent].secondary=0;
     }
     if(enter){
         const char *err=clinic_order(clinic_confirm);

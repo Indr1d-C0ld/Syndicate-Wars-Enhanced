@@ -145,9 +145,9 @@ static int power_controls(int a){
 static const SDL_Keycode power_keys[]={SDLK_p,SDLK_i,SDLK_b,SDLK_s,SDLK_u};
 static void draw_power_controls(int a,int z){
     const Bus *b=bus+a;
-    const char *names[]={"P PRIORITA",b->solo==z+1?"I GRUPPO":"I ISOLA","B RISERVA",
+    const char *names[]={b->secondary==z+1?"2 SECONDA":"P PRIORITA",b->solo==z+1?"I GRUPPO":"I ISOLA","B RISERVA",
         b->standby?"S RIATTIVA":"S SOSPENDI",b->one_pulse?"U ANNULLA":"U IMPULSO"};
-    int active[]={b->priority==z+1,b->solo==z+1,b->reserve_mode,b->standby,b->one_pulse};
+    int active[]={b->priority==z+1 || b->secondary==z+1,b->solo==z+1,b->reserve_mode,b->standby,b->one_pulse};
     for(int i=0;i<5;i++){
         int x=230+i*79,disabled=i==4 && !b->standby;
         ink(x,312,76,15,active[i]?166:20);
@@ -155,16 +155,23 @@ static void draw_power_controls(int a,int z){
         label(x+6,316,1,disabled?39:active[i]?15:142,"%s",names[i]);
     }
 }
+static const SDL_Rect energy_button={479,46,144,24};
 static const SDL_Rect visor_button={382,47,92,20};
 static void clinic_click(int button,int x,int y){
     if(!arc_roster(arc_agent))return;
     SDL_Point mouse={x,y};
+    if(button==SDL_BUTTON_LEFT && SDL_PointInRect(&mouse,&energy_button) && arc_person(arc_agent)){
+        clinic_key(SDLK_m);return;
+    }
     if(button==SDL_BUTTON_LEFT && SDL_PointInRect(&mouse,&visor_button) &&
        arc_person(arc_agent) && body_of(arc_agent)->fitted[EYES]){
         clinic_key(SDLK_o);return;
     }
     scanner_click(button,x,y);
     if(x<230 || x>=623)return;
+    if(button==SDL_BUTTON_RIGHT && x<306 && y>=312 && y<327 && power_controls(arc_agent)){
+        clinic_key(SDLK_2);return;
+    }
     if(button==SDL_BUTTON_LEFT && y>=312 && y<327 && power_controls(arc_agent)){
         int i=(x-230)/79;
         if((x-230)%79<76 && (i!=4 || bus[arc_agent].standby))clinic_key(power_keys[i]);
@@ -212,10 +219,10 @@ static void draw_care_quotes(int z){
 }
 static void draw_clinic(void){
     int a=arc_agent,z=clinic_zone;
-    label(20,49,1,142,"< >   AGENTE %02d    /    04",a+1);
+    draw_agent_picker();
     const char *panel=clinic_lab?"INNESTI":"MODULI";
     if(arc_person(a)){
-        label(17,336,1,143,"L %s  V VISTA  C STRATO  Z ZOOM  P PRIORITA  B RISERVA %d%%  SPAZIO O CLIC DX ON/OFF  TAB OFFICINA",
+        label(17,336,1,143,"L %s  V VISTA  C STRATO  Z ZOOM  P/2 PRIORITA  B RISERVA %d%%  SPAZIO/DX ON/OFF  TAB OFFICINA",
             panel,reserve_pct[bus[a].reserve_mode]);
         int solo=bus[a].solo,paused=bus[a].standby;
         const char *power=!paused?"S SOSPENDI":bus[a].one_pulse?"S RIATTIVA  U ANNULLA":"S RIATTIVA  U IMPULSO";
@@ -239,9 +246,14 @@ static void draw_clinic(void){
         label(r.x+5,r.y+7,1,live?15:plain?142:254,"%s",plain?"O  VISTA BASE":live?"O  VISORE ON":"O  IN ATTESA");
     }
     if(t){
-        int minimum=drive_reserve(a,t);
-        label(483,49,1,142,"ENERGIA %d / %d",t->U.UPerson.Energy,t->U.UPerson.MaxEnergy);
-        label(483,60,1,t->U.UPerson.Energy<minimum?222:254,"RISERVA %d%%  MIN %d",
+        int minimum=drive_reserve(a,t),pin=bus[a].monitor;
+        SDL_Rect r=energy_button;
+        ink(r.x,r.y,r.w,r.h,pin?166:20);
+        edge(r.x,r.y,r.w,r.h,pin?174:43);
+        ink(611,49,10,18,pin?174:36);
+        label(614,54,1,pin?17:15,"M");
+        label(483,49,1,142,"ENERGIA %d/%d",t->U.UPerson.Energy,t->U.UPerson.MaxEnergy);
+        label(483,60,1,t->U.UPerson.Energy<minimum?222:254,"RISERVA %d%% MIN %d",
             reserve_pct[bus[a].reserve_mode],minimum);
     }else label(482,53,1,254,"CREDITI %ld",ingame.Credits);
     Anatomy *p=body_of(a);
@@ -262,6 +274,11 @@ static void draw_clinic(void){
         trauma_marker(y,p->trauma[j]);
         if(t && on && n)label(384,y+8,1,(plan.mask&(1<<j))?142:222,"%s",(plan.mask&(1<<j))?"+":"-");
         for(int k=0;k<(j==4?4:3);k++)ink(302+12*k,y+8,9,7,k<n?h+12:37);
+        if(t && (bus[a].priority==j+1 || bus[a].secondary==j+1)){
+            int first=bus[a].priority==j+1;
+            ink(349,y+6,10,11,first?254:142);
+            label(352,y+8,1,17,first?"1":"2");
+        }
         label(362,y+8,1,on?142:42,"%s",on?"ON":"--");
         label(398,y+8,1,h+14,"%s",!t && s==4?"PRONTO":conditions_ui[s]);
         if(s==1 || s==2){
@@ -310,7 +327,10 @@ static void draw_clinic(void){
     ink(240,273,370,1,39);
     if(t){
         int priority=bus[a].priority;
-        label(241,279,1,priority?254:45,"USURA %d%%   TRAUMA %d/3   PRIORITA %s",p->wear[z],p->trauma[z],
+        if(bus[a].secondary)
+            label(241,279,1,254,"USURA %d%%  TRAUMA %d/3  1 %s  2 %s",p->wear[z],p->trauma[z],
+                zones_ui[priority-1],zones_ui[bus[a].secondary-1]);
+        else label(241,279,1,priority?254:45,"USURA %d%%   TRAUMA %d/3   PRIORITA %s",p->wear[z],p->trauma[z],
             priority?zones_ui[priority-1]:"NESSUNA");
     }else label(241,279,1,p->wear[z]>=75?222:45,"USURA %d%%   TRAUMA %d/3   R %d CR   H %d CR",p->wear[z],p->trauma[z],clinic_cost(FIX_OP),clinic_cost(REHAB_OP));
     int penalty=trauma_penalty(a,z);

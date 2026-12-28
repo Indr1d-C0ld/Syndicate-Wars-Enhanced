@@ -122,8 +122,8 @@ static void draw_workshop(void){
     int a=arc_agent,j=bench_cursor;
     Tuning g=*tuning(a,j);GunCycle *s=cycle_gun[a]+j;
     struct Thing *field=arc_person(a);
-    label(18,55,2,15,"OFFICINA");
-    label(186,58,1,142,"AGENTE %02d   /   %.18s",a+1,arc_roster(a)?callsign(a):"POSTO VACANTE");
+    draw_agent_picker();
+    label(230,52,1,142,"AGENTE %02d   /   %.18s",a+1,arc_roster(a)?callsign(a):"POSTO VACANTE");
     if(field){
         int hand=bench_in_hand(a);
         ink(460,49,162,21,hand==j?166:20);

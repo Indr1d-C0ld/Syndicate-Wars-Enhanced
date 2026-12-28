@@ -4,6 +4,7 @@ GL career uniforms=4
 GL VGA frame=60 changed=793919 colors=90 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL dossier active=1 mode=50 field=1 mission=1 roster=4 guns=3 awards=5
 GL dossier tab navigation, row gaps, wheel, name editing and viewport mapping checked
+GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
 GL dossier twelve independent drafts, profile edges, cross-tab history and reset checked
 GL career victory XP forecast, five promotions, action and XP caps checked
 GL career faction persuasion, civilian exclusion, shared salvage cap and reset checked
@@ -14,18 +15,21 @@ GL workshop unconscious and off-map agents, inspection, manual controls, passive
 GL workshop three energy weapons, charge meter, service lock through trigger release and normal fire checked
 GL bionics development, installation, cancellation, service, therapy and persistence checked
 GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked
+GL cyber quick visor, direct control, modifiers, repeat, standby and energy checked
+GL cyber field monitor, input bounds, transfer, pulse states and overlay order checked
+GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
 GL cyber whole-unit reserves, threshold, priority, isolation and single pulse checked
 GL dossier save alerts across five tabs, independent profile state and field controls checked
 GL bionics checked 64 research masks, invalid sidecars and valid reload
 GL cyber clinic, recovery, five faults, energy, stride, hit, persuasion and migration checked
 GL career rejected sidecar preserved across slot changes, previous backup intact, recovery checked
 GL career validated identity, transfer, XP, modifiers, losses, sidecar and legacy archive
-GL dossier checks=8038 failures=0
+GL dossier checks=10073 failures=0
 GL dossier entries=88 count=30 role=1
 GL VGA frame=120 changed=806824 colors=32 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL VGA frame=180 changed=788120 colors=148 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL dossier modal=1
 GL compare frame=240 1280x720 RGB mismatches=0/921600
 GL VGA frame=240 changed=787763 colors=147 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL cyber frames=80 colours=114 outside=0
-GL workshop frames=80 colours=54 outside=0
+GL cyber frames=80 colours=115 outside=0
+GL workshop frames=80 colours=59 outside=0

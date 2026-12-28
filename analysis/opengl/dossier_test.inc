@@ -125,6 +125,13 @@ static void arc_selftest(void){
         memset(arc_buf,0,sizeof arc_buf);arc_buf[32][399]=arc_rgb[15];
         CHECK(bench_rows(1)==1 && arc_buf[32][399]==arc_rgb[15] && arc_buf[82][399]==arc_rgb[253]);
         CHECK(bench_rows(0)==1 && arc_buf[32][399]==arc_rgb[253] && !arc_buf[82][399]);
+        Bus before_pin=bus[0];
+        bus[0].monitor=1;
+        CHECK(field_rows(0)==2 && arc_buf[32][399]==arc_rgb[253] && arc_buf[50][399]);
+        memset(arc_buf,0,sizeof arc_buf);arc_buf[32][399]=arc_rgb[15];
+        CHECK(field_rows(1)==2 && arc_buf[32][399]==arc_rgb[15] &&
+            arc_buf[82][399]==arc_rgb[253] && arc_buf[100][399] && !arc_buf[128][399]);
+        bus[0]=before_pin;
         CHECK(cycle_gun[0][0].delay==16);
         Uint32 time_pixels[7][30];
         for(int y=0;y<7;y++)memcpy(time_pixels[y],&arc_buf[35+y][592],sizeof time_pixels[y]);
@@ -157,6 +164,72 @@ static void arc_selftest(void){
     cryo_agents=(struct AgentInfo){.NumAgents=4};
     players[local_player_no].Weapons[0]=0;
     arc_tab=1;kit_begin();
+    {
+        long credits=ingame.Credits,spent=ingame.Expenditure;
+        int zone=clinic_zone,cursor=bench_cursor,level=clinic_level;
+        Anatomy saved[4];Uint8 recovery[4];
+        for(int a=0;a<4;a++){
+            saved[a]=*body_of(a);recovery[a]=wounds[staff_id(a)];
+            *body_of(a)=(Anatomy){0};
+            wounds[staff_id(a)]=a>=2;
+        }
+        body_of(1)->trauma[3]=2;
+        *body_of(3)=(Anatomy){.trauma={1,3,3,0,2}};
+        CHECK(worst_trauma(0)==-1 && worst_trauma(1)==3 && worst_trauma(3)==1);
+        for(int tab=1;tab<=4;tab++){
+            arc_switch_tab(tab);
+            for(int i=0;i<4;i++){
+                int a=(i+2)%4;
+                SDL_Rect r=agent_rect(a);
+                arc_confirm=clinic_confirm=bench_confirm=1;
+                arc_click(SDL_BUTTON_LEFT,r.x-1,r.y);arc_click(SDL_BUTTON_LEFT,r.x+r.w,r.y);
+                arc_click(SDL_BUTTON_LEFT,r.x,r.y-1);arc_click(SDL_BUTTON_LEFT,r.x,r.y+r.h);
+                arc_click(SDL_BUTTON_MIDDLE,r.x,r.y);
+                CHECK(arc_agent!=a && arc_tab==tab && arc_confirm && clinic_confirm && bench_confirm);
+                arc_click(SDL_BUTTON_LEFT,r.x,r.y);
+                CHECK(arc_agent==a && arc_tab==tab && !arc_confirm && !clinic_confirm && !bench_confirm);
+                arc_confirm=clinic_confirm=bench_confirm=1;
+                arc_click(SDL_BUTTON_LEFT,r.x+r.w-1,r.y+r.h-1);
+                CHECK(arc_agent==a && arc_confirm && clinic_confirm && bench_confirm);
+                arc_key(SDLK_LEFT);
+                CHECK(arc_agent==(a+3)%4 && !arc_confirm && !clinic_confirm && !bench_confirm);
+                arc_click(SDL_BUTTON_LEFT,r.x+r.w-1,r.y+r.h-1);
+                CHECK(arc_agent==a);
+            }
+            arc_confirm=clinic_confirm=bench_confirm=clinic_lab=1;
+            SDL_Rect r=agent_rect(3);
+            arc_click(SDL_BUTTON_RIGHT,r.x+r.w-1,r.y+r.h-1);
+            CHECK(arc_tab==3 && arc_agent==3 && !clinic_lab && clinic_zone==1);
+            CHECK(!arc_confirm && !clinic_confirm && !bench_confirm && !clinic_compare);
+            clinic_compare=1;
+            arc_click(SDL_BUTTON_RIGHT,r.x,r.y);
+            CHECK(!clinic_compare && clinic_zone==1 && !clinic_confirm);
+            r=agent_rect(0);
+            arc_click(SDL_BUTTON_RIGHT,r.x,r.y);
+            CHECK(arc_tab==3 && !arc_agent && clinic_zone==MODGRP_CHEST);
+        }
+        arc_draw();
+        CHECK(arc_buf[46][61]==arc_rgb[174] && arc_buf[54][125]==arc_rgb[222]);
+        CHECK(arc_buf[50][164]==arc_rgb[254] && arc_buf[54][199]==arc_rgb[222] && arc_buf[50][208]==arc_rgb[254]);
+        SDL_Rect r=agent_rect(3);
+        arc_switch_tab(0);arc_click(SDL_BUTTON_RIGHT,r.x,r.y);arc_click(SDL_BUTTON_LEFT,r.x,r.y);
+        CHECK(!arc_tab && !arc_agent);
+        arc_switch_tab(2);staff_edit=1;
+        arc_click(SDL_BUTTON_RIGHT,r.x,r.y);arc_click(SDL_BUTTON_LEFT,r.x,r.y);
+        CHECK(arc_tab==2 && !arc_agent && staff_edit);
+        staff_edit=0;cryo_agents.NumAgents=3;
+        arc_click(SDL_BUTTON_RIGHT,r.x,r.y);
+        CHECK(arc_tab==2 && !arc_agent);
+        arc_click(SDL_BUTTON_LEFT,r.x,r.y);
+        CHECK(arc_agent==3 && !arc_roster(3));
+        arc_click(SDL_BUTTON_RIGHT,61,46);
+        CHECK(!arc_agent && arc_tab==3);
+        cryo_agents.NumAgents=4;
+        for(int a=0;a<4;a++){*body_of(a)=saved[a];wounds[staff_id(a)]=recovery[a];}
+        arc_switch_tab(1);clinic_zone=zone;clinic_level=level;
+        CHECK(ingame.Credits==credits && ingame.Expenditure==spent && cursor==bench_cursor && !arc_slot);
+        fprintf(stderr,"GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked\n");
+    }
     {
         Archive saved=archive;
         long credits=ingame.Credits;
@@ -210,6 +283,11 @@ static void arc_selftest(void){
             arc_key(SDLK_LEFT);CHECK(!arc_agent && kit_edit()->plan.role==1);
         }
         arc_key(SDLK_TAB);arc_key(SDLK_TAB);
+        arc_click(SDL_BUTTON_RIGHT,agent_rect(3).x,46);
+        CHECK(arc_tab==3 && arc_agent==3 && kit_edit()->plan.role==4);
+        arc_click(SDL_BUTTON_LEFT,agent_rect(0).x,46);
+        arc_switch_tab(1);
+        CHECK(!arc_agent && kit_edit()->plan.role==1);
         CHECK(arc_tab==1 && kit_changes()==12 && !memcmp(&saved,&archive,sizeof saved));
         CHECK(ingame.Credits==credits && !arc_guns(0));
         kit_begin();arc_gun=1;

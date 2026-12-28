@@ -17,7 +17,7 @@
 
 [Italiano](#guida-in-italiano) · [Build](#build-on-linux) · [Controls](#controls) · [Gallery](#inside-the-dossier) · [Tests](#verification) · [License](#license-and-credits)
 
-![Medal notification and simulated Uzi cooling indicator in London](analysis/grafica/dossier-notifica.png)
+![Medal, Uzi cooldown and optional implant monitor in a scripted London scene](analysis/grafica/dossier-notifica.png)
 
 > **Bring your own game data.** This repository contains the modifications, graphics generators, documentation and tests. You need a working SyndWarsFX data installation made from a copy of Syndicate Wars you own. No retail data or executable is included.
 
@@ -88,6 +88,12 @@ Press **Shift + F9** at the base or in a single-player mission. Use **Tab** for 
 
 **Mouse navigation.** Left-click a tab, category or medal to select it. Clicking the current tab leaves a pending purchase, treatment or repair quote open. Switching tabs cancels the confirmation. The gaps between buttons and rows ignore clicks, as do the black margins around the panel. Horizontal scrolling keeps the current selection. While editing a callsign, press Enter to accept it or Esc to cancel before changing tabs.
 
+**Check the squad at a glance.** In Squadra, Carriera, Innesti and Officina, left-click **01–04** to inspect another agent on the same page. A cross marks local trauma and an hourglass marks recovery time. Both can appear together. A dash marks an empty slot. The highlighted number selects the agent shown in the Dossier. Your field controls stay with the same agent.
+
+![Agent 01 has local trauma and is recovering. The other three show their uniform colours.](analysis/grafica/dossier-agenti.png)
+
+**Right-click an occupied slot** to open Innesti at that agent’s worst injury. Ties follow the body zone list. With no trauma you land on the chest. Press **G** to continue through the squad’s injuries. Switching agents or opening this inspection cancels a pending quote without spending credits. Your drafts are preserved.
+
 | Career | Cybernetic clinic |
 | --- | --- |
 | ![Vespero’s projected promotion to Elite at 1,100 XP](analysis/grafica/dossier-carriera.png) | ![Implant diagnostics and body diagram](analysis/grafica/dossier-innesti.png) |
@@ -102,7 +108,7 @@ Press **Shift + F9** at the base or in a single-player mission. Use **Tab** for 
 
 **Achievement history.** In Traguardi, press **U** to find the latest medal after a notification. **J** selects the previous unlock and **K** the next, even across categories. Both start at the latest unlock if you select a locked tile. SBLOCCO shows the medal’s position among earned medals, oldest first. Medals earned in the same second are ordered by number. Navigation stops at either end and uses the dates already stored in your local profile.
 
-The career page shows recovery time and each role’s veteran perk. After a successful mission, agents at or below half health need one more victory to recover, or two at or below a quarter. Reserve agents recover as well. The SWID005 sidecar reads SWID001–004. Keep a backup before saving a campaign with this build, since previous builds cannot read SWID005.
+The career page shows recovery time and each role’s veteran perk. After a successful mission, agents at or below half health need one more victory to recover, or two at or below a quarter. Each remaining victory reduces walking speed by six percentage points, or three for an Infiltration veteran. Reserve agents recover as well. The SWID005 sidecar reads SWID001–004. Keep a backup before saving a campaign with this build, since previous builds cannot read SWID005.
 
 **Promotion forecast.** During a mission, open **Carriera** and select an agent with ← or →. The striped section of the bar shows the XP at stake. **SE VINCI ORA** shows the total the agent would keep if they survived a victory, along with the new rank or the XP still needed to reach it. In the screenshot, Vespero starts at 974 XP. Two qualifying kills and one persuasion would earn 126 XP, just enough to reach Elite. The new rank’s bonuses take effect after victory.
 
@@ -178,7 +184,7 @@ Designs are shared across the campaign. Research stages cost 1, 3 and 5 componen
 | --- | --- | --- | --- |
 | Legs | Shock absorbers halve local injury severity | Sprint adds 12% speed above half energy | Soft steps suppress visual tracks |
 | Arms | Stabilizers shorten the recoil animation | Servomotors add 8% automatic weapon damage against people | — |
-| Chest | Assisted heart | Battery saves 20% on other circuits | EuroCorp reactor cools weapons faster |
+| Chest | Assisted heart restores 1 HP every 32 steps below 60% health | Battery saves 20% on other circuits | EuroCorp reactor cools weapons faster |
 | Neural | Coprocessor reduces persuasion cost by 10% | Reflexes shorten stress faults by 25% | — |
 | Skin | Reactive plates reduce RAP damage by 18% | Insulation reduces beam damage by 10% | Church camouflage darkens the suit |
 | Eyes | Thermal silhouettes | Night vision | Central 2× magnifier |
@@ -193,7 +199,19 @@ Designs are shared across the campaign. Research stages cost 1, 3 and 5 componen
 
 ![Chest circuit waiting with 161 energy, 154 reserved and 7 available for an 8-unit pulse](analysis/grafica/dossier-riserva.png)
 
-**Emergency power.** During a mission, select an enabled circuit in Innesti and press P. If the whole bank would drain the selected reserve, only that circuit and its attached modules can draw power. The energy margin and the cost of the selected circuit are shown separately. A damaged or unaffordable circuit stays off. In group mode, the full bank resumes automatically when there is enough energy. Press P again to clear the priority. Each agent starts a new mission with no priority.
+**Emergency power.** During a mission, open Innesti, select an ON circuit and press **P**. You can give a second ON circuit priority with **2** or by right-clicking the priority button below the diagnostics. The numbered markers beside ON show the order for this agent. The `+` and `-` signs show which circuits should run at the next pulse.
+
+If the available energy cannot cover every ready circuit, the agent tries the two marked circuits together, then the first alone, then the second alone. For example, give the chest battery first priority and night vision second. With the setup below, a margin of 19 powers both, 11 keeps the chest running and 9 keeps only night vision. The battery discount applies only when the chest receives power. The full group resumes automatically when it fits above the reserve.
+
+![A 19-unit emergency pulse for the chest and neural circuits against 39 units of demand](analysis/grafica/dossier-priorita.png)
+
+Press **2** again on the second circuit to remove it. Press **P** on it to swap the order. Press **P** on the first circuit to clear both priorities. Switching a circuit off with Space also clears its priority, including the second choice if you switch off the first. Isolation still limits power to one circuit. Each agent starts the next mission without priorities.
+
+**Monitor one agent in the field.** In Innesti or Moduli during a mission, press **M** or left-click the energy readout in the upper right. Close the Dossier to follow that agent’s next pulse while you control someone else. The monitor sits below medal notifications and weapon timers. Press **M** again on the same agent to hide it, or on another agent to transfer it. Each mission starts with the monitor off.
+
+![Time until the pulse, expected draw and remaining energy below the weapon timer](analysis/grafica/dossier-monitor.png)
+
+In this example, **19/39** means the agent can spend 19 of the 39 units requested. **DOPO 100** is the projected balance. The five indicators stand for legs, arms, chest, neural and skin circuits. A `+` predicts power, a `-` marks a request that will wait, and an unmarked label means the circuit is off or absent. **SOSPESO** indicates standby and **SINGOLO** a queued pulse. Firing before the next check can change the forecast.
 
 **Power controls with the mouse.** In a mission, left-click a zone in Innesti or a branch in Moduli, then use the buttons below the diagnostic panel. **P** sets priority, **I** isolates the circuit, **B** cycles the reserve, and **S** suspends or resumes power. **U** becomes available on standby. Highlighted buttons show the current settings. These buttons remain available when a save alert appears.
 
@@ -237,7 +255,9 @@ Designs are shared across the campaign. Research stages cost 1, 3 and 5 componen
 
 ### Optics and weather
 
-**Return to normal vision.** During a mission, open Innesti or Moduli and select an agent with an Eyes module. Press **O** or click the button beside the callsign. **VISTA BASE** hides the thermal filter, night vision or 2× lens. Press O again to restore the visor. **IN ATTESA** means the visor is enabled but the neural circuit has no power. **VISORE ON** means it is ready. The display follows the agent under direct control. Each agent keeps their preference until the mission ends. Power use and other neural effects stay the same.
+**Visor in the field.** Press **Shift + F10** during a mission to switch the agent under direct control between their fitted Eyes module and normal vision without opening the Dossier. With the 2× lens, for example, you can check your flanks and then return to the target. The implant monitor can stay pinned to a teammate. This requires an Eyes module. Holding the key switches the view just once. F10 still changes coat colour and Ctrl + F10 toggles the game panel.
+
+**Prepare a teammate.** Select the agent in Innesti or Moduli and press **O** or click the button beside the callsign. **VISTA BASE** hides the thermal filter, night vision or 2× lens. Press O again to restore the visor. **IN ATTESA** means the visor is enabled but the neural circuit has no power. **VISORE ON** means it is ready. The display follows the agent under direct control. Each agent keeps their preference until the mission ends. Power use and other neural effects stay the same.
 
 ![The three visor states beside the agent’s callsign](analysis/grafica/dossier-visore.png)
 
@@ -290,6 +310,8 @@ The current target is a Linux host with **32-bit x86 support**, GCC/G++ multilib
    ./avvia-gl.sh --vga --ambiente 1920x1080 --compatto --testo-grande --luci --dettaglio
    ```
 
+**Window icon.** Both Linux builds use the optional `syndwarsfx_icon.png` in the prepared data directory. PNG images up to 512 × 512 retain their alpha channel. Legacy BMP files at the same path use magenta as the transparent colour. An unreadable icon leaves the game playable. To update an existing build run `./analysis/compila-gl.sh` or `./analysis/compila-wide.sh` with the game closed. The build adapts a copy of the SDL2 window code under `analysis/work/build` and leaves the engine checkout unchanged.
+
 ### Launch options
 
 | Option | Effect |
@@ -320,16 +342,24 @@ On launch each preset gets its own generated `config.ini` in `analysis/work/gl/<
 | Insert / Page Up | Tilt the camera |
 | Shift + F9, Esc | Open Dossier, close it |
 | Tab / Shift + Tab | Next / previous Dossier tab |
-| Q / E | Change achievement category |
+| Q / E or Page Up / Page Down in Traguardi | Change achievement category |
 | D in Traguardi | Dismiss current and pending medal notifications |
 | N in Traguardi | Cycle through this session’s unlocks |
 | U / J / K in Traguardi | Latest / previous / next unlock |
+| Left / right click a numbered agent slot | Select an agent / inspect their most severe injury in Innesti |
+| ← / → in Squadra, Carriera, Innesti or Officina | Change agent |
+| ↑ / ↓ or mouse wheel in Squadra, Innesti or Officina | Select a weapon, body zone or branch |
+| R / P / C in Squadra | Cycle plans / generate a suggestion / copy current equipment into the draft |
+| + or − in Squadra, then Enter twice at the equipment screen | Adjust quantity, review and purchase missing items |
 | 1, 2, 3 or left-click a profile in Squadra | Switch drafts for the selected agent |
 | L / S in Squadra | Restore the starting or saved plan / save this profile |
 | Left / right click a Squadra catalogue row | Add / remove one unit from the draft. The row stays in place for repeated clicks. |
 | Z / Y in Squadra | Undo / redo a draft edit |
 | F in Squadra at the equipment screen | Fit the draft to the budget, prioritising the highlighted weapon |
 | B / V in Squadra | Copy / paste a loadout draft |
+| N in Carriera, then Enter or Esc | Edit the callsign, then accept or cancel |
+| V / T / D in Carriera | Change face / colour / toggle damage table |
+| R / M in Carriera at base | Change specialisation / module |
 | C in Officina during a mission | Cool and then reload the weapon in hand |
 | V in Officina during a mission | Cool the weapon in hand at 60% heat or above |
 | U in Officina during a mission | Inspect the weapon in hand |
@@ -343,19 +373,22 @@ On launch each preset gets its own generated `config.ini` in `analysis/work/gl/<
 | T, then Enter in Officina | Review and repair all worn weapons equipped by the selected agent |
 | V / C / Z in Innesti | Rotate view / change anatomy layer / magnify selection |
 | Left / right click on the anatomical model | Toggle 2× zoom / select the nearest diagnostic point, including while zoomed |
-| L / E in Innesti | Switch to lab / research a design |
+| L in Innesti / E then Enter in the lab | Switch panels / research a design |
 | + or −, then Enter twice | Select level or module, review and confirm |
 | G in Innesti | Cycle through squad injuries by severity |
 | Q in Innesti at the cryo lab | Compare treatment costs, benefits and available funds |
 | F, then Enter in Innesti | Shorten recovery by one victory for 900 credits |
 | T, then Enter in Innesti | Treat one local trauma grade for 600 credits |
 | R or H, then Enter in Innesti | Repair a circuit or treat injuries |
-| O or the visor button in Innesti during a mission | Toggle normal vision for this agent |
+| Shift + F10 in the field | Toggle the controlled agent’s visor |
+| O or the visor button in Innesti or Moduli during a mission | Toggle the selected agent’s visor |
 | U while on standby in Innesti | Queue or cancel a single pulse |
 | S during a mission in Innesti | Suspend or resume the selected agent’s optional circuits |
 | I during a mission in Innesti | Isolate one enabled circuit or restore group power |
 | B during a mission in Innesti | Cycle the selected agent’s implant reserve through 10%, 25% and 50% |
-| P during a mission in Innesti | Set or clear emergency power priority for the selected circuit |
+| M or left-click energy in Innesti or Moduli | Show, move or hide the field monitor for one agent |
+| P during a mission in Innesti | Set first priority, swap the pair or clear both on the first circuit |
+| 2 or right-click the priority button | Set or clear the second circuit in Innesti or Moduli during a mission |
 | Space in Innesti | Toggle the selected implant boost |
 
 ### Saves and troubleshooting
@@ -379,6 +412,8 @@ If the Dossier shows `DATI CARRIERA NON DISPONIBILI` after loading, keep the aff
 
 You can run `python3 analysis/verifica-avvio.py` from the repository root before building. It [tests both launchers](analysis/verifica-avvio.py) with temporary files and stand-in executables. It requires no game data.
 
+Run [`./analysis/verifica-icona.sh`](analysis/verifica-icona.sh) after preparation to test the [icon loader](analysis/opengl/window_icon.h) with a hidden SDL window and synthetic images. It checks transparency, repeated updates, the BMP colour key and missing, oversized or truncated PNG inputs. It needs no game data or desktop session.
+
 After building, run `./analysis/verifica-gpu.sh` under X11 to check the [32-bit SDL2 window surface](analysis/sdl-probe.c). It reports the renderer exposed by SDL with your current settings, software presentation and a request for OpenGL. This checks which path SDL uses. It does not measure frame rate.
 
 **Inspect façade damage.** With the game data installed, run [`./analysis/cattura-cedimenti.sh`](analysis/cattura-cedimenti.sh) under X11 with OpenGL, Python 3, FFmpeg with libx264 and ffprobe. Open `analysis/grafica/cedimenti.html` in a browser and select **English**. Drag the slider to compare the intact wall at frame 60 with frames 120, 180 and 240. The [offline viewer](analysis/cedimenti.html) embeds the four images and a silent six-second close-up. The counters show how many fragments are airborne and how many have settled in this scripted test.
@@ -397,7 +432,7 @@ Run the following from the repository root after building.
 ./analysis/verifica-clinica.sh 1280x720
 ```
 
-The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. It checks all 12 Squadra drafts, undo and redo across tabs, profile button boundaries and single-profile saves. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. At frame 60 the [thermal test](analysis/opengl/thermal_test.inc) compares the same scene with and without the new heat markers, both in normal colour and through the visor. At frame 180 the [magnifier test](analysis/opengl/ocular_test.inc) compares the image before and after the optical pass, including the reticle, the HUD and the area outside the lens. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also compares a locked and an unlocked medal in Traguardi, the Squadra portrait, the promotion forecast in Carriera and the damage table at matching animation steps.
+The clinic test compares 1,840 priority and energy combinations against expected costs with and without a battery. It checks monitor placement below medals and weapon timers, agent selection, injury priority, empty slots, pending quotes and draft history. Seven frames compare the monitor pixel by pixel at 1×, 2× and 3× while the Uzi cools and reloads. It exercises research, purchases, repairs and legacy saves. For all three optical modes it checks Shift + F10 with a different agent selected, key repeats, modifiers, loss of neural power and unchanged energy. It checks all 12 Squadra drafts, undo and redo across tabs, profile button boundaries and single-profile saves. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. At frame 60 the [thermal test](analysis/opengl/thermal_test.inc) compares the same scene with and without the new heat markers, both in normal colour and through the visor. At frame 180 the [magnifier test](analysis/opengl/ocular_test.inc) compares the image before and after the optical pass, including the reticle, the HUD and the area outside the lens. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also compares a locked and an unlocked medal in Traguardi, the Squadra portrait, the promotion forecast in Carriera and the damage table at matching animation steps.
 
 Run `./analysis/verifica-ottica.sh` after building to [check animation continuity](analysis/opengl/prove/continuita-ottica.txt) on a 480 × 270 test image. It uses X11 and the game’s OpenGL shader. It samples 13 transitions per effect, including the former reset and the full clock rollover, then checks that a paused image stays identical and a running image changes. For the fire and lamp scene, run `SWFX_GL_CAPTURE=1 ./analysis/verifica-gl.sh 960x540 ottica` with game data installed. The captures are in `analysis/work/gl/960x540`.
 
@@ -448,6 +483,8 @@ Per uno schermo grande puoi avviare `./avvia-gl.sh --vga --ambiente 1920x1080 --
 **Prima di giocare.** Aggiungi `--verifica` al comando di avvio, prima degli eventuali argomenti nativi del port. La [verifica locale](analysis/verifica-installazione.py) usa Python 3 e lascia intatti profili, collegamenti e configurazioni. Controlla i permessi di esecuzione, la leggibilità di `port/config.ini`, le sette cartelle dati elencate sopra e la firma e le dimensioni dei PNG indicati nei due elenchi dei pacchetti selezionati. Con le sagome attive verifica anche le pose di base, le zone del corpo e, in modalità VGA, i livelli grafici delle armi. Se tutto è presente termina con codice 0. Per i file mancanti controlla il collegamento ai dati o rigenera i pacchetti inclusi con `./analysis/genera-materiali.sh`. Restano esclusi musica e introduzione facoltative, animazioni estese, decodifica completa delle immagini, driver e audio. `--help` funziona anche prima della compilazione.
 
 A ogni avvio il gioco riceve una copia di `config.ini` in `analysis/work/gl/<risoluzione>`. Per cambiare lingua o audio modifica le impostazioni comuni nella cartella dati preparata. Lo script sostituisce solo le tre impostazioni video nella copia e accetta anche un file di partenza che contiene solo quelle righe. Cartelle dati e collegamenti locali già presenti hanno precedenza. Se il `config.ini` di destinazione è un collegamento simbolico, l’avvio si ferma per preservarlo. Per la versione panoramica separata usa `./analysis/compila-wide.sh` dopo la preparazione e quindi `./avvia-wide.sh --verifica`. Le relative cartelle di lavoro sono in `analysis/work/wide`.
+
+**Icona della finestra.** Entrambe le versioni Linux usano il file facoltativo `syndwarsfx_icon.png` della cartella dati preparata. I PNG fino a 512 × 512 conservano il canale alfa. I vecchi BMP con lo stesso percorso usano il magenta come colore trasparente. Se l’icona è illeggibile il gioco resta utilizzabile. Per aggiornare una versione esistente chiudi il gioco ed esegui `./analysis/compila-gl.sh` oppure `./analysis/compila-wide.sh`. La compilazione adatta una copia del codice SDL2 della finestra in `analysis/work/build`, lasciando intatti i sorgenti del motore.
 
 ### Una missione a Londra
 
@@ -505,6 +542,12 @@ Premi **Maiusc + F9** alla base o durante una missione in singolo. Con **Tab** a
 
 **Navigazione con il mouse.** Fai clic sinistro su una scheda, categoria o medaglia per selezionarla. Un clic sulla scheda attiva conserva il preventivo di acquisto, cura o riparazione. Cambiare scheda annulla la conferma in sospeso. Gli spazi tra i pulsanti e le righe e le bande nere attorno al pannello ignorano i clic. Lo scorrimento orizzontale lascia invariata la selezione. Se stai modificando il nome in codice, premi Invio per confermare o Esc per annullare prima di cambiare scheda.
 
+**La squadra a colpo d’occhio.** In Squadra, Carriera, Innesti e Officina fai clic sinistro su **01–04** per esaminare un altro agente nella stessa scheda. La croce indica un trauma locale, la clessidra la convalescenza. Possono comparire insieme. Il trattino indica un posto vacante. Il numero evidenziato seleziona l’agente del Dossier. In missione mantieni il controllo dello stesso personaggio.
+
+![L’agente 01 ha un trauma ed è in convalescenza. Gli altri tre mostrano i colori della divisa.](analysis/grafica/dossier-agenti.png)
+
+**Fai clic destro su un posto occupato** per aprire Innesti sul trauma più grave di quell’agente. A parità di gravità vale l’ordine delle zone anatomiche. In assenza di traumi si apre il torace. Con **G** puoi scorrere gli altri traumi della squadra. Il cambio di agente o l’apertura della diagnosi annulla il preventivo in sospeso senza addebiti e conserva le bozze.
+
 | Carriera | Officina |
 | --- | --- |
 | ![Promozione prevista di Vespero a Elite con 1100 XP](analysis/grafica/dossier-carriera.png) | ![Preventivo per due armi dello stesso agente](analysis/grafica/dossier-revisione.png) |
@@ -531,7 +574,7 @@ Premi **L** per ripristinare il piano salvato o, per un profilo libero, la dotaz
 
 **Adattare il piano al budget.** In Equipaggiamento apri Squadra, evidenzia un’arma della bozza e premi F. Il sistema riserva crediti e spazio prima per quell’arma, poi per le altre richieste in ordine di catalogo. Riduce le quantità impossibili da acquistare, anche per ricerca incompleta, e conserva gli oggetti richiesti già in dotazione. Non vende né acquista nulla. Premi Z per annullare, S per salvare il profilo adattato o Invio due volte per acquistare le mancanze.
 
-**Carriera** segue invece la persona. A fine missione vinta, chi torna con il 50% di salute o meno necessita di una vittoria per guarire. Al 25% o meno ne servono due. È possibile schierare comunque l’agente, con una penalità al passo del 6% per vittoria residua. Il recupero avanza anche in riserva.
+**Carriera** segue invece la persona. A fine missione vinta, chi torna con il 50% di salute o meno necessita di una vittoria per guarire. Al 25% o meno ne servono due. È possibile schierare comunque l’agente, con una penalità al passo di sei punti percentuali per vittoria residua, tre per un veterano di Infiltrazione. Il recupero avanza anche in riserva.
 
 A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle automatiche, Infiltrazione dimezza la penalità da convalescenza e Supporto raddoppia il recupero della squadra se lo specialista sopravvive. Tiratore porta al 70% la soglia d’usura per il rischio di inceppamento del fucile. Sabotaggio elimina l’usura aggiuntiva delle cariche speciali.
 
@@ -583,13 +626,25 @@ Nell’esempio della minigun al 69% di calore, il raffreddamento richiede 20 pas
 
 Apri il criolaboratorio e seleziona **04 Innesti**. I cinque circuiti nativi alimentano otto rami. Occhi e neurale condividono il circuito cerebrale. Colonna e sangue dipendono dal torace. Ogni 16 passi il sistema verifica la richiesta energetica e conserva una riserva iniziale del 10%. ON indica la richiesta del giocatore, ATTIVO indica il funzionamento effettivo.
 
-**Priorità energetica.** In missione seleziona un circuito richiesto e premi P. Se alimentare tutti gli innesti intaccherebbe la riserva, il sistema prova ad alimentare soltanto la zona prioritaria e i moduli collegati. Il margine mostra l’energia disponibile oltre la riserva. Un circuito guasto o troppo costoso resta spento. In modalità gruppo, appena torna energia sufficiente si riattivano tutti i circuiti richiesti e pronti. Premi di nuovo P per annullare la priorità. Ogni agente riparte senza priorità a inizio missione.
+**Priorità energetica.** In missione apri Innesti, seleziona un circuito ON e premi **P**. Puoi assegnare la seconda priorità a un altro circuito ON con **2** o con un clic destro sul pulsante della priorità sotto la diagnostica. I numeri accanto a ON indicano l’ordine scelto per l’agente. I segni `+` e `-` indicano quali circuiti riceverebbero energia al prossimo impulso.
+
+Se il margine sopra la riserva è insufficiente per tutti i circuiti pronti, l’agente prova ad alimentare la coppia, poi il primo circuito da solo, infine il secondo da solo. Per esempio, assegna la prima priorità al torace con batteria e la seconda al neurale con visione notturna. Nella configurazione mostrata, con 19 unità funzionano entrambi, con 11 il torace e con 9 soltanto la visione notturna. Lo sconto della batteria si applica solo quando il torace riceve energia. Appena il margine lo permette, si riattiva il gruppo completo.
+
+![Impulso di emergenza da 19 unità per torace e neurale su 39 unità richieste](analysis/grafica/dossier-priorita.png)
+
+Premi di nuovo **2** sul secondo circuito per rimuoverlo o **P** per invertire l’ordine. **P** sul primo circuito annulla entrambe le priorità. Spegnere un circuito con Spazio cancella la sua priorità e, se era il primo, anche la seconda. L’isolamento continua a limitare l’alimentazione a un solo circuito. Ogni agente ricomincia senza priorità nella missione successiva.
 
 **Riserva regolabile.** In missione premi **B** in Innesti per passare dal 10% al 25%, poi al 50% e di nuovo al 10%. La scelta vale per il singolo agente e si azzera a fine missione. Alza la soglia per conservare energia per le armi. Anche il circuito prioritario rispetta la soglia. Con capacità 1.000, energia 270 e riserva al 25%, restano 20 unità per gli innesti. Il margine cambia subito, il consumo dal prossimo impulso. La riserva limita solo gli innesti.
 
 **Come leggere il minimo.** In missione, sotto l’energia, **MIN** indica quante unità intere gli innesti devono lasciare disponibili. Il gioco arrotonda la riserva per eccesso. Con una capacità di 1.536, il 10% protegge 154 unità. A 161 il circuito toracico di livello 1, che ne richiede 8, resta in attesa. A 162 può attivarsi e lasciarne esattamente 154. Il limite vale anche per priorità, isolamento e impulso singolo. Se un altro dispositivo porta l’energia sotto questo minimo, la riserva diventa arancione e gli innesti restano in attesa.
 
 ![Torace in attesa con 161 unità di energia, 154 riservate e 7 disponibili per un impulso da 8](analysis/grafica/dossier-riserva.png)
+
+**Segui un agente sul campo.** In missione apri Innesti o Moduli e premi **M** oppure fai clic sinistro sull’energia in alto a destra. Chiudi il Dossier per seguire il prossimo impulso dell’agente anche mentre ne controlli un altro. Il monitor compare sotto gli avvisi delle medaglie e i tempi delle armi. Premi ancora **M** sullo stesso agente per nasconderlo o su un altro per trasferirlo. Ogni missione inizia con il monitor spento.
+
+![Tempo al prossimo impulso, consumo previsto ed energia residua sotto il tempo dell’arma](analysis/grafica/dossier-monitor.png)
+
+Nell’esempio **19/39** indica che l’agente può spendere 19 delle 39 unità richieste. **DOPO 100** è il saldo previsto. Le cinque sigle indicano gambe, braccia, torace, neurale e pelle. Un `+` prevede alimentazione, un `-` indica una richiesta che resterà in attesa. Una sigla senza segno indica un circuito spento o assente. **SOSPESO** indica la sospensione e **SINGOLO** un impulso in coda. Sparare prima del prossimo controllo può cambiare la previsione.
 
 **Alimentazione con il mouse.** In missione seleziona con un clic sinistro una zona in Innesti o un ramo in Moduli, poi usa i pulsanti sotto il pannello diagnostico. **P** assegna la priorità, **I** isola il circuito, **B** cambia la riserva e **S** sospende o riattiva l’alimentazione. **U** diventa disponibile durante la sospensione. I pulsanti evidenziati indicano le impostazioni attive. I pulsanti rimangono utilizzabili anche quando compare un avviso di salvataggio.
 
@@ -617,20 +672,22 @@ Per il primo intervento completa la ricerca nativa del torace. Seleziona il live
 
 Ogni vittoria assegna un componente alla squadra. Ogni agente schierato può ottenerne fino a quattro in più con eliminazioni valide o persuadendo membri di fazioni provenienti da altri gruppi. Contano agenti, zeloti, alti sacerdoti e punk. I civili non forniscono componenti. La pagina **Carriera** mostra la quota prevista per ciascun agente. Per esempio, se persuadi tre bersagli validi senza sparare e gli altri agenti non contribuiscono, alla vittoria ottieni quattro componenti.
 
-I progetti appartengono alla campagna. Gli stadi di ciascun ramo costano 1, 3 e 5 componenti e richiedono lo stadio precedente. Per installare il primo progetto serve un innesto di livello 1, per i successivi almeno il livello 2. La posizione 0 rimuove il modulo senza rimborso.
+I progetti appartengono alla campagna. Gli stadi di ciascun ramo costano 1, 3 e 5 componenti e richiedono lo stadio precedente. Per installare il primo progetto serve un innesto di livello 1, per i successivi almeno il livello 2. L’installazione costa anche crediti. La posizione 0 rimuove il modulo senza rimborso. L’installazione o la rimozione richiedono almeno 32 passi di recupero.
 
-| Ramo | Progetti disponibili |
-| --- | --- |
-| Gambe | Ammortizzatori, scatto, passo felpato |
-| Braccia | Stabilizzatori, servomotori |
-| Torace | Cuore, batteria, reattore EuroCorp |
-| Neurale | Coprocessore, riflessi |
-| Pelle | Piastre reattive, isolante, mimetismo della Chiesa |
-| Occhi | Termografia, visione notturna, ingranditore 2× |
-| Colonna | Interfaccia, coordinazione |
-| Sangue | Nanoriparazione, filtro ionico |
+| Ramo | Primo progetto | Secondo progetto | Prototipo |
+| --- | --- | --- | --- |
+| Gambe | Ammortizzatori, gravità del trauma dimezzata | Scatto, +12% al passo sopra metà energia | Passo felpato, nessuna traccia visiva |
+| Braccia | Stabilizzatori, recupero dal rinculo più rapido | Servomotori, +8% ai danni delle automatiche contro le persone | — |
+| Torace | Cuore, recupero di 1 PV ogni 32 passi sotto il 60% di salute | Batteria, −20% al costo degli altri circuiti | Reattore EuroCorp, raffreddamento più rapido delle armi |
+| Neurale | Coprocessore, −10% al costo della persuasione | Riflessi, −25% alla durata dei guasti da stress | — |
+| Pelle | Piastre reattive, −18% ai danni RAP | Isolante, −10% ai danni da fasci | Mimetismo della Chiesa, riflessi attenuati sulla tuta |
+| Occhi | Termografia delle sagome visibili | Visione notturna | Ingranditore centrale 2× |
+| Colonna | Interfaccia, stress neurale dimezzato | Coordinazione, +5% al passo con le gambe alimentate | — |
+| Sangue | Nanoriparazione, −1% di usura ogni 64 passi sui circuiti recuperabili | Filtro ionico, durata delle interferenze dimezzata | — |
 
-**Tornare alla vista normale.** In missione apri Innesti o Moduli, seleziona un agente con un modulo Occhi e premi **O** oppure fai clic sul pulsante accanto al nome. **VISTA BASE** nasconde il filtro termico, la visione notturna o la lente 2×. Premi di nuovo O per ripristinare il visore. **IN ATTESA** indica che hai scelto il visore ma il circuito neurale non è alimentato. **VISORE ON** indica che è pronto. La visuale segue l’agente controllato. Ogni agente ricorda la propria scelta fino alla fine della missione. Il comando lascia invariati i consumi e gli altri effetti neurali.
+**Visore sul campo.** In missione premi **Maiusc + F10** per alternare il modulo Occhi dell’agente che controlli e la vista normale senza aprire il Dossier. Per esempio, con la lente 2× puoi controllare i fianchi e poi tornare sul bersaglio. Il monitor degli innesti può restare su un compagno. Serve un modulo Occhi installato. Tieni premuto il tasto e la visuale cambia una sola volta. F10 da solo cambia il colore degli impermeabili e Ctrl + F10 mostra o nasconde il pannello di gioco.
+
+**Preparare un compagno.** In Innesti o Moduli seleziona l’agente e premi **O** oppure fai clic sul pulsante accanto al nome. **VISTA BASE** nasconde il filtro termico, la visione notturna o la lente 2×. Premi di nuovo O per ripristinare il visore. **IN ATTESA** indica che hai scelto il visore ma il circuito neurale non è alimentato. **VISORE ON** indica che è pronto. La visuale segue l’agente controllato. Ogni agente ricorda la propria scelta fino alla fine della missione. Il comando lascia invariati i consumi e gli altri effetti neurali.
 
 ![Tre stati del visore con il pulsante accanto al nome dell’agente](analysis/grafica/dossier-visore.png)
 
@@ -656,7 +713,7 @@ I visori seguono l’agente controllato. Le catture usano modalità di prova for
 
 **Terapia mirata.** Nel criolaboratorio, apri Innesti e seleziona la zona. **T** mostra il grado di trauma prima e dopo il trattamento. **Invio** rimuove un solo grado per 600 crediti. Puoi così recuperare due punti percentuali di passo alle gambe o di danno alle braccia, lasciando invariati convalescenza generale, cicatrici e usura. Le frecce annullano il preventivo. Con **H** resta disponibile la terapia completa della zona e della convalescenza.
 
-I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede una riparazione. I traumi locali possono ridurre il passo o i danni inflitti. R prepara la riparazione, H prepara la terapia della zona e della convalescenza generale. Controlla il costo prima di confermare. Il [manuale della clinica](analysis/INNESTI.md) spiega costi, consumi, sinergie e limiti.
+I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede una riparazione. La riparazione costa 12 crediti per punto di usura. Un colpo che toglie almeno il 15% della salute massima dopo le riduzioni locali aggiunge un grado di trauma, fino a tre per zona. Ogni grado toglie due punti percentuali al passo per le gambe o ai danni contro le persone per le braccia. R prepara la riparazione, H prepara la terapia della zona e della convalescenza generale. Controlla il costo prima di confermare. Il [manuale della clinica](analysis/INNESTI.md) spiega costi, consumi, sinergie e limiti.
 
 ### Comandi e opzioni
 
@@ -668,16 +725,24 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Ins / Pagina su | Inclinazione della visuale |
 | Maiusc + F9, Esc | Apri e chiudi il Dossier |
 | Tab / Maiusc + Tab | Scheda successiva / precedente del Dossier |
+| Clic sinistro / destro sul numero di un agente | Seleziona un agente / apri Innesti sul trauma più grave |
+| ← / → in Squadra, Carriera, Innesti o Officina | Cambia agente |
+| ↑ / ↓ o rotella in Squadra, Innesti o Officina | Scegli arma, zona o ramo |
+| R / P / C in Squadra | Cambia piano / genera una proposta / copia la dotazione attuale nella bozza |
+| + o − in Squadra, poi Invio due volte da Equipaggiamento | Cambia la quantità, controlla il preventivo e acquista i pezzi mancanti |
 | 1, 2, 3 o clic sinistro su un profilo in Squadra | Passa a un’altra bozza dell’agente selezionato |
 | L / S in Squadra | Ripristina il piano iniziale o salvato / salva il profilo attivo |
 | Clic sinistro / destro sul catalogo di Squadra | Aggiungi / togli un pezzo dalla bozza. La riga resta ferma per i clic ripetuti. |
 | Z / Y in Squadra | Annulla / ripeti una modifica alla bozza |
 | F in Squadra da Equipaggiamento | Adatta la bozza al budget dando priorità all’arma evidenziata |
 | B / V in Squadra | Copia / incolla una bozza di equipaggiamento |
-| Q / E in Traguardi | Cambia categoria |
-| D in Traguardi | Chiudi gli avvisi delle medaglie in coda |
+| Q / E o Pagina su / Pagina giù in Traguardi | Cambia categoria |
+| D in Traguardi | Chiudi l’avviso attuale e quelli in coda |
 | N in Traguardi | Scorri le medaglie della sessione |
 | U / J / K in Traguardi | Ultimo sblocco / precedente / successivo |
+| N in Carriera, poi Invio o Esc | Modifica il nome in codice, poi conferma o annulla |
+| V / T / D in Carriera | Cambia volto / colore / mostra o nascondi la tabella dei danni |
+| R / M in Carriera alla base | Cambia specializzazione / modulo |
 | C in Officina durante la missione | Raffredda e poi ricarica l’arma in mano |
 | V in Officina durante la missione | Raffredda l’arma in mano dal 60% di calore |
 | U in Officina durante la missione | Mostra la scheda dell’arma in mano |
@@ -687,23 +752,26 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | S, poi Invio in Officina | Riduci l’usura alla soglia di inceppamento dell’arma selezionata |
 | 1–6 o clic destro, poi Invio in Officina | Scegli le armi da revisionare completamente |
 | G, poi Invio in Officina | Revisiona le armi in dotazione oltre la soglia di inceppamento |
-| R / T in Officina | Revisione singola / multipla |
-| ← → / ↑ ↓ in Innesti | Cambia agente / zona o ramo |
+| R / T, poi Invio in Officina | Revisiona l’arma scelta / tutte le armi usurate dell’agente |
 | V / C / Z | Vista anatomica / strato / ingrandimento |
 | Clic sinistro / destro sul modello anatomico | Alterna lo zoom 2× / seleziona il punto diagnostico più vicino, anche con lo zoom attivo |
-| L / E nel laboratorio | Cambia pannello / sviluppa progetto |
-| + e − / Invio | Cambia livello o modulo / prepara e conferma |
-| O o pulsante del visore in Innesti durante la missione | Alterna vista normale e visore per il singolo agente |
+| L in Innesti / E poi Invio nel laboratorio | Cambia pannello / sviluppa un progetto |
+| + o −, poi Invio due volte in Innesti | Cambia livello o modulo, prepara e conferma |
+| Maiusc + F10 sul campo | Alterna visore e vista normale per l’agente controllato |
+| O o pulsante del visore in Innesti o Moduli durante la missione | Alterna visore e vista normale per l’agente selezionato |
 | U in Innesti durante la sospensione | Prenota o annulla un singolo impulso |
 | S in Innesti durante la missione | Sospendi o riattiva i circuiti opzionali dell’agente |
 | I in Innesti durante la missione | Isola un circuito ON o ripristina il gruppo |
 | B in Innesti durante la missione | Cambia la riserva energetica del singolo agente fra 10%, 25% e 50% |
-| P in Innesti durante la missione | Imposta o annulla la priorità energetica |
+| M o clic sinistro sull’energia in Innesti o Moduli | Mostra, trasferisci o nascondi il monitor di un agente sul campo |
+| P in Innesti durante la missione | Assegna la prima priorità, scambia l’ordine o annulla entrambe sul primo circuito |
+| 2 o clic destro sul pulsante della priorità | Assegna o annulla la seconda priorità in Innesti o Moduli durante la missione |
 | G in Innesti | Scorri i traumi della squadra per gravità |
 | Q in Innesti nel criolaboratorio | Confronta costi, benefici e disponibilità di crediti |
 | F e Invio in Innesti | Riduci la convalescenza di una vittoria per 900 crediti |
 | T e Invio in Innesti | Cura un grado di trauma locale per 600 crediti |
-| Spazio / R / H in Innesti | Alimentazione / riparazione / terapia |
+| Spazio in Innesti | Attiva o disattiva il potenziamento selezionato |
+| R / H, poi Invio in Innesti | Ripara il circuito / cura i traumi della zona e la convalescenza |
 
 Usa `--vga` per palette, modelli, effetti e antialiasing. Aggiungi `--ambiente` per la simulazione urbana in singolo. Con `--hd` carichi Neon, con `--aa` attenui i bordi. `--texture=NOME` e `--sprite=NOME` selezionano pacchetti locali in `mods`. `--af=8` richiede il filtraggio anisotropico 8×. `--compatto` riduce l’HUD e `--testo-grande` ingrandisce le etichette. Per le altre opzioni esegui `./avvia-gl.sh --help`.
 
@@ -725,6 +793,8 @@ Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conse
 
 Anche prima di compilare puoi eseguire `python3 analysis/verifica-avvio.py` dalla radice del progetto. La [prova dei due script di avvio](analysis/verifica-avvio.py) usa file temporanei ed eseguibili simulati. Puoi eseguirla senza i dati del gioco.
 
+Dopo la preparazione esegui [`./analysis/verifica-icona.sh`](analysis/verifica-icona.sh) per provare il [caricamento dell’icona](analysis/opengl/window_icon.h) con una finestra SDL nascosta e immagini sintetiche. Verifica trasparenza, aggiornamenti ripetuti, magenta nei BMP e PNG assenti, troppo grandi o troncati. Funziona senza dati del gioco e senza sessione grafica.
+
 Dopo la compilazione esegui `./analysis/verifica-gpu.sh` sotto X11 per controllare la [superficie della finestra SDL2 a 32 bit](analysis/sdl-probe.c). Lo strumento indica quale renderer espone SDL con le impostazioni correnti, con la presentazione software e con la richiesta di OpenGL. Non misura i fotogrammi al secondo.
 
 **Esaminare i cedimenti della facciata.** Con i dati del gioco installati, esegui [`./analysis/cattura-cedimenti.sh`](analysis/cattura-cedimenti.sh) sotto X11 con OpenGL, Python 3, FFmpeg con libx264 e ffprobe. Apri `analysis/grafica/cedimenti.html` nel browser. Sposta il cursore per confrontare la parete integra al fotogramma 60 con i fotogrammi 120, 180 e 240. Il [visualizzatore bilingue](analysis/cedimenti.html) funziona offline e incorpora le quattro immagini e un dettaglio video senza audio di circa sei secondi. I contatori indicano quanti frammenti sono in volo e quanti sono a terra nella prova simulata.
@@ -743,7 +813,9 @@ Per confrontare ogni byte esegui `SWFX_MAP_TEST=1 SWFX_VGA_TEST=1 ./analysis/ver
 
 Con `./analysis/verifica-meteo.sh all` puoi ripetere le [prove di pioggia e neve](analysis/opengl/prove/meteo.txt) alle tre risoluzioni.
 
-Il test controlla le 12 bozze di Squadra, la cronologia fra schede, i bordi dei pulsanti e il salvataggio del singolo profilo. Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. Al fotogramma 60 la [prova termografica](analysis/opengl/thermal_test.inc) confronta la stessa scena con e senza i nuovi segnali termici, sia a colori normali sia con il visore. Al fotogramma 180 la [prova della lente](analysis/opengl/ocular_test.inc) confronta la scena prima e dopo l’ingrandimento, comprese le tacche, l’interfaccia e l’area esterna alla lente. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Confronta anche una medaglia sbloccata e una riservata in Traguardi, il ritratto in Squadra, la previsione di promozione in Carriera e la tabella dei danni allo stesso passo di animazione.
+Il test confronta 1.840 combinazioni di priorità ed energia con i consumi attesi con e senza batteria. Controlla la posizione del monitor sotto medaglie e tempi delle armi, la scelta dell’agente, le priorità dei traumi, i posti vacanti, i preventivi in sospeso, le 12 bozze di Squadra, la cronologia fra schede, i bordi dei pulsanti e il salvataggio del singolo profilo. In sette fotogrammi confronta il monitor pixel per pixel a 1×, 2× e 3× durante il raffreddamento e la ricarica dell’Uzi. Con tutti e tre i visori verifica Maiusc + F10 con un altro agente selezionato, la ripetizione del tasto, i modificatori, la perdita di alimentazione neurale e i consumi invariati. Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. Al fotogramma 60 la [prova termografica](analysis/opengl/thermal_test.inc) confronta la stessa scena con e senza i nuovi segnali termici, sia a colori normali sia con il visore. Al fotogramma 180 la [prova della lente](analysis/opengl/ocular_test.inc) confronta la scena prima e dopo l’ingrandimento, comprese le tacche, l’interfaccia e l’area esterna alla lente. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Confronta anche una medaglia sbloccata e una riservata in Traguardi, il ritratto in Squadra, la previsione di promozione in Carriera e la tabella dei danni allo stesso passo di animazione.
+
+Dalla radice del progetto usa `./analysis/verifica-tattica.sh`, `./analysis/verifica-spari.sh` e `./analysis/verifica-macerie.sh` per le prove isolate di navigazione, balistica e detriti. Per ripetere la [manovra di Londra](analysis/opengl/prove/aggiramento.txt) usa `./analysis/cattura-aggiramento.sh`. Il comando rigenera il video in `analysis/grafica` e richiede spazio per i fotogrammi temporanei.
 
 Gli [script di prova](#verification) controllano balistica, tattica, macerie, salvataggi e resa grafica. Le prove OpenGL richiedono dati installati, X11, driver compatibile e FFmpeg. Le immagini di esempio usano squadre e condizioni controllate. I test coprono singole meccaniche e scene. La campagna completa resta da verificare. Per percorsi lunghi, quote elevate e veicoli rimane il comportamento del port. La simulazione urbana aggiuntiva esclude multigiocatore e replay.
 

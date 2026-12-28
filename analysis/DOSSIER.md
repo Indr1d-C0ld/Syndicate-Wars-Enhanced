@@ -10,6 +10,16 @@ Dalla radice del progetto avvia `./avvia-gl.sh --vga --ambiente 1280x720`. L'opz
 
 **Puntamento e conferme.** Fai clic sinistro sulla scheda da aprire. Se è già attiva, il preventivo rimane disponibile. Il passaggio a un’altra scheda annulla le conferme in attesa, conservando le bozze di Squadra. Durante la modifica del nome in codice, prima conferma con Invio o annulla con Esc. Le bande nere, gli intervalli fra i pulsanti e lo scorrimento solo orizzontale non cambiano la selezione.
 
+## Selezione e diagnosi rapida
+
+![Selettore con trauma e convalescenza per il primo agente](grafica/dossier-agenti.png)
+
+Nelle quattro schede personali fai clic sinistro sul numero del posto, oppure usa ← e →. I pulsanti **01–04** rimangono nella stessa posizione. Il bordo chiaro indica il posto attivo. Un casco nel colore della divisa lascia il posto a una croce per un trauma locale, a una clessidra per la convalescenza o a entrambi i simboli. Un posto vuoto mostra un trattino. Puoi selezionarlo per preparare una bozza.
+
+Con il clic destro sul numero di un agente apri la diagnosi in Innesti anche da Officina o dal laboratorio. Il gioco seleziona il trauma di grado più alto. A parità segue l’ordine gambe, braccia, torace, neurale e pelle. Senza traumi seleziona il torace. Il clic destro su un posto vuoto è ignorato. Con **G** continui la visita dei traumi della squadra. Per tornare ai moduli premi **L**.
+
+Il clic sinistro sul numero già attivo mantiene il preventivo. Il passaggio a un altro agente e la diagnosi rapida annullano il preventivo e mantengono bozze e cronologia. Per cambiare agente durante la modifica del nome devi prima confermare o annullare il testo. In missione la selezione del Dossier lascia il controllo sul campo invariato.
+
 ## Traguardi
 
 Le undici categorie contengono otto medaglie ciascuna. Q ed E, Pagina su e Pagina giù o la rotellina scorrono le categorie. Seleziona un riquadro con le frecce o il mouse. Fino alla conquista vedi solo numero e lucchetto. Dopo lo sblocco compaiono icona, titolo, condizione e data locale. La notifica dura 3,2 secondi. Se più condizioni scattano insieme le notifiche si accodano.

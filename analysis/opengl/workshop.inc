@@ -240,7 +240,6 @@ static void bench_key(SDL_Keycode k){
     int pending=yes?previous:0;
     bench_confirm=0;
     arc_msg="";
-    if(k==SDLK_LEFT || k==SDLK_RIGHT){arc_agent=(arc_agent+(k==SDLK_RIGHT?1:3))%4;arc_select();return;}
     if(k==SDLK_UP || k==SDLK_DOWN){bench_cursor=(bench_cursor+(k==SDLK_UP?5:1))%BENCH_COUNT;return;}
     int j=bench_cursor,a=arc_agent;
     if(!arc_roster(a)){arc_msg="POSTO VACANTE";return;}

@@ -152,7 +152,7 @@ static void draw_career(void){
     int a=arc_agent,h=trim(a);
     Career *p=member(a);
     int r=grade(p);
-    label(19,52,1,142,"< >   AGENTE %02d    /    04",a+1);
+    draw_agent_picker();
     label(18,338,1,143,"TAB  INNESTI   < >  AGENTE   N  NOME   V  VOLTO   T  COLORE   D  %-11s   ESC  CHIUDI",
         staff_damage?"STATISTICHE":"DANNI");
     if(!arc_roster(a)){label(223,160,2,28,"POSTO VACANTE");return;}
@@ -220,7 +220,6 @@ static void career_key(SDL_Keycode k){
         }
         return;
     }
-    if(k==SDLK_LEFT || k==SDLK_RIGHT){arc_agent=(arc_agent+(k==SDLK_RIGHT?1:3))%4;arc_select();return;}
     if(!arc_roster(arc_agent))return;
     if(k==SDLK_d)staff_damage=!staff_damage;
     if(k==SDLK_n){staff_edit=1;strcpy(staff_text,p->alias);}

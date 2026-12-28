@@ -16,7 +16,7 @@ static GunCycle cycle_gun[4][BENCH_COUNT];
 static Career staff[256];
 static Uint8 wounds[256];
 typedef struct {Uint8 enabled,recovery[5];} Augment;
-typedef struct {unsigned clock,online,injured;int priority,reserve_mode,solo,standby,one_pulse,plain_view;int stress[5],fault[5];} Bus;
+typedef struct {unsigned clock,online,injured;int priority,secondary,reserve_mode,solo,standby,one_pulse,plain_view,monitor;int stress[5],fault[5];} Bus;
 static Augment aug[256];
 static Bus bus[4];
 static Sortie duty[4];

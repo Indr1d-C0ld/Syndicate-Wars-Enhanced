@@ -16,8 +16,12 @@ dir=work/gl/$mode
 log=work/clinica-$mode.log
 SWFX_EYE_TEST=1 SWFX_DOSSIER_TEST=1 SWFX_VGA_TEST=1 ./verifica-gl.sh "$mode" impronte >"$log"
 grep -E '^GL dossier checks=[0-9]+ failures=0$' "$log"
+grep '^GL dossier agent picker,' "$log"
 grep '^GL bionics ' "$log"
 grep '^GL cyber clinic' "$log"
+grep '^GL cyber field monitor,' "$log"
+grep '^GL cyber quick visor,' "$log"
+grep '^GL cyber priority pairs=1840 ' "$log"
 grep '^GL cyber three visor modes' "$log"
 grep '^GL dossier modal=1$' "$log"
 grep -E '^GL thermal frame=60 native=[1-9][0-9]* mercenary=[0-9]+ police=[0-9]+ missed=0 outside=0 hud=0 normal=0$' "$log"

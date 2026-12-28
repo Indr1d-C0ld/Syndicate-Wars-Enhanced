@@ -52,7 +52,38 @@ La colonna ON mostra la richiesta del giocatore. La condizione a destra mostra s
 
 **Anteprima energetica.** In missione apri Innesti e prova diverse combinazioni a gioco sospeso. **IMPULSO TRA** indica quanti passi mancano al prossimo controllo. Accanto a ON, `+` indica che il circuito dovrebbe ricevere energia a quel controllo, `-` che resterà spento. Se mancano 5 passi, la previsione include un circuito che termina il recupero fra 5 passi ed esclude quello che ne richiede 6. Dopo il conto alla rovescia leggi il consumo previsto e la richiesta totale, incluso lo sconto della batteria. Con 109 unità di energia e 100 di riserva, `9 / 44` indica che funzionerebbe solo il circuito prioritario e resterebbero 100 unità. L’anteprima non consuma energia. Le condizioni possono cambiare prima del prossimo impulso.
 
-Durante una missione **P** assegna la priorità alla zona selezionata e richiesta. Ogni agente può sceglierne una. Quando la richiesta complessiva supera il margine disponibile, il sistema prova a mantenere soltanto quel circuito e i suoi moduli. Se la priorità è guasta, in recupero o troppo costosa, non forza l’attivazione. Il costo del singolo circuito si legge accanto al margine. Per esempio, con un circuito neurale di livello 3 e visione notturna, oltre alla riserva occorrono 9 unità di energia per impulso. Seleziona un’altra zona e premi P per trasferire la priorità. Premi P sulla stessa zona o disattivala con Spazio per annullarla. La priorità vale solo per la missione corrente.
+### Monitor sul campo
+
+Apri Innesti o Moduli in missione, scegli un agente e premi **M** o fai clic sinistro sul riquadro dell’energia in alto a destra. La lettera M si illumina. Chiudi il Dossier per vedere la previsione sul campo. Il riquadro segue un solo posto della squadra, anche se cambi l’agente controllato o consulti un altro profilo nel Dossier. Ripeti il comando sullo stesso posto per nasconderlo o su un altro per spostarlo. Scompare se l’agente manca o ha esaurito la salute. La scelta si azzera a fine missione.
+
+![Previsione sotto una notifica e sotto il raffreddamento dell’arma](grafica/dossier-monitor.png)
+
+- **INNESTI** indica il funzionamento normale, **SOSPESO** la sospensione e **SINGOLO** l’impulso prenotato. Il tempo in T e la barra sottile seguono i 16 passi del ciclo.
+- Il rapporto confronta consumo previsto e richiesta dei circuiti pronti. **DOPO** indica l’energia che rimarrebbe. Un valore ambra segnala alimentazione parziale. Se il margine è insufficiente anche per le priorità, il consumo previsto è zero.
+- **GAM, BRA, TOR, NEU, PEL** corrispondono alle cinque zone anatomiche. Il segno `+` indica alimentazione prevista e `-` una richiesta non soddisfatta. Le sigle grigie senza segno indicano zone spente o prive di innesto.
+- Il monitor applica le stesse regole del prossimo impulso. Mostrare la previsione lascia invariati i comandi e l’energia. Se l’agente spara o subisce un guasto, la stima può cambiare prima dell’impulso.
+
+### Due priorità per agente
+
+In missione scegli un circuito ON con **P** e, se vuoi, un secondo con **2**. In alternativa seleziona la riga, poi usa il pulsante della priorità sotto la diagnostica con il clic sinistro per il primo posto e il destro per il secondo. Funziona anche in Moduli. Due rami collegati allo stesso circuito condividono il posto. La prima scelta porta il numero **1**, la seconda il **2**.
+
+Al prossimo impulso il sistema prova prima tutti i circuiti ON pronti. Se non c’è abbastanza energia, prova la coppia, poi il primo da solo, infine il secondo da solo. Un guasto, un intervento in recupero o un circuito usurato al 100% escludono quella zona dal calcolo. Se rimane energia, viene conservata per gli altri usi. La sospensione e l’isolamento restano validi anche con due priorità. Un impulso singolo rispetta lo stesso ordine.
+
+![Torace e neurale alimentati insieme con una riserva di 100](grafica/dossier-priorita.png)
+
+Nell’esempio tutti i circuiti sono richiesti. Il torace di livello 3 con batteria assorbe 11 unità, il neurale di livello 3 con visione notturna ne richiede 9. La batteria risparmia un’unità sulla coppia e sei sul gruppo completo. Con capacità 1.000 e riserva al 10%, il margine è l’energia che supera 100.
+
+| Margine | Circuiti alimentati | Consumo |
+| --- | --- | ---: |
+| 0–8 | Nessuno | 0 |
+| 9–10 | Neurale | 9 |
+| 11–18 | Torace | 11 |
+| 19–38 | Torace e neurale | 19 |
+| Da 39 | Tutto il gruppo | 39 |
+
+Se vuoi mantenere il visore anche con un margine di 11, seleziona il neurale e premi **P** per scambiare le due priorità. Premi **2** sulla seconda per rimuoverla. **P** sulla prima cancella entrambe. Spegnere il primo circuito cancella entrambe le scelte, spegnere il secondo conserva la prima. Le priorità valgono per la sola missione corrente.
+
+### Recupero e stress
 
 I tempi T sono passi della simulazione in missione. Aprire il Dossier sospende il conteggio. Dopo l'operazione servono 64 più 32 passi per livello. Un agente può partire subito, con i bonus opzionali della zona temporaneamente sospesi. Il recupero residuo segue la persona anche in riserva. La rigenerazione dei circuiti guasti richiede da 48 a 160 passi e si azzera a inizio missione.
 
@@ -92,7 +123,9 @@ Con il **clic destro** vicino a un punto diagnostico selezioni la zona corrispon
 
 La visione segue l’agente controllato direttamente e usa gli effetti OpenGL con `--vga`. La termografia evidenzia le sagome disegnate, senza rivelare unità nascoste. Passo felpato e mimetismo modificano l’aspetto visivo. Non cambiano le regole di percezione dell’IA. Il filtro ionico agisce sulle interferenze elettriche, non sui gas.
 
-**Tornare alla vista normale.** In missione apri Innesti o Moduli, seleziona un agente con un modulo Occhi e premi **O** oppure fai clic sul pulsante accanto al nome. **VISTA BASE** nasconde il filtro termico, la visione notturna o la lente 2×. Premi di nuovo O per ripristinare il visore. **IN ATTESA** indica che hai scelto il visore ma il circuito neurale non è alimentato. **VISORE ON** indica che è pronto. La visuale segue l’agente controllato. Ogni agente ricorda la propria scelta fino alla fine della missione. Il comando lascia invariati i consumi e gli altri effetti neurali.
+**Visore sul campo.** In missione premi **Maiusc + F10** per alternare il modulo Occhi dell’agente che controlli e la vista normale senza aprire il Dossier. Per esempio, con la lente 2× puoi controllare i fianchi e poi tornare sul bersaglio. Il monitor degli innesti può restare su un compagno. Serve un modulo Occhi installato. Tieni premuto il tasto e la visuale cambia una sola volta. F10 da solo cambia il colore degli impermeabili e Ctrl + F10 mostra o nasconde il pannello di gioco.
+
+**Preparare un compagno.** In Innesti o Moduli seleziona l’agente e premi **O** oppure fai clic sul pulsante accanto al nome. **VISTA BASE** nasconde il filtro termico, la visione notturna o la lente 2×. Premi di nuovo O per ripristinare il visore. **IN ATTESA** indica che hai scelto il visore ma il circuito neurale non è alimentato. **VISORE ON** indica che è pronto. La visuale segue l’agente controllato. Ogni agente ricorda la propria scelta fino alla fine della missione. Il comando lascia invariati i consumi e gli altri effetti neurali.
 
 ![Tre stati del visore con il pulsante accanto al nome dell’agente](grafica/dossier-visore.png)
 
@@ -132,4 +165,6 @@ Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conse
 
 [Simulazione](opengl/cyber.inc) · [Disegno e interfaccia](opengl/cyber_ui.inc) · [Shader](opengl/cyber_shader.inc) · [Prove](opengl/cyber_test.inc) · [Risultati](opengl/prove/dossier.txt) · [Confronti degli sprite](opengl/prove/cyber.txt)
 
-Per provare laboratorio, visori, migrazione e resa VGA usa `./analysis/verifica-clinica.sh 1280x720`. Usa `./analysis/verifica-clinica.sh all` per confrontare la clinica e l’officina a tutte e tre le risoluzioni. Il [controllo della scala](verifica-scala-clinica.py) esclude il bordo nero della finestra più piccola e verifica che ogni pixel del pannello si ripeta esattamente in blocchi da 2 × 2 e 3 × 3. Per rigenerare la galleria usa `./analysis/cattura-dossier.sh`. Le prove usano un deposito isolato, un profilo temporaneo e una missione a finestra nascosta. Per verificare i confini delle maschere usa `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 1280x720 innesti`.
+La prova delle priorità usa le 20 coppie ordinate dei cinque circuiti e 46 margini da 0 a 45, con e senza batteria. Per ciascuno dei 1.840 casi confronta previsione, circuiti effettivamente alimentati e addebito. Prova anche guasti, recupero, isolamento, sospensione e impulso singolo.
+
+La riga `GL cyber quick visor` documenta la prova degli eventi di tastiera simulati per tutti e tre i moduli Occhi, anche con un compagno selezionato nel Dossier e con il neurale senza alimentazione. Per provare laboratorio, visori, migrazione e resa VGA usa `./analysis/verifica-clinica.sh 1280x720`. Usa `./analysis/verifica-clinica.sh all` per confrontare la clinica e l’officina a tutte e tre le risoluzioni. Il [controllo della scala](verifica-scala-clinica.py) esclude il bordo nero della finestra più piccola e verifica che ogni pixel del pannello si ripeta esattamente in blocchi da 2 × 2 e 3 × 3. Per rigenerare la galleria usa `./analysis/cattura-dossier.sh`. Le prove usano un deposito isolato, un profilo temporaneo e una missione a finestra nascosta. Per verificare i confini delle maschere usa `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 1280x720 innesti`.

@@ -24,9 +24,14 @@ grep -Eq '^GL career uniforms=[1-9]' "$log"
 ffmpeg -y -loglevel error -framerate 125/6 -start_number 150 -i "$dir/dossier-%03d.bmp" -frames:v 80 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 9 -movflags +faststart grafica/dossier-carriera.mp4
 ffmpeg -y -loglevel error -start_number 143 -i "$dir/dossier-%03d.bmp" -vf 'vflip,crop=416:480:24:128,tile=4x1' -frames:v 1 grafica/dossier-ritratti.png
 grep -q '^GL cyber clinic' "$log"
+grep -q '^GL cyber field monitor,' "$log"
+ffmpeg -y -loglevel error -i "$dir/dossier-083.bmp" -vf 'vflip,crop=500:220:780:46' -frames:v 1 grafica/dossier-monitor.png
+grep -q '^GL dossier agent picker,' "$log"
+ffmpeg -y -loglevel error -i "$dir/confronto-cure.bmp" -vf 'crop=216:22:8:45,scale=864:88:flags=neighbor' -frames:v 1 grafica/dossier-agenti.png
 ffmpeg -y -loglevel error -i "$dir/confronto-cure.bmp" -frames:v 1 grafica/dossier-confronto-cure.png
 ffmpeg -y -loglevel error -i "$dir/fisioterapia.bmp" -frames:v 1 grafica/dossier-fisioterapia.png
 ffmpeg -y -loglevel error -i "$dir/clinica-riserva.bmp" -frames:v 1 grafica/dossier-riserva.png
+ffmpeg -y -loglevel error -i "$dir/clinica-priorita.bmp" -frames:v 1 grafica/dossier-priorita.png
 ffmpeg -y -loglevel error -i "$dir/avviso-carriera.bmp" -frames:v 1 grafica/dossier-avviso-carriera.png
 ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/clinica-%03d.bmp" -vf "select='eq(n,8)+eq(n,16)+eq(n,26)',vflip,crop=808:56:444:90,tile=1x3" -frames:v 1 grafica/dossier-visore.png
 ffmpeg -y -loglevel error -i "$dir/clinica-016.bmp" -vf vflip -frames:v 1 grafica/dossier-sospensione.png

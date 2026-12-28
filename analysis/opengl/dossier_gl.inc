@@ -55,6 +55,37 @@ static void arc_panel(int w,int h){
     arc_draw();
     arc_present(w,h,1);
 }
+// A single optional, read-only forecast follows the pinned squad slot.
+// Weapon timers and any medal already occupy the rows above it.
+static int field_rows(int toast){
+    int rows=bench_rows(toast);
+    if(ingame.DisplayMode!=DpM_ENGINEPLY || !execute_commands)return rows;
+    for(int a=0;a<4;a++){
+        const Bus *b=bus+a;
+        if(!b->monitor)continue;
+        const struct Thing *t=arc_person(a);
+        if(!t || t->Health<=0)continue;
+        if(!rows && !toast){arc_prepare();memset(arc_buf,0,sizeof arc_buf);}
+        int ticks=ticks_to_pulse(a),y=(toast?82:32)+18*rows;
+        PulsePlan p=plan_after_ticks(a,t,ticks);
+        int color=!p.demand?43:!p.cost?222:p.cost<p.demand?254:142;
+        ink(399,y,234,28,17);ink(399,y,2,28,color);
+        label(405,y+3,1,15,"%02d %s",a+1,b->one_pulse?"SINGOLO":b->standby?"SOSPESO":"INNESTI");
+        label(474,y+3,1,15,"%2d T",ticks);
+        label(506,y+3,1,color,"%2d/%d",p.cost,p.demand);
+        label(555,y+3,1,15,"DOPO %5d",t->U.UPerson.Energy-p.cost);
+        const char *names[]={"GAM","BRA","TOR","NEU","PEL"};
+        for(int z=0;z<5;z++){
+            int x=405+45*z,live=p.mask&(1<<z);
+            int requested=(aug[staff_id(a)].enabled&(1<<z)) && implant_level(a,z);
+            ink(x,y+13,42,11,live?131:20);
+            label(x+6,y+15,1,live?142:requested?222:43,"%s %s",live?"+":requested?"-":" ",names[z]);
+        }
+        ink(402,y+26,229*(17-ticks)/16,1,color);
+        return rows+1;
+    }
+    return rows;
+}
 static void arc_toast(int w,int h,int id,unsigned elapsed){
     memset(arc_buf,0,sizeof arc_buf);arc_tick=elapsed/40;
     float t=SDL_min(1.f,SDL_min(elapsed/280.f,(3200.f-elapsed)/350.f));
@@ -65,7 +96,7 @@ static void arc_toast(int w,int h,int id,unsigned elapsed){
     label(x+50,y+21,1,15,"%s",titles[id]);
     label(x+50,y+35,1,43,"SHIFT F9  DOSSIER  %02d / %02d",arc_count(0,BADGES),BADGES);
     ink(x+1,y+48,232*(3200-elapsed)/3200,1,hue+14);
-    bench_rows(1);
+    field_rows(1);
     arc_present(w,h,0);
 }
 #include "dossier_test.inc"
@@ -98,7 +129,22 @@ static void arc_capture(int w,int h){
             cycle_gun[0][0]=frames<88?
                 (GunCycle){.reason=VENT_GUN,.period=20,.delay=88-frames,.feed_after_vent=1}:
                 (GunCycle){.reason=FEED_GUN,.period=18,.delay=106-frames};
+            // Show the same emergency pair as the clinic example, only in this capture.
+            union Mod mods=agent->U.UPerson.UMod;
+            int energy=agent->U.UPerson.Energy,capacity=agent->U.UPerson.MaxEnergy;
+            Anatomy body=*body_of(0);
+            Augment requests=aug[staff_id(0)];
+            Bus previous=bus[0];
+            agent->U.UPerson.UMod.Mods=0x46db;
+            agent->U.UPerson.Energy=119;agent->U.UPerson.MaxEnergy=1000;
+            *body_of(0)=(Anatomy){0};
+            body_of(0)->fitted[CORE]=2;body_of(0)->fitted[EYES]=2;
+            aug[staff_id(0)]=(Augment){.enabled=31};
+            bus[0]=(Bus){.clock=frames-68,.monitor=1,.priority=3,.secondary=4};
             arc_toast(w,h,60,(frames-60)*64);
+            bus[0]=previous;aug[staff_id(0)]=requests;*body_of(0)=body;
+            agent->U.UPerson.UMod=mods;
+            agent->U.UPerson.Energy=energy;agent->U.UPerson.MaxEnergy=capacity;
             cycle_gun[0][0]=saved;agent->U.UPerson.CurrentWeapon=weapon;
         }else arc_toast(w,h,60,(frames-60)*64);
     }
@@ -200,7 +246,7 @@ static void arc_render(int w,int h){
         arc_read++;arc_start=0;
     }
     if(arc_read==arc_write){
-        if(bench_rows(0))arc_present(w,h,0);
+        if(field_rows(0))arc_present(w,h,0);
         return;
     }
     arc_prepare();
@@ -210,6 +256,8 @@ static void arc_render(int w,int h){
 extern int __real_SDL_PollEvent(SDL_Event *);
 int __wrap_SDL_PollEvent(SDL_Event *event){
     int ok=__real_SDL_PollEvent(event);
+    while(ok && event && context && window && frames && event->type==SDL_KEYDOWN && field_visor_key(&event->key))
+        ok=__real_SDL_PollEvent(event);
     if(!ok || !event || !context || !window || !frames || event->type!=SDL_KEYDOWN ||
        event->key.keysym.sym!=SDLK_F9 || !(event->key.keysym.mod&KMOD_SHIFT) || event->key.repeat || !arc_active())return ok;
     bench_confirm=0;staff_edit=staff_damage=0;arc_load();arc_prepare();kit_begin();clinic_select();

@@ -45,6 +45,7 @@
     arc_key(SDLK_s);CHECK(!bus[0].standby);
     arc_key(SDLK_b);CHECK(!bus[0].reserve_mode);
     arc_key(SDLK_i);CHECK(!bus[0].solo);
+    arc_key(SDLK_m);clinic_click(SDL_BUTTON_LEFT,479,46);CHECK(!bus[0].monitor);
     ingame.DisplayMode=DpM_ENGINEPLY;
     struct Thing keep=*agent;
     agent->U.UPerson.UMod.Mods=0x46db;
@@ -65,10 +66,33 @@
         Bus original=bus[0];
         int energy=agent->U.UPerson.Energy;
         arc_key(SDLK_o);CHECK(!bus[0].plain_view && !field_vision());
+        SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F10,.mod=KMOD_LSHIFT}};
+        CHECK(!field_visor_key(&key) && !bus[0].plain_view);
         for(int mode=1;mode<=3;mode++){
             body_of(0)->fitted[EYES]=mode;
             CHECK(field_vision()==mode);
             int draw=pulse_plan(0,agent).cost;
+            arc_agent=1;
+            int mods[]={0,KMOD_CTRL,KMOD_SHIFT|KMOD_ALT,KMOD_SHIFT|KMOD_CTRL,KMOD_SHIFT|KMOD_GUI,KMOD_SHIFT|KMOD_MODE};
+            for(unsigned i=0;i<SDL_arraysize(mods);i++){
+                key.keysym.mod=mods[i];CHECK(!field_visor_key(&key) && field_vision()==mode);
+            }
+            key.keysym.mod=KMOD_RSHIFT|KMOD_NUM;
+            key.type=SDL_KEYUP;CHECK(!field_visor_key(&key) && field_vision()==mode);
+            key.type=SDL_KEYDOWN;key.keysym.sym=SDLK_F9;CHECK(!field_visor_key(&key));
+            key.keysym.sym=SDLK_F10;
+            agent->Health=0;CHECK(!field_visor_key(&key) && !field_vision());
+            agent->Health=60;
+            ingame.DisplayMode=DpM_PURPLEMNU;CHECK(!field_visor_key(&key));
+            ingame.DisplayMode=DpM_ENGINEPLY;
+            CHECK(field_visor_key(&key) && !field_vision() && bus[0].plain_view);
+            key.repeat=1;CHECK(field_visor_key(&key) && bus[0].plain_view);
+            key.repeat=0;key.keysym.mod=KMOD_LSHIFT;
+            bus[0].online=0;CHECK(field_visor_key(&key) && !bus[0].plain_view && !field_vision());
+            bus[0].online=original.online;
+            CHECK(arc_agent==1 && !bus[1].plain_view && field_vision()==mode);
+            CHECK(!memcmp(&bus[0],&original,sizeof original) && agent->U.UPerson.Energy==energy);
+            arc_agent=0;
             clinic_click(SDL_BUTTON_RIGHT,382,47);clinic_click(SDL_BUTTON_LEFT,474,66);
             clinic_click(SDL_BUTTON_LEFT,381,47);clinic_click(SDL_BUTTON_LEFT,382,67);
             CHECK(field_vision()==mode);
@@ -83,6 +107,7 @@
             bus[0].online=original.online;CHECK(!field_vision());
             arc_key(SDLK_o);CHECK(field_vision()==mode);
             player->DirectControl[0]=0;CHECK(!field_vision());
+            CHECK(!field_visor_key(&key));
             if(mode==1)CHECK(thermal_equipped());
             player->DirectControl[0]=agent->ThingOffset;
         }
@@ -90,6 +115,7 @@
         player->DirectControl[0]=direct;
         CHECK(!memcmp(&bus[0],&original,sizeof original));
         fprintf(stderr,"GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked\n");
+        fprintf(stderr,"GL cyber quick visor, direct control, modifiers, repeat, standby and energy checked\n");
     }
     PulsePlan preview=pulse_plan(0,agent);
     CHECK(preview.mask==31 && preview.cost==41 && preview.demand==41);
@@ -197,6 +223,114 @@
     agent->U.UPerson.Energy=544;drive_pulse(0,agent);
     CHECK(bus[0].online==31 && agent->U.UPerson.Energy==500);
     arc_key(SDLK_b);CHECK(!bus[0].reserve_mode && drive_margin(0,agent)==400);
+    {
+        struct Thing original=*agent;
+        Bus previous=bus[0];
+        int id=staff_id(0),saved_lab=clinic_lab,saved_zone=clinic_zone;
+        Augment requests=aug[id];
+        Anatomy prior=*body;
+        *body=(Anatomy){0};
+        body->fitted[EYES]=2;
+        aug[id]=(Augment){.enabled=31};
+        const char *saved_message=arc_msg;
+        // Every ordered pair, with and without a chest battery. Use known
+        // draws rather than the live discount routine as the reference.
+        int trials=0;
+        for(int battery=0;battery<=1;battery++){
+            body->fitted[CORE]=battery?2:0;
+            const int cost[]={7,8,10+battery,9,10};
+            int full=battery?39:44;
+            for(int i=0;i<5;i++)for(int j=0;j<5;j++)if(i!=j){
+                int pair=cost[i]+cost[j];
+                if(battery && (i==2 || j==2))pair-=(pair-cost[2])/5;
+                for(int budget=0;budget<=45;budget++){
+                    agent->U.UPerson.Energy=100+budget;
+                    bus[0]=(Bus){.priority=i+1,.secondary=j+1};
+                    int mask=0,draw=0;
+                    if(budget>=full){mask=31;draw=full;}
+                    else if(budget>=pair){mask=(1<<i)|(1<<j);draw=pair;}
+                    else if(budget>=cost[i]){mask=1<<i;draw=cost[i];}
+                    else if(budget>=cost[j]){mask=1<<j;draw=cost[j];}
+                    PulsePlan p=plan_after_ticks(0,agent,ticks_to_pulse(0));
+                    drive_pulse(0,agent);
+                    CHECK(p.demand==full && p.mask==mask && p.cost==draw &&
+                        bus[0].online==(unsigned)mask && agent->U.UPerson.Energy==100+budget-draw);
+                    trials++;
+                }
+            }
+        }
+        bus[0]=(Bus){0};clinic_lab=0;clinic_zone=MODGRP_CHEST;
+        arc_key(SDLK_2);CHECK(!bus[0].secondary);
+        arc_key(SDLK_p);arc_key(SDLK_2);CHECK(bus[0].priority==3 && !bus[0].secondary);
+        clinic_zone=MODGRP_BRAIN;
+        clinic_click(SDL_BUTTON_RIGHT,306,312);CHECK(!bus[0].secondary);
+        clinic_click(SDL_BUTTON_RIGHT,230,312);CHECK(bus[0].secondary==4);
+        clinic_click(SDL_BUTTON_RIGHT,305,326);CHECK(!bus[0].secondary);
+        arc_key(SDLK_KP_2);CHECK(bus[0].secondary==4 && !bus[1].secondary);
+        agent->U.UPerson.Energy=119;
+        CHECK(!field_rows(0) && !bus[0].monitor);
+        clinic_click(SDL_BUTTON_LEFT,478,46);clinic_click(SDL_BUTTON_LEFT,623,46);
+        clinic_click(SDL_BUTTON_LEFT,479,45);clinic_click(SDL_BUTTON_LEFT,479,70);
+        clinic_click(SDL_BUTTON_RIGHT,479,46);CHECK(!bus[0].monitor);
+        clinic_click(SDL_BUTTON_LEFT,479,46);CHECK(bus[0].monitor);
+        clinic_click(SDL_BUTTON_LEFT,622,69);CHECK(!bus[0].monitor);
+        arc_key(SDLK_m);arc_key(SDLK_RIGHT);
+        CHECK(arc_agent==1 && bus[0].monitor && !bus[1].monitor);
+        arc_key(SDLK_m);CHECK(!bus[0].monitor && bus[1].monitor);
+        arc_key(SDLK_LEFT);clinic_zone=MODGRP_BRAIN;
+        arc_key(SDLK_m);CHECK(bus[0].monitor && !bus[1].monitor);
+        Bus pinned=bus[0];
+        CHECK(field_rows(0)==1 && arc_buf[32][399]==arc_rgb[254]);
+        CHECK(arc_buf[50][411]==arc_rgb[222] && arc_buf[50][501]==arc_rgb[142] &&
+              arc_buf[50][546]==arc_rgb[142] && arc_buf[50][591]==arc_rgb[222]);
+        CHECK(!memcmp(&bus[0],&pinned,sizeof pinned) && agent->U.UPerson.Energy==119);
+        agent->U.UPerson.Energy=100;
+        CHECK(field_rows(0)==1 && arc_buf[32][399]==arc_rgb[222]);
+        agent->U.UPerson.Energy=139;
+        CHECK(field_rows(0)==1 && arc_buf[32][399]==arc_rgb[142]);
+        agent->U.UPerson.Energy=119;
+        arc_key(SDLK_s);CHECK(field_rows(0)==1 && arc_buf[32][399]==arc_rgb[43]);
+        arc_key(SDLK_u);
+        CHECK(field_rows(0)==1 && arc_buf[32][399]==arc_rgb[254] && bus[0].one_pulse);
+        arc_key(SDLK_s);
+        int hp=agent->Health;agent->Health=0;CHECK(!field_rows(0));agent->Health=hp;
+        CHECK(!memcmp(&bus[0],&pinned,sizeof pinned) && agent->U.UPerson.Energy==119);
+        arc_key(SDLK_m);CHECK(!field_rows(0));
+        arc_key(SDLK_m);
+        fprintf(stderr,"GL cyber field monitor, input bounds, transfer, pulse states and overlay order checked\n");
+        arc_draw();
+        CHECK(arc_buf[134][349]==arc_rgb[254] && arc_buf[161][349]==arc_rgb[142]);
+        SDL_Surface *pair_view=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+        CHECK(pair_view && SDL_SaveBMP(pair_view,"clinica-priorita.bmp")==0);
+        SDL_FreeSurface(pair_view);
+        arc_key(SDLK_m);
+        arc_key(SDLK_p);CHECK(bus[0].priority==4 && bus[0].secondary==3);
+        clinic_zone=MODGRP_CHEST;arc_key(SDLK_p);
+        CHECK(bus[0].priority==3 && bus[0].secondary==4);
+        bus[0].fault[2]=2;
+        CHECK(plan_after_ticks(0,agent,1).mask==8 && plan_after_ticks(0,agent,2).mask==12);
+        bus[0].fault[2]=0;aug[id].recovery[3]=3;
+        CHECK(plan_after_ticks(0,agent,2).mask==4 && plan_after_ticks(0,agent,3).mask==12);
+        aug[id].recovery[3]=0;body->wear[2]=100;
+        CHECK(pulse_plan(0,agent).mask==8);
+        body->wear[2]=0;
+        arc_key(SDLK_i);CHECK(pulse_plan(0,agent).mask==4);
+        arc_key(SDLK_i);arc_key(SDLK_s);
+        CHECK(!pulse_plan(0,agent).mask && active_plan_after_ticks(0,agent,1).mask==12);
+        arc_key(SDLK_u);drive_pulse(0,agent);
+        CHECK(agent->U.UPerson.Energy==100 && bus[0].online==12 && !bus[0].one_pulse && bus[0].standby);
+        arc_key(SDLK_s);clinic_zone=MODGRP_BRAIN;
+        arc_key(SDLK_SPACE);arc_key(SDLK_2);
+        CHECK(!bus[0].secondary && bus[0].priority==3);
+        arc_key(SDLK_SPACE);arc_key(SDLK_2);clinic_zone=MODGRP_CHEST;
+        arc_key(SDLK_SPACE);CHECK(!bus[0].priority && !bus[0].secondary);
+        arc_key(SDLK_SPACE);arc_key(SDLK_p);clinic_zone=MODGRP_BRAIN;arc_key(SDLK_2);
+        clinic_zone=MODGRP_CHEST;arc_key(SDLK_p);
+        CHECK(!bus[0].priority && !bus[0].secondary);
+        *agent=original;*body=prior;aug[id]=requests;bus[0]=previous;
+        clinic_zone=saved_zone;clinic_lab=saved_lab;arc_msg=saved_message;
+        fprintf(stderr,"GL cyber priority pairs=%d battery, fallback, isolation, standby and controls checked\n",trials);
+    }
     {
         struct Thing original=*agent;
         Bus previous=bus[0];
