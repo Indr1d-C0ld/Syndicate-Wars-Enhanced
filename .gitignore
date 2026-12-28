@@ -39,8 +39,11 @@
 !/analysis/opengl/prove/coperture.txt
 !/analysis/opengl/prove/cyber.txt
 !/analysis/opengl/prove/deviazione-incendio.txt
+!/analysis/opengl/prove/percorso-alternativo.txt
 !/analysis/opengl/prove/fumo-stradale.txt
 !/analysis/opengl/prove/percorso-tattico.txt
+!/analysis/opengl/prove/percorsi-squadra.txt
+!/analysis/opengl/prove/percorso-macerie.txt
 !/analysis/opengl/prove/dossier.txt
 !/analysis/opengl/prove/incendi.txt
 !/analysis/opengl/prove/mappe-sprite.txt
@@ -52,7 +55,11 @@
 !/analysis/grafica/
 /analysis/grafica/*
 !/analysis/grafica/deviazione-incendio.svg
+!/analysis/grafica/percorso-alternativo.svg
 !/analysis/grafica/percorso-tattico.png
+!/analysis/grafica/percorsi-squadra.png
+!/analysis/grafica/percorso-macerie.png
+!/analysis/grafica/passo-macerie.png
 !/analysis/grafica/dossier*.png
 !/analysis/grafica/dossier*.mp4
 !/analysis/grafica/dossier.html

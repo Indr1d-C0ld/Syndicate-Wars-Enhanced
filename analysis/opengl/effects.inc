@@ -14,6 +14,10 @@ static void stage_retreat(void);
 static void stage_navigation(void);
 static void draw_tracks(void);
 static void draw_drill(void);
+static int guide_enabled;
+enum { ROUTE_UNCHANGED, ROUTE_FLANK, ROUTE_OPENING, ROUTE_QUEUED, REPORT_TURNS=32 };
+typedef struct {int state,before,after;unsigned tick;} RouteReport;
+static int guide_report(int,RouteReport *);
 static int guide_key(const SDL_KeyboardEvent *key);
 static void draw_route_guide(void);
 static int guide_count;
@@ -91,7 +95,20 @@ static const char *plume_fragment=
 "if(d>1u && params.w>float(d)+2.)discard;"
 "float r=length(uv);float alpha=paint.a;vec3 c=paint.rgb;int kind=int(params.x);"
 "if(((kind>=33 && kind<=36)||kind==42||kind==43) && maskedCases && (texelFetch(occupants,p,0).b&128u)!=0u)discard;"
-"if(kind==42||kind==43){vec2 q=abs(uv);float e=kind==42?max(abs(uv.x+.88*q.y-.29)-.18,q.y-.66):abs(q.x+q.y-.65)-.10;"
+// Each numbered squad destination occupies just one masked billboard.
+"if(kind==43 && params.z>0.){ivec2 cell=ivec2(floor(uv*5.+vec2(1.5,2.5)));"
+"bool digit=cell.x>=0 && cell.x<3 && cell.y>=0 && cell.y<5 && ((int(params.z)>>(3*cell.y+cell.x))&1)==1;"
+"float aa=.55*fwidth(r);float border=1.-smoothstep(.085-aa,.085+aa,abs(r-.79));"
+"c=digit?vec3(1.):mix(vec3(.015,.05,.11),c,border);alpha*=1.-smoothstep(.96-aa,.96+aa,r);}"
+// Two amber brake bars behind the slot-coloured arrow on slow ground.
+"else if(kind==42 && params.z>0.){vec2 q=abs(uv);"
+"float bars=max(abs(abs(uv.x+.53)-.19)-.095,q.y-.53);"
+"float tip=max(abs(uv.x+.83*q.y-.60)-.15,q.y-.63);"
+"float aa=clamp(.48*fwidth(uv.x),.035,.10);"
+"c=mix(vec3(.015,.04,.07),c,1.-smoothstep(-aa,aa,tip));"
+"c=mix(c,vec3(1.,.61,.07),1.-smoothstep(-aa,aa,bars));"
+"alpha*=1.-smoothstep(.10,.10+aa,min(bars,tip));}"
+"else if(kind==42||kind==43){vec2 q=abs(uv);float e=kind==42?max(abs(uv.x+.88*q.y-.29)-.18,q.y-.66):abs(q.x+q.y-.65)-.10;"
 "float aa=clamp(.52*fwidth(e),.04,.18);float line=1.-smoothstep(-aa,aa,e);"
 "c=mix(vec3(.015,.07,.11),c,line);alpha*=1.-smoothstep(.17,.17+aa,e);}"
 "else if(kind==33){float n=noise2(uv*5.+params.z);float d=r+.41*(n-.5);"

@@ -73,5 +73,6 @@ GL dossier captures=5 scales=1,2,3 pixel_mismatches=0
 GL remote monitor states=4 standby_after_pulse=1
 GL monitor captures=11 scales=1,2,3 pixel_mismatches=0
 GL weapon timer phases=3 scales=1,2,3 pixel_mismatches=0
+GL route reports states=4 scales=1,2,3 overlap=0 pixel_mismatches=0
 GL weapon gauge captures=6 scales=1,2,3 pixel_mismatches=0
 GL care panels=2 native=640x360 modes=3 controls=4 overflow=0 pixel_mismatches=0

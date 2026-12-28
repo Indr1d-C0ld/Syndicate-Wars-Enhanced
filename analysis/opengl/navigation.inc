@@ -5,16 +5,19 @@ enum { NAV_SIDE=25, GRID_N=NAV_SIDE*NAV_SIDE, NODE_N=GRID_N+2*GAP_LIMIT+1, LEG_N
 typedef struct {float x,z;} NavPoint;
 typedef struct {
     NavPoint path[LEG_N],goal,focus,prior;
-    int count,next,uid,target,target_uid,group,sector,stalled,waiting,portal,withdraw;
+    int count,next,uid,target,target_uid,group,sector,stalled,waiting,portal,withdraw,alternative;
     unsigned retry,until,stamp,last_dust,failed_at;
 } Route;
 #include "navigation_fx.inc"
 static Route routes[THINGS_LIMIT];
 static unsigned nav_turn;
 static int nav_cursor=1;
-static int guide_enabled;
+// Keep messages out of route state. A failed search leaves the path intact.
+typedef struct {const Route *route;int uid;unsigned until;NavPoint goal;RouteReport report;} RouteReceipt;
+static RouteReceipt guide_reports[4];
 static void reset_navigation(void){
     guide_enabled=0;
+    memset(guide_reports,0,sizeof guide_reports);
     clear_tracks();
     memset(routes,0,sizeof routes);nav_turn=0;nav_cursor=1;
 }
@@ -142,7 +145,22 @@ static float nav_edge(struct Thing *t,NavPoint a,NavPoint b,int *portal){
     return d*(1+1.6f*rough/samples);
 }
 typedef struct {NavPoint p;float cost,estimate;int prev,via,closed;} NavNode;
-static int plan_path(struct Thing *t,NavPoint goal,Route *out,int busy){
+// An explicit request can exclude one passage or the side of a burning
+// cell used by the current route. No temporary obstacles enter the map.
+typedef struct {int portal,along_z,side;NavPoint centre;} RouteAvoid;
+static int crossing_side(const RouteAvoid *avoid,NavPoint a,NavPoint b){
+    float u=avoid->along_z?a.z-avoid->centre.z:a.x-avoid->centre.x;
+    float v=avoid->along_z?b.z-avoid->centre.z:b.x-avoid->centre.x;
+    if((u<0)==(v<0))return 0;
+    float f=u/(u-v);
+    float side=avoid->along_z?a.x+(b.x-a.x)*f-avoid->centre.x:a.z+(b.z-a.z)*f-avoid->centre.z;
+    return side<0?-1:1;
+}
+static int crosses_gap(const struct Thing *t,int portal,NavPoint a,NavPoint b){
+    const Gap *g=gaps+portal-1;
+    return gap_cut(g,a.x,a.z,b.x-a.x,b.z-a.z,SDL_max(48,t->Radius)+6);
+}
+static int search_path(struct Thing *t,NavPoint goal,Route *out,int busy,const RouteAvoid *avoid){
     NavPoint from=nav_pos(t);
     if(!nav_safe(goal) || nav_dist(from,goal)>3072)return 0;
     NavNode nodes[NODE_N]={0};
@@ -182,6 +200,11 @@ static int plan_path(struct Thing *t,NavPoint goal,Route *out,int busy){
             if(cur<GRID_N && i<GRID_N && (abs(i/NAV_SIDE-cur/NAV_SIDE)>1 || abs(i%NAV_SIDE-cur%NAV_SIDE)>1))continue;
             float d=nav_dist(a->p,b->p);
             if(d>320 || a->cost+d>=b->cost)continue;
+            if(avoid){
+                if(avoid->portal){
+                    if(crosses_gap(t,avoid->portal,a->p,b->p))continue;
+                }else if(crossing_side(avoid,a->p,b->p)==avoid->side)continue;
+            }
             if(out->sector && d>0){
                 float x=b->p.x-a->p.x,z=b->p.z-a->p.z;
                 float f=SDL_clamp(((out->focus.x-a->p.x)*x+(out->focus.z-a->p.z)*z)/(d*d),0.f,1.f);
@@ -196,6 +219,9 @@ static int plan_path(struct Thing *t,NavPoint goal,Route *out,int busy){
         }
     }
     return 0;
+}
+static int plan_path(struct Thing *t,NavPoint goal,Route *out,int busy){
+    return search_path(t,goal,out,busy,NULL);
 }
 static int combat_target(struct Thing *t){
     if(t->Type!=TT_PERSON || !t->PTarget || t->U.UPerson.Within || !defender(t) ||
@@ -372,6 +398,63 @@ static int plan_point_route(struct Thing *t,Route *r,int fire,int busy){
     r->next=r->count=0;
     return 0;
 }
+// Find the first side used by the remaining path at the fire's centre
+// line. If the fire has already been passed, do not send the agent back.
+static int route_exclusion(struct Thing *t,const Route *r,RouteAvoid *avoid){
+    if(r->target || r->next<1 || r->next>r->count || r->count>LEG_N)return 0;
+    NavPoint here=nav_pos(t);
+    int fire=ordered_fire(t);
+    *avoid=(RouteAvoid){0};
+    if(fire){
+        avoid->centre=(NavPoint){(fire%128)*256+128,(fire/128)*256+128};
+        avoid->along_z=fabsf(r->goal.z-here.z)>fabsf(r->goal.x-here.x);
+        if(!crossing_side(avoid,here,r->goal))avoid->along_z=!avoid->along_z;
+        if(!crossing_side(avoid,here,r->goal))return 0;
+    }else{
+        if(r->portal<=0 || (unsigned)r->portal>gap_count || !gap_live(gaps+r->portal-1))return 0;
+        avoid->portal=r->portal;
+    }
+    for(int i=r->next-1;i>=0;i--){
+        NavPoint to=r->path[i];
+        if(fire){
+            avoid->side=crossing_side(avoid,here,to);
+            if(avoid->side)return 1;
+        }else if(crosses_gap(t,avoid->portal,here,to))return 1;
+        here=to;
+    }
+    return 0;
+}
+static int alternate_path(struct Thing *t,Route *r){
+    RouteAvoid avoid;
+    if(!route_exclusion(t,r,&avoid))return 0;
+    // Search on a copy. A cul-de-sac must not cancel movement or extend
+    // the lifetime of an otherwise valid path.
+    Route fresh={.uid=r->uid,.group=r->group,.prior=nav_pos(t),.last_dust=r->last_dust,
+                 .retry=env_tick+18,.until=env_tick+150};
+    if(!search_path(t,r->goal,&fresh,0,&avoid))return 0;
+    if(avoid.portal && !fresh.portal)return 0;
+    *r=fresh;
+    return avoid.portal?ROUTE_OPENING:ROUTE_FLANK;
+}
+// Both lengths start at the agent's position at the instant of the search.
+// Use map units, not the A* cost, which includes rubble and congestion.
+static int remaining_distance(NavPoint from,const Route *r){
+    float distance=0;
+    for(int i=r->next-1;i>=0;i--){
+        distance+=nav_dist(from,r->path[i]);
+        from=r->path[i];
+    }
+    return lrintf(distance);
+}
+static void resolve_alternative(struct Thing *t,Route *r){
+    int a=career_slot(t);
+    if(a<0)return;
+    NavPoint here=nav_pos(t);
+    int before=remaining_distance(here,r);
+    int state=alternate_path(t,r);
+    guide_reports[a]=(RouteReceipt){r,r->uid,r->until,r->goal,
+        {state,before,remaining_distance(here,r),env_tick}};
+}
 static void navigation_step(void){
     if(nav_turn==env_tick || !game_col_vects || !game_col_vects_list)return;
     nav_turn=env_tick;
@@ -381,9 +464,14 @@ static void navigation_step(void){
         if(nav_cursor>=THINGS_LIMIT)nav_cursor=1;
         struct Thing *t=things+id;
         Route *r=routes+id;
-        if(!tactical_walker(t) || active_retreat(t))continue;
+        if(!tactical_walker(t) || active_retreat(t)){r->alternative=0;continue;}
+        int requested=r->alternative;
+        r->alternative=0;
         if(route_valid(t,r)){
-            if(!fire_ahead(nav_pos(t),r))continue;
+            if(!fire_ahead(nav_pos(t),r)){
+                if(requested && !r->target){budget--;resolve_alternative(t,r);}
+                continue;
+            }
             // Re-evaluate the same order within the shared search budget.
             // If the direct street has reopened, native walking can resume.
             *r=(Route){0};
@@ -406,7 +494,7 @@ static void navigation_step(void){
     }
 }
 static void cancel_route(Route *r){
-    r->count=r->next=0;r->retry=env_tick+2;
+    r->count=r->next=r->alternative=0;r->retry=env_tick+2;
 }
 static int route_step(struct Thing *t,Route *r,int *dx,int *dz,int stationary){
     NavPoint here=nav_pos(t);

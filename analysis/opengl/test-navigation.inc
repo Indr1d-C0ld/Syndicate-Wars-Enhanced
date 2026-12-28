@@ -48,6 +48,68 @@ static void test_route_corners(struct Thing *a){
     test_map[corner].Flags2=0;
     puts("PASS diagonal detour, live interruption, escape, burnout, closed corner and vertex contact");
 }
+static void test_squad_guide(struct Thing *a,Route *r){
+    SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F7,.mod=KMOD_RCTRL|KMOD_CAPS}};
+    struct Thing saved[3],*team[3];
+    Route prior[3],original=*r;
+    int direct=players[0].DirectControl[0],cursor=nav_cursor;
+    unsigned turn=nav_turn;
+    for(int i=0;i<3;i++){
+        struct Thing *peer=pool+3+i;
+        saved[i]=*peer;prior[i]=routes[3+i];
+        team[i]=players[0].MyAgent[i+1];
+        players[0].MyAgent[i+1]=peer;
+        *peer=*a;peer->ThingOffset=3+i;peer->U.UPerson.UniqueID+=i+1;
+        routes[3+i]=original;routes[3+i].uid=peer->U.UPerson.UniqueID;
+    }
+    players[0].DirectControl[0]=4;
+    GuideLine lines[4];
+    assert(!guide_enabled && guide_key(&key) && guide_enabled==GUIDE_SQUAD);
+    key.repeat=1;assert(guide_key(&key) && guide_enabled==GUIDE_SQUAD);key.repeat=0;
+    assert(collect_guides(lines,1)==15 && guide_budget(lines,64)>4);
+    for(int i=0;i<4;i++)assert(guide_shift(lines,i)==2*i-3);
+    routes[3].target=1;pool[4].Flag2|=TgF2_KnockedOut;pool[5].U.UPerson.GotoZ++;
+    assert(collect_guides(lines,1)==1);
+    routes[3].target=0;pool[4].Flag2&=~TgF2_KnockedOut;pool[5].U.UPerson.GotoZ--;
+    assert(collect_guides(lines,1)==15);
+    key.keysym.mod=KMOD_LSHIFT;
+    assert(guide_key(&key) && guide_enabled==GUIDE_SINGLE && collect_guides(lines,0)==4);
+    key.keysym.mod=KMOD_LCTRL;
+    assert(guide_key(&key) && guide_enabled==GUIDE_SQUAD);
+    players[0].DirectControl[0]=0;
+    assert(collect_guides(lines,1)==15 && !collect_guides(lines,0));
+    int mods[]={KMOD_CTRL|KMOD_SHIFT,KMOD_CTRL|KMOD_ALT,KMOD_CTRL|KMOD_GUI,KMOD_CTRL|KMOD_MODE};
+    for(unsigned i=0;i<SDL_arraysize(mods);i++){
+        key.keysym.mod=mods[i];assert(!guide_key(&key) && guide_enabled==GUIDE_SQUAD);
+    }
+    key.keysym.mod=KMOD_LCTRL;
+    in_network_game=1;assert(!guide_key(&key) && !collect_guides(lines,1));in_network_game=0;
+    pktrec_mode=PktR_PLAYBACK;assert(!guide_key(&key) && !collect_guides(lines,1));pktrec_mode=PktR_NONE;
+    assert(guide_key(&key) && !guide_enabled && !collect_guides(lines,1));
+    assert(!memcmp(r,&original,sizeof original) && nav_turn==turn && nav_cursor==cursor);
+    for(int i=0;i<3;i++){
+        original.uid=pool[3+i].U.UPerson.UniqueID;
+        assert(!memcmp(routes+3+i,&original,sizeof original));
+        players[0].MyAgent[i+1]=team[i];pool[3+i]=saved[i];routes[3+i]=prior[i];
+    }
+    players[0].DirectControl[0]=direct;
+    for(int n=1;n<=4;n++)for(int cap=0;cap<=70;cap++){
+        for(int i=0;i<4;i++)lines[i].count=i<n?GUIDE_LIMIT:0;
+        int expected=cap<n?0:SDL_min(cap,GUIDE_LIMIT);
+        assert(guide_budget(lines,cap)==expected);
+        for(int i=0;i<4;i++){
+            int q=lines[i].quota;
+            assert(q==(i<n?expected/n+(i<expected%n):0));
+            if(!q)continue;
+            assert(!guide_index(lines+i,0));
+            for(int j=1;j<q;j++)assert(guide_index(lines+i,j)>guide_index(lines+i,j-1));
+            if(q>1)assert(guide_index(lines+i,q-1)==GUIDE_LIMIT-1);
+        }
+    }
+    lines[0].count=1;lines[1].count=2;lines[2].count=3;
+    assert(guide_budget(lines,64)==64 && lines[3].quota==58);
+    puts("PASS squad guide four slots, shared goal, 284 budgets, control switch, no route or search changes");
+}
 static void test_route_guide(struct Thing *a,Route *r){
     Route saved=*r;
     SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F7}};
@@ -81,9 +143,100 @@ static void test_route_guide(struct Thing *a,Route *r){
     Route straight={.count=1,.next=1,.path={{5000,3500}}};
     int len=guide_marks(&straight,(NavPoint){4400,3500},marks);
     assert(len==7 && marks[1].pos.x==4918 && marks[1].towards.x>marks[1].pos.x);
+    int patch=city_index(4918,3500);
+    assert(!street[patch].rubble && !guide_rubble(marks[1].pos));
+    street[patch].rubble=env_tick;
+    assert(guide_rubble(marks[1].pos) && guide_rubble((NavPoint){4864,3500}));
+    assert(!guide_rubble(marks[2].pos) && !guide_rubble((NavPoint){4863,3500}));
+    assert(!guide_rubble((NavPoint){-1,3500}) && guide_marks(&straight,(NavPoint){4400,3500},marks)==len);
+    street[patch].fire=env_tick;
+    assert(!guide_marks(&straight,(NavPoint){4400,3500},marks));
+    street[patch].fire=street[patch].rubble=0;
+    assert(guide_marks(&straight,(NavPoint){4400,3500},marks)==len && !guide_rubble(marks[1].pos));
+    puts("PASS rubble guide live surface, adjacent cell, fire priority, clearance and unchanged spacing");
     assert(guide_marks(&straight,(NavPoint){4500,3500},marks)<len && marks[1].pos.x==4918);
     assert(guide_key(&key) && !guide_enabled && !guided_order(a));
     puts("PASS route guide toggle, native zoom, inactive modes, player order, spacing, fire and cancellation");
+}
+// Follow the selected route on a copied walker with the scene held fixed.
+static void walk_choice(struct Thing *agent,Route path){
+    struct Thing walker=*agent;
+    path.last_dust=env_tick;
+    int steps=0,crossed=0;
+    while(path.next && steps<100){
+        NavPoint start=nav_pos(&walker);
+        int dx=24*256,dz=0,via;
+        assert(route_step(&walker,&path,&dx,&dz,0));
+        walker.X+=dx;walker.Z+=dz;
+        assert(nav_edge(&walker,start,nav_pos(&walker),&via)>=0);
+        if(via)crossed=via;
+        steps++;
+    }
+    assert(!path.next && crossed==path.portal && nav_dist(nav_pos(&walker),ordered_point(agent))<10);
+    printf("PASS chosen route steps=%d portal=%d remaining=%.1f\n",steps,crossed,nav_dist(nav_pos(&walker),ordered_point(agent)));
+}
+static void print_choice(const char *label,const Route *r){
+    printf("alternative %s start=%.0f,%.0f",label,r->prior.x,r->prior.z);
+    for(int i=r->next-1;i>=0;i--)printf(" via=%.0f,%.0f",r->path[i].x,r->path[i].z);
+    putchar('\n');
+}
+static void test_alternate_fire(struct Thing *a,Route *r){
+    SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F7,.mod=KMOD_RCTRL|KMOD_LSHIFT}};
+    int direct=players[0].DirectControl[0],cursor=nav_cursor;
+    players[0].DirectControl[0]=a->ThingOffset;
+    Route original=*r;
+    RouteAvoid first,second;
+    assert(route_exclusion(a,r,&first) && first.side && !first.portal);
+    assert(!guide_enabled && !guide_key(&key));
+    guide_enabled=GUIDE_SINGLE;
+    key.repeat=1;assert(guide_key(&key) && !r->alternative);key.repeat=0;
+    key.type=SDL_KEYUP;assert(!guide_key(&key));key.type=SDL_KEYDOWN;
+    key.keysym.mod|=KMOD_ALT;assert(!guide_key(&key));key.keysym.mod=KMOD_LCTRL|KMOD_RSHIFT|KMOD_NUM;
+    a->Flag2|=TgF2_KnockedOut;assert(!guide_key(&key));a->Flag2&=~TgF2_KnockedOut;
+    in_network_game=1;assert(!guide_key(&key));in_network_game=0;
+    pktrec_mode=PktR_PLAYBACK;assert(!guide_key(&key));pktrec_mode=PktR_NONE;
+    r->target=4;assert(!guide_key(&key));r->target=0;
+    RouteReport note;
+    assert(!guide_report(0,&note));
+    assert(guide_key(&key) && guide_key(&key) && r->alternative && guide_enabled==GUIDE_SINGLE);
+    assert(guide_report(0,&note) && note.state==ROUTE_QUEUED);
+    navigation_step(); // Already simulated this tick. No search in the key handler.
+    assert(r->alternative && r->until==original.until && nav_cursor==cursor);
+    players[0].DirectControl[0]=0;
+    env_tick++;navigation_step();
+    assert(!r->alternative && route_valid(a,r) && !nav_dist(r->goal,original.goal));
+    assert(route_exclusion(a,r,&second) && second.side==-first.side);
+    assert(!guide_report(0,&note)); // No direct control in single view.
+    guide_enabled=GUIDE_SQUAD;
+    assert(guide_report(0,&note) && note.state==ROUTE_FLANK && note.before==1168 && note.after==1168);
+    assert(note.tick==env_tick);
+    Route frozen=*r;
+    r->until++;assert(!guide_report(0,&note));r->until--;
+    r->goal.x+=2;assert(!guide_report(0,&note));r->goal.x-=2;
+    int slot=city_index(r->path[r->next-2].x,r->path[r->next-2].z);
+    unsigned fire=street[slot].fire;
+    street[slot].fire=env_tick;assert(!guide_report(0,&note));street[slot].fire=fire;
+    unsigned now=env_tick;
+    env_tick+=REPORT_TURNS-1;assert(guide_report(0,&note));
+    env_tick++;assert(!guide_report(0,&note));env_tick=now;
+    assert(!memcmp(&frozen,r,sizeof frozen));
+    guide_enabled=GUIDE_SINGLE;
+    print_choice("fire-original",&original);
+    print_choice("fire-chosen",r);
+    walk_choice(a,*r);
+    GuideMark marks[GUIDE_LIMIT];
+    assert(guide_marks(r,nav_pos(a),marks)>1 && !nav_dist(marks[0].pos,ordered_point(a)));
+    players[0].DirectControl[0]=a->ThingOffset;
+    assert(guide_key(&key));env_tick++;navigation_step();
+    assert(route_exclusion(a,r,&second) && second.side==first.side);
+    assert(guide_key(&key));
+    a->Flag2|=TgF2_KnockedOut;env_tick++;navigation_step();
+    assert(!r->alternative);a->Flag2&=~TgF2_KnockedOut;
+    assert(guide_key(&key));
+    a->U.UPerson.GotoZ+=128;env_tick++;navigation_step();
+    assert(!r->alternative && !route_valid(a,&original));a->U.UPerson.GotoZ-=128;
+    *r=original;guide_enabled=0;players[0].DirectControl[0]=direct;
+    puts("PASS manual fire flank swap, preserved goal, repeated request, direct control, stale order and knockout");
 }
 static void test_fire_orders(struct Thing *a){
     struct Thing saved=*a;
@@ -113,7 +266,10 @@ static void test_fire_orders(struct Thing *a){
     a->Flag2&=~TgF2_KnockedOut;
     env_tick++;navigation_step();
     assert(route_valid(a,r) && !r->portal && r->next>1);
+    test_rubble_stride(a);
     test_route_guide(a,r);
+    test_squad_guide(a,r);
+    test_alternate_fire(a,r);
     printf("fire detour start=%d,%d fire=%d,%d",a->X>>8,a->Z>>8,x,z);
     for(int i=r->next-1;i>=0;i--)printf(" via=%.0f,%.0f",r->path[i].x,r->path[i].z);
     putchar('\n');
@@ -171,6 +327,34 @@ static void test_fire_orders(struct Thing *a){
     assert(route_valid(a,r) && route_valid(pool+3,routes+3) && !routes[4].retry);
     env_tick++;navigation_step();
     assert(route_valid(pool+4,routes+4));
+    {
+        int direct=players[0].DirectControl[0];
+        SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F7,.mod=KMOD_CTRL|KMOD_SHIFT}};
+        guide_enabled=GUIDE_SQUAD;
+        for(int pass=0;pass<2;pass++){
+            for(int id=2;id<=4;id++){
+                players[0].DirectControl[0]=id;assert(guide_key(&key));
+            }
+            env_tick++;navigation_step();
+            assert(routes[2].alternative+routes[3].alternative+routes[4].alternative==1);
+            int queued=0,changed=0;
+            for(int i=0;i<3;i++){
+                RouteReport note;
+                assert(guide_report(i,&note));
+                queued+=note.state==ROUTE_QUEUED;
+                changed+=note.state==ROUTE_FLANK;
+            }
+            assert(queued==1 && changed==2);
+            env_tick++;navigation_step();
+            for(int id=2;id<=4;id++){
+                Route *choice=routes+id;
+                assert(!choice->alternative && route_valid(pool+id,choice));
+                assert((choice->path[choice->next-2].z==turn.z)==pass);
+            }
+        }
+        guide_enabled=0;players[0].DirectControl[0]=direct;
+        puts("PASS three squad route changes in two ticks, one request per agent and two searches per tick");
+    }
     // Three active orders need the same side street replaced. Two can
     // switch now, and the third gets a turn before the cooldown expires.
     street[spread].fire=++env_tick;env_live++;
@@ -242,6 +426,36 @@ static void test_navigation(void){
     a->Flag2&=~TgF2_KnockedOut;
     assert(route_valid(a,r));
     puts("PASS knocked-out and off-map agents consume no route search or retry delay");
+    {
+        int direct=players[0].DirectControl[0];
+        players[0].DirectControl[0]=a->ThingOffset;
+        SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F7,.mod=KMOD_CTRL|KMOD_SHIFT}};
+        guide_enabled=GUIDE_SINGLE;
+        Route initial=*r;
+        assert(guide_key(&key));env_tick++;navigation_step();
+        assert(route_valid(a,r) && r->portal==2 && !nav_dist(r->goal,initial.goal));
+        RouteReport note;
+        assert(guide_report(0,&note) && note.state==ROUTE_OPENING && note.before==1452 && note.after==1507);
+        print_choice("gap-original",&initial);
+        print_choice("gap-chosen",r);
+        walk_choice(a,*r);
+        assert(guide_key(&key));env_tick++;navigation_step();
+        assert(route_valid(a,r) && r->portal==1);
+        gaps[1].half=70;
+        Route keep=*r;
+        assert(guide_key(&key));env_tick++;navigation_step();
+        assert(!memcmp(&keep,r,sizeof keep));
+        assert(guide_report(0,&note) && note.state==ROUTE_UNCHANGED &&
+               note.after==1452 && note.before==note.after);
+        guide_enabled=0;assert(!guide_report(0,&note));
+        puts("PASS route reports pending, 1168 to 1168, 1452 to 1507, unchanged, squad, hazard and expiry at 32");
+        gaps[1].half=125;
+        Route crossed=*r;crossed.next=1;
+        struct Thing beyond=*a;beyond.Z=4200*256;
+        assert(!alternate_path(&beyond,&crossed));
+        *r=initial;guide_enabled=0;players[0].DirectControl[0]=direct;
+        puts("PASS alternate breach 1 to 2 and back, no change if too narrow or already passed");
+    }
     assert(plan_path(a,ordered_point(a),&check,1) && check.portal==2);
     struct Thing *mate=pool+5,previous=*mate;
     *mate=*a;mate->ThingOffset=5;mate->U.UPerson.UniqueID=15;

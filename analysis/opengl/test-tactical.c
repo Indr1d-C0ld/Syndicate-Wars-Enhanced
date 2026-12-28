@@ -78,6 +78,48 @@ int bul_path_end(int x,int y,int z,int *ex,int *ey,int *ez,int radius,struct Thi
     *status=3;
     return obstruction?obstruction:2;
 }
+// Capture the vector just before the native collision solver. Neither of
+// these fixtures has an enemy target that would require a change of facing.
+short arctan(int dx,int dz){assert(0);return 0;}
+void change_person_angle(struct Thing *t,ubyte angle){assert(0);}
+static struct Thing *stride_actor;
+static int stride_calls,stride_x,stride_z;
+short tactical_displace(struct Thing *t,int dx,int dz){
+    assert(t==stride_actor);
+    stride_calls++;stride_x=dx;stride_z=dz;
+    return 0;
+}
+static void test_rubble_stride(struct Thing *t){
+    int id=t->ThingOffset,k=city_index(t->X>>8,t->Z>>8);
+    assert(k && !street[k].rubble && !street[k].fire);
+    unsigned last=stepped[id],steps=env_steps,slow=env_slow;
+    int speed=t->Speed;
+    Route saved=routes[id];
+    t->Speed=18;stride_actor=t;
+    int nominal_x=0,nominal_z=0;
+    for(int pass=0;pass<3;pass++){
+        street[k].rubble=pass==1?env_tick:0;
+        int dx=18*256,dz=0;
+        stepped[id]=0;routes[id]=saved;stride_calls=0;
+        city_stride(t,&dx,&dz);
+        assert(stepped[id]==env_tick && (dx || dz));
+        if(!pass){nominal_x=dx;nominal_z=dz;}
+        assert(dx==(pass==1?nominal_x*3/4:nominal_x));
+        assert(dz==(pass==1?nominal_z*3/4:nominal_z));
+        stationary_defenders();
+        assert(!stride_calls); // The normal stride already ran this turn.
+        stepped[id]=0;routes[id]=saved;
+        stationary_defenders();stationary_defenders();
+        assert(stride_calls==1 && stepped[id]==env_tick);
+        printf("terrain actor=%d rubble=%d native=%d,%d tactical=%d,%d\n",
+               id,pass==1,dx,dz,stride_x,stride_z);
+        assert(stride_x==dx && stride_z==dz);
+    }
+    assert(env_steps==steps+6 && env_slow==slow+2);
+    t->Speed=speed;stepped[id]=last;routes[id]=saved;
+    env_steps=steps;env_slow=slow;stride_actor=NULL;
+    puts("PASS rubble stride parity on clear, obstructed and reopened street, once per turn");
+}
 #include "test-navigation.inc"
 int main(void){
     test_tile_contacts();
@@ -144,6 +186,7 @@ int main(void){
     defensive_stride(guard,&dx,&dz);
     assert(!active_retreat(guard) && !dx && !dz && stepped[3]!=env_tick);
     guard->Flag2&=~TgF2_KnockedOut;
+    test_rubble_stride(guard);
     defensive_stride(guard,&dx,&dz);
     assert(dz>0 && !dx);
     defensive_stride(guard,&dx,&dz);assert(!dx && !dz);

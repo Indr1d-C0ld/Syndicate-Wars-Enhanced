@@ -260,6 +260,7 @@ fi
 if [[ $profile == ambiente ]]; then
     grep -Eq '^GL street paths clear=[1-9][0-9]* blocked=[1-9][0-9]* asymmetric=0$' "$log"
     grep -Eq '^GL fire detours attempted=[1-9][0-9]* routed=[1-9][0-9]* legs=[1-9][0-9]* mismatches=0$' "$log"
+    grep -Eq '^GL alternate routes tried=8 opposite=[1-8] mismatches=0$' "$log"
     # All eight orders must be accounted for after the first real spread.
     awk -F '[ =]+' '/^GL fire spread tick=20 / {
         ok=($7+$9+$11==8 && $9>0 && $11>0 && $13==$11 && $14=="mismatches" && $15=="0")
@@ -446,6 +447,24 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
         for frame in 60 120 180; do
             grep -Eq "^GL guide frame=$frame marks=[1-9][0-9]* pixels=[1-9][0-9]* HUD mismatches=0$" "$log"
         done
+        if [[ $SWFX_GUIDE_TEST == rubble ]]; then
+            grep -Eq '^GL rubble guide frame=60 warnings=[1-9][0-9]*$' "$log"
+            grep -Eq '^GL street stride actor=49 slowed=[1-9][0-9]* mismatches=0$' "$log"
+            test "$(grep -Ec '^GL street stride actor=[0-9]+ slowed=[0-9]+ mismatches=0$' "$log")" -eq 4
+            awk -F '[ =]' '/^GL rubble guide frame=60 / {initial=$7}
+                /^GL rubble guide frame=180 / {if ($7>=initial) exit 1; seen=1}
+                END {if(!seen) exit 1}' "$log"
+        fi
+        if [[ $SWFX_GUIDE_TEST == squad || $SWFX_GUIDE_TEST == rubble ]]; then
+            # The first snapshot must include the short approaches as well
+            # as the longest one. No frame may overrun a 64-instance draw.
+            awk -F '[ =]' '/^GL guide frame=/ {
+                if ($6>64 || ($4==60 && $6<=16)) exit 1
+            }' "$log"
+            grep -q '^GL squad guide ' "$log"
+        elif grep -q '^GL squad guide ' "$log"; then
+            exit 1
+        fi
         ! grep -q '^GL guide frame=240 ' "$log" || exit 1
     elif grep -q '^GL guide ' "$log"; then
         exit 1

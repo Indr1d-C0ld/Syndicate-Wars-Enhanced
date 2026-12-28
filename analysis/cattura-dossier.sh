@@ -30,6 +30,8 @@ grep -q '^GL cyber remote frame=101 standby=1 queued=0 mask=12 energy=100$' "$lo
 ffmpeg -y -loglevel error -i "$dir/dossier-083.bmp" -i "$dir/dossier-085.bmp" -i "$dir/dossier-091.bmp" -i "$dir/dossier-101.bmp" \
     -filter_complex '[0:v]vflip,crop=468:56:798:200[a];[1:v]vflip,crop=468:56:798:200[b];[2:v]vflip,crop=468:56:798:200[c];[3:v]vflip,crop=468:56:798:200[d];[a][b][c][d]xstack=inputs=4:layout=0_0|0_60|0_120|0_180:fill=0x070714,format=rgb24' \
     -frames:v 1 grafica/dossier-impulso.png
+ffmpeg -y -loglevel error -i "$dir/esiti-percorso.bmp" -vf 'vflip,crop=468:140:798:336' \
+    -frames:v 1 grafica/dossier-esiti-percorso.png
 grep -q '^GL workshop shortcut frame=74 phase=2 queued=1 total=32$' "$log"
 ffmpeg -y -loglevel error -i "$dir/dossier-068.bmp" -i "$dir/dossier-074.bmp" -i "$dir/dossier-088.bmp" \
     -filter_complex '[0:v]vflip,crop=468:32:798:164[a];[1:v]vflip,crop=468:32:798:164[b];[2:v]vflip,crop=468:32:798:164[c];[a][b][c]xstack=inputs=3:layout=0_0|0_36|0_72:fill=0x070714,format=rgb24' \

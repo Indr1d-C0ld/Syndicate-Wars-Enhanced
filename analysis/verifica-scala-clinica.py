@@ -103,6 +103,31 @@ if len(phases) != 3:
     raise ValueError("Missing or repeated weapon service phase")
 print("GL weapon timer phases=3 scales=1,2,3 pixel_mismatches=0")
 
+# Four tactical outcomes below the timer, implant and weapon panels.
+# Compare only the opaque rows, excluding the two-pixel gaps over the city.
+notice = "esiti-percorso.bmp"
+reference = capture(notice, 960, 540)
+for factor in (1, 2, 3):
+    width, height = (960, 540) if factor == 1 else (640*factor, 360*factor)
+    x = width - 241*factor
+    rendered = capture(notice, width, height)
+    ordinary = capture("dossier-083.bmp", width, height)
+    clip = (width, x, 28*factor, 234*factor, 140*factor)
+    if rectangle(rendered, *clip) != rectangle(ordinary, *clip):
+        raise ValueError(f"{notice}: {factor}x changed an earlier HUD panel")
+    for slot, age in enumerate((None, 4, 8, 12)):
+        y = 168 + slot*18
+        row = rectangle(reference, 960, 719, y, 234, 16)
+        actual = rectangle(rendered, width, x, y*factor, 234*factor, 16*factor)
+        if actual != b"".join(enlarged(row, factor, 234, 16)):
+            raise ValueError(f"{notice}: row {slot+1} mismatch at {factor}x")
+        pixels = memoryview(row).cast("I")
+        line = pixels[14*234+3:14*234+232]
+        expected = 0 if age is None else 229*(32-age)//32
+        if sum(v == pixels[0] for v in line) != expected or len(set(pixels)) < 4:
+            raise ValueError(f"{notice}: bad lifetime bar or text for row {slot+1}")
+print("GL route reports states=4 scales=1,2,3 overlap=0 pixel_mismatches=0")
+
 # The gun follows the implant panel as the maintenance timer appears.
 # A standard Uzi keeps 14 rounds until the queued feed actually finishes.
 gauge_frames = (66, 68, 74, 83, 88, 105)

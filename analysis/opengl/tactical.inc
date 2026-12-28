@@ -231,7 +231,7 @@ static void stationary_defenders(void){
         if(active_retreat(t))defensive_stride(t,&dx,&dz);
         else if(!navigate_stride(t,&dx,&dz,1))continue;
         if(!dx && !dz)continue;
-        avoid_debris(t,&dx,&dz);
+        street_stride(t,&dx,&dz);
         if(tactical_displace(t,dx,dz) && retreats[i].start && ++retreats[i].blocked>=3)retreats[i].start=0;
     }
 }

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-labelledby="title description" width="1280" height="516" viewBox="0 0 1280 516">
+  <title id="title">Scegli un altro percorso / Choose another route</title>
+  <desc id="description">La traccia continua mostra l'altro lato del fuoco o un secondo varco verso la stessa meta. Solid lines show the other side of a fire or a second breach to the same destination.</desc>
+  <!-- From test-navigation.inc, print_choice. Fire at (4224,4224), scale 0.5.
+       Wall at Z 4100. Right view turned 90 degrees, scale 0.36. -->
+  <defs>
+    <pattern id="grid" width="32" height="32" y="16" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#1b2b48" fill="none" stroke-width="2"/>
+    </pattern>
+    <pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M-1 1L1-1M0 12L12 0M11 13L13 11" stroke="#9e4238" stroke-width="3"/>
+    </pattern>
+    <g id="fire">
+      <rect width="128" height="128" fill="#421f2c"/>
+      <rect width="128" height="128" fill="url(#hatch)" stroke="#ff8156" stroke-width="3"/>
+      <g transform="translate(24 12) scale(4)" shape-rendering="crispEdges">
+        <path fill="#280f23" d="M8 0H11V2H13V5H15V8H16V6H18V10H20V20H18V23H15V25H5V23H2V20H0V12H2V8H5V11H6V6H8Z"/>
+        <path fill="#f35129" d="M9 2H10V4H12V6H14V11H16V9H17V12H19V19H17V22H14V23H6V22H3V19H1V14H3V11H4V14H6V11H7V7H9Z"/>
+        <path fill="#ffac37" d="M10 8H11V11H13V16H15V14H17V19H15V21H13V23H7V21H5V17H7V15H9V12H10Z"/>
+        <path fill="#fff0a0" d="M10 15H11V18H13V22H11V23H9V22H8V19H10Z"/>
+      </g>
+    </g>
+    <g id="start">
+      <circle r="13" fill="#091326" stroke="#adf8ff" stroke-width="4"/>
+      <circle r="5" fill="#adf8ff"/>
+    </g>
+    <g id="goal">
+      <path d="M0 -16L16 0L0 16L-16 0Z" fill="#091326" stroke="#fef3af" stroke-width="4"/>
+      <path d="M0 -7L7 0L0 7L-7 0Z" fill="#fef3af"/>
+    </g>
+    <g id="arrow" fill="none" stroke="#d4ffff" stroke-width="4">
+      <path d="M-6 -9L3 0L-6 9"/>
+    </g>
+  </defs>
+  <rect width="1280" height="516" fill="#081326"/>
+  <rect y="72" width="1280" height="364" fill="url(#grid)"/>
+  <path d="M0 72H1280M0 436H1280M640 0V436" stroke="#3b557a" stroke-width="3"/>
+  <path d="M0 194H640M0 322H640M128 72V436M256 72V436M384 72V436M512 72V436" stroke="#2b4165" stroke-width="2"/>
+  <use xlink:href="#fire" x="256" y="194"/>
+  <path d="M960 74V129M960 219V301M960 391V435" stroke="#9eafd0" stroke-width="26"/>
+  <path d="M960 74V129M960 219V301M960 391V435" stroke="#435774" stroke-width="18"/>
+  <path d="M945 129H975M945 219H975M945 301H975M945 391H975" stroke="#c5dbfe" stroke-width="6"/>
+  <g fill="none" stroke-linejoin="round">
+    <polyline points="64,258 160,258 256,354 352,354 448,354 576,258" stroke="#ffb663" stroke-dasharray="11 8" stroke-width="5"/>
+    <polyline points="64,258 160,258 256,162 352,162 448,162 576,258" stroke="#083b4c" stroke-width="14"/>
+    <polyline points="64,258 160,258 256,162 352,162 448,162 576,258" stroke="#52efdf" stroke-width="6"/>
+    <polyline points="726,278 795.12,278 864.24,278 933.36,347.12 994.56,346.4 1071.6,278 1140.72,278 1194,278" stroke="#ffb663" stroke-dasharray="11 8" stroke-width="5"/>
+    <polyline points="726,278 795.12,278 864.24,208.88 925.44,173.6 994.56,173.6 1071.6,208.88 1140.72,278 1194,278" stroke="#083b4c" stroke-width="14"/>
+    <polyline points="726,278 795.12,278 864.24,208.88 925.44,173.6 994.56,173.6 1071.6,208.88 1140.72,278 1194,278" stroke="#52efdf" stroke-width="6"/>
+  </g>
+  <use xlink:href="#arrow" x="219" y="199" transform="rotate(-45 219 199)"/>
+  <use xlink:href="#arrow" x="396" y="162"/>
+  <use xlink:href="#arrow" x="513" y="211" transform="rotate(36.87 513 211)"/>
+  <use xlink:href="#arrow" x="827" y="246" transform="rotate(-45 827 246)"/>
+  <use xlink:href="#arrow" x="960" y="173.6"/>
+  <use xlink:href="#arrow" x="1092" y="245" transform="rotate(45 1092 245)"/>
+  <use xlink:href="#start" x="64" y="258"/><use xlink:href="#goal" x="576" y="258"/>
+  <use xlink:href="#start" x="726" y="278"/><use xlink:href="#goal" x="1194" y="278"/>
+  <g font-family="monospace" font-size="27" font-weight="bold" fill="#cfe0ff">
+    <text x="35" y="46" fill="#79fff2">01</text><text x="96" y="46">INCENDIO / FIRE</text>
+    <text x="674" y="46" fill="#79fff2">02</text><text x="735" y="46">BRECCIA / BREACH</text>
+    <text x="56" y="222">A</text><text x="568" y="222">B</text>
+    <text x="718" y="242">A</text><text x="1186" y="242">B</text>
+    <path d="M36 477H103" stroke="#ffb663" stroke-dasharray="11 8" stroke-width="5"/>
+    <text x="125" y="486" font-size="23">PRIMA / BEFORE</text>
+    <path d="M410 477H477" stroke="#52efdf" stroke-width="6"/>
+    <text x="499" y="486" font-size="23">ALTERNATIVA / ALTERNATE</text>
+    <rect x="944" y="453" width="300" height="45" rx="4" fill="#142e44" stroke="#4b9ba8" stroke-width="2"/>
+    <text x="1094" y="484" font-size="22" text-anchor="middle" fill="#97fff4">CTRL + SHIFT + F7</text>
+  </g>
+</svg>

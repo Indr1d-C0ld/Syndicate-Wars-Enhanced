@@ -86,6 +86,33 @@ static int draw_weapon_monitor(int y,int occupied){
         queue?(s->feed_after_vent?" -":" +"):"");
     return 1;
 }
+static void draw_route_report(int y,int a,RouteReport report){
+    static const char *names[]={"VIA INVARIATA","ALTRO LATO","NUOVO VARCO","ALTERNATIVA"};
+    int state=report.state;
+    int color=state==ROUTE_QUEUED?254:state==ROUTE_UNCHANGED?222:142;
+    ink(399,y,234,16,17);ink(399,y,2,16,color);
+    ink(405,y+2,18,11,20);label(408,y+4,1,15,"%02d",a+1);
+    label(430,y+4,1,color,"%s",names[state]);
+    if(state==ROUTE_QUEUED){
+        label(557,y+4,1,color,"IN CODA");
+        return;
+    }
+    if(state==ROUTE_UNCHANGED)label(569,y+4,1,15,"%5d U",report.after);
+    else label(534,y+4,1,15,"%5d > %5d U",report.before,report.after);
+    unsigned age=env_tick-report.tick;
+    if(age<REPORT_TURNS)ink(402,y+14,229*(REPORT_TURNS-age)/REPORT_TURNS,1,color);
+}
+static int route_rows(int y,int occupied){
+    if(!guide_enabled)return 0;
+    int count=0;
+    for(int a=0;a<4;a++){
+        RouteReport report;
+        if(!guide_report(a,&report))continue;
+        if(!occupied && !count){arc_prepare();memset(arc_buf,0,sizeof arc_buf);}
+        draw_route_report(y+18*count++,a,report);
+    }
+    return count;
+}
 // Stack timers, implant forecast and weapon below any medal.
 static int field_rows(int toast){
     int rows=bench_rows(toast);
@@ -114,7 +141,8 @@ static int field_rows(int toast){
         ink(402,y+26,229*(17-ticks)/16,1,color);
         y+=30;rows++;
     }
-    return rows+draw_weapon_monitor(y,toast || rows);
+    if(draw_weapon_monitor(y,toast || rows)){y+=38;rows++;}
+    return rows+route_rows(y,toast || rows);
 }
 static void arc_toast(int w,int h,int id,unsigned elapsed){
     memset(arc_buf,0,sizeof arc_buf);arc_tick=elapsed/40;
@@ -236,6 +264,18 @@ static void arc_capture(int w,int h){
             glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
             char name[64];snprintf(name,sizeof name,"dossier-%03d.bmp",frames);
             SDL_SaveBMP(snap,name);
+            if(frames==83){
+                // Exercise all four states beneath a medal and both monitors.
+                // Distances come from the fire and two-breach tactical tests.
+                RouteReport example[]={{ROUTE_QUEUED,0,0,env_tick},
+                    {ROUTE_FLANK,1168,1168,env_tick-4},
+                    {ROUTE_OPENING,1452,1507,env_tick-8},
+                    {ROUTE_UNCHANGED,1452,1452,env_tick-12}};
+                for(int a=0;a<4;a++)draw_route_report(168+18*a,a,example[a]);
+                arc_present(w,h,0);
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
+                SDL_SaveBMP(snap,"esiti-percorso.bmp");
+            }
             if(frames>=150 && arc_person(0)){
                 struct Thing *t=arc_person(0);
                 union Mod old=t->U.UPerson.UMod;

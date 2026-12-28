@@ -236,14 +236,18 @@ void __wrap_process_things(void){
     __real_process_things();
     if(simulate)stationary_defenders();
 }
-// Applied to temporary displacement only, before native collision checks.
-void city_stride(struct Thing *t,int *dx,int *dz){
-    if(!city_allowed() || !env_tick || t->U.UPerson.OnFace || (t->Flag&TngF_InVehicle))return;
-    defensive_stride(t,dx,dz);
+// Both movement paths have already chosen a direction. Apply the surface
+// once to the temporary vector before the same native collision check.
+static void street_stride(struct Thing *t,int *dx,int *dz){
     if(!*dx && !*dz)return;
     env_steps++;
     avoid_debris(t,dx,dz);
     int k=city_index(t->X>>8,t->Z>>8);
     if(!k || !street[k].rubble)return;
     *dx=*dx*3/4;*dz=*dz*3/4;env_slow++;
+}
+void city_stride(struct Thing *t,int *dx,int *dz){
+    if(!city_allowed() || !env_tick || t->U.UPerson.OnFace || (t->Flag&TngF_InVehicle))return;
+    defensive_stride(t,dx,dz);
+    street_stride(t,dx,dz);
 }

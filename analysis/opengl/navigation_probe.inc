@@ -4,7 +4,7 @@
 static Route test_detours[8];
 static void test_fire_detours(int k){
     int x=(k%128)*256+128,z=(k/128)*256+128;
-    int attempted=0,passed=0,legs=0,errors=0;
+    int attempted=0,passed=0,legs=0,errors=0,alternates=0,invalid=0;
     memset(test_detours,0,sizeof test_detours);
     for(int dx=-256;dx<=256;dx+=256)for(int dz=-256;dz<=256;dz+=256){
         if(!dx && !dz)continue;
@@ -25,7 +25,25 @@ static void test_fire_detours(int k){
         }
         if(nav_dist(from,ordered_point(&t))>0)errors++;
         test_detours[passed++]=r;
+        Route other=r;
+        RouteAvoid first,second;
+        if(!route_exclusion(&t,&r,&first)){invalid++;continue;}
+        if(!alternate_path(&t,&other)){
+            invalid+=memcmp(&other,&r,sizeof r)!=0;
+            continue;
+        }
+        alternates++;
+        if(!route_exclusion(&t,&other,&second) || first.side!=-second.side ||
+           first.along_z!=second.along_z || nav_dist(other.goal,r.goal)>0)invalid++;
+        from=nav_pos(&t);
+        for(int i=other.next-1;i>=0;i--){
+            int via;
+            if(nav_edge(&t,from,other.path[i],&via)<0)invalid++;
+            from=other.path[i];
+        }
+        if(nav_dist(from,r.goal)>0)invalid++;
     }
+    fprintf(stderr,"GL alternate routes tried=%d opposite=%d mismatches=%d\n",passed,alternates,invalid);
     fprintf(stderr,"GL fire detours attempted=%d routed=%d legs=%d mismatches=%d\n",attempted,passed,legs,errors);
 }
 // Compare the original itineraries against the real first spread at tick
@@ -99,17 +117,20 @@ static void draw_drill(void){
 static void stage_navigation(void){
     static Route demo[4];
     static NavPoint start[4];
-    static int moves[4],unsafe[4];
+    static int moves[4],unsafe[4],slowed[4],mismatches[4];
     static int ids[]={28,14,47,49};
     if(frames<50 || frames>226 || (frames&1))return;
     if(frames==50){
         check_route_corners();
-        if(verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_GUIDE_TEST"))guide_demo=demo+3;
+        if(verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_GUIDE_TEST")){
+            guide_demo=demo;guide_ids=ids;
+            guide_squad_demo=!strcmp(getenv("SWFX_GUIDE_TEST"),"squad") || !strcmp(getenv("SWFX_GUIDE_TEST"),"rubble");
+        }
         NavPoint centre={0};
         for(int i=0;i<4;i++){
             struct Thing *t=things+ids[i];
             if(t->Type!=TT_PERSON || !(t->Flag&TngF_PlayerAgent))return;
-            moves[i]=unsafe[i]=0;
+            moves[i]=unsafe[i]=slowed[i]=mismatches[i]=0;
             start[i]=nav_pos(t);
             centre.x+=start[i].x*.25f;centre.z+=start[i].z*.25f;
         }
@@ -132,6 +153,14 @@ static void stage_navigation(void){
             fprintf(stderr,"GL approach actor=%d sector=%d start=%.0f,%.0f end=%.0f,%.0f steps=%d\n",
                     ids[i],slot,start[i].x,start[i].z,goal.x,goal.z,r->count);
         }
+        // A new rubble patch after planning, only in the hidden drill.
+        if(guide_demo && !strcmp(getenv("SWFX_GUIDE_TEST"),"rubble")){
+            GuideMark marks[GUIDE_LIMIT];
+            if(guide_marks(demo+3,start[3],marks)>4){
+                int k=city_index(marks[4].pos.x,marks[4].pos.z);
+                if(k)street[k].rubble=env_tick;
+            }
+        }
     }
     for(int i=0;i<4;i++){
         struct Thing *t=things+ids[i];
@@ -144,6 +173,12 @@ static void stage_navigation(void){
             if(dx || dz){
                 NavPoint before=nav_pos(t);
                 stepped[ids[i]]=env_tick;
+                int vx=dx,vz=dz;
+                street_stride(t,&dx,&dz);
+                if(guide_rubble(before)){
+                    slowed[i]++;
+                    mismatches[i]+=dx!=vx*3/4 || dz!=vz*3/4;
+                }
                 tactical_displace(t,dx,dz);
                 NavPoint after=nav_pos(t);
                 if(after.x!=before.x || after.z!=before.z){
@@ -154,6 +189,8 @@ static void stage_navigation(void){
         }
         if(frames==226)fprintf(stderr,"GL route actor=%d moves=%d unsafe=%d pending=%d\n",
             ids[i],moves[i],unsafe[i],r->next);
+        if(frames==226 && guide_demo)fprintf(stderr,"GL street stride actor=%d slowed=%d mismatches=%d\n",
+            ids[i],slowed[i],mismatches[i]);
         if(frames==226)fprintf(stderr,"GL formation actor=%d sector=%d travel=%d remaining=%d prints=%u\n",
             ids[i],r->sector,(int)nav_dist(nav_pos(t),start[i]),(int)nav_dist(nav_pos(t),r->goal),shoe_cursor);
     }
