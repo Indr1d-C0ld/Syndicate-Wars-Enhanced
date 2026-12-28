@@ -80,7 +80,7 @@ static void draw_workshop(void){
         if(field && field->U.UPerson.CurrentWeapon==bench_types[i])label(143,y+7,1,254,"USO");
         if(owned){
             int wear=tuning(a,i)->wear;
-            label(28,y+20,1,wear>(i==2 && expertise(a,4)?700:550)?222:142,"USURA %d.%d%%",wear/10,wear%10);
+            label(28,y+20,1,wear>jam_threshold(a,i)?222:142,"USURA %d.%d%%",wear/10,wear%10);
             if(bench_confirm&(1<<i))label(143,y+20,1,254,"REV");
         }else label(28,y+20,1,43,"NON EQUIPAGGIATA");
     }
@@ -103,10 +103,18 @@ static void draw_workshop(void){
     else if(field)label(452,267,1,45,"RICARICA %d T",feed_time(j,g));
     else label(452,267,1,45,"REVISIONE %d CR",repair_cost(g));
     if(field){
-        const char *err=feed_error(a,j);
-        label(18,306,1,254,"%s",err?err:"F  RICARICA ANTICIPATA   /   IL TEMPO SCORRE ALLA RIPRESA");
-        label(18,339,1,143,"< > AGENTE   SU GIU ARMA   F RICARICA ARMA IN USO   TAB PAGINA   ESC");
-        label(18,351,1,45,"T = PASSI DI SIMULAZIONE   /   ACCESSORI E REVISIONI IN EQUIPAGGIAMENTO");
+        const char *err=service_error(a,j,0);
+        if(!service_error(a,j,1))
+            label(355,306,1,142,"V  RAFFREDDA IN %d T",VENT_EARLY_TIME);
+        label(18,306,1,254,"%s",err?err:"F  RICARICA ANTICIPATA");
+        label(18,339,1,143,"< > AGENTE   SU GIU ARMA   F RICARICA   V RAFFREDDA DAL 60%%   TAB PAGINA   ESC");
+        if(arm_amount(a,bench_types[j])){
+            BurstEstimate burst=burst_estimate(a,j);
+            if(burst.shots)
+                label(18,351,1,burst.shots==1?222:45,"SENZA DISSIPAZIONE   COLPI %d   POI %s   BLOCCO TOTALE %d T",
+                    burst.shots,reasons_gun[burst.reason],burst.steps);
+            else label(18,351,1,254,"BLOCCO RESIDUO INCLUSA EVENTUALE RICARICA   %d T",burst.steps);
+        }else label(18,351,1,45,"T = PASSI DI SIMULAZIONE   /   ACCESSORI E REVISIONI IN EQUIPAGGIAMENTO");
         return;
     }
     if(bench_confirm){
@@ -114,7 +122,7 @@ static void draw_workshop(void){
         label(18,306,1,254,"REVISIONE  /  ARMI %d    TOTALE %d CR    INVIO CONFERMA    FRECCE ANNULLANO",q.count,q.cost);
     }else label(18,306,1,254,"%s",*arc_msg?arc_msg:arc_shop()?"MODIFICHE INCLUSE   /   SALVA LA CAMPAGNA":"MODIFICHE E REVISIONE DALLA SCHERMATA EQUIPAGGIAMENTO");
     label(18,339,1,143,"< > AGENTE   SU GIU ARMA   A ACCESSORIO   M CARICA   R REVISIONE   T TUTTE   TAB PAGINA   ESC");
-    label(18,351,1,45,"I BONUS INDICATI INCLUDONO ACCESSORIO E CARICA. T = PASSI DI SIMULAZIONE");
+    label(18,351,1,45,"G  REVISIONE SOLO OLTRE SOGLIA INCEPPAMENTO    /    SOGLIA ARMA SELEZIONATA %d%%",jam_threshold(a,j)/10);
 }
 // Display only real interruptions on the active weapon. No HUD when ready.
 static void bench_status(int w,int h){

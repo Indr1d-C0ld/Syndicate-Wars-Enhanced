@@ -13,6 +13,12 @@ Avvia `./avvia-gl.sh --vga --ambiente 1280x720` dalla radice. In partita singola
 
 **Ricarica tattica.** Prima di lasciare un riparo, apri **05 Officina** in missione, seleziona l’arma contrassegnata da **USO** e premi **F**. Il caricatore o la cella si riempie dopo il normale tempo di ricarica indicato in passi di simulazione. Il caricatore maggiorato aggiunge sette passi. Il conto alla rovescia parte alla ripresa del gioco e nel frattempo l’arma resta bloccata. L’agente deve essere a piedi e aver già sparato con quell’arma. La ricarica non interrompe il raffreddamento e non risolve gli inceppamenti. La ricarica automatica resta disponibile.
 
+**Raffreddamento anticipato.** Dal 60% di calore, se l’agente è a piedi, seleziona l’arma contrassegnata da **USO** in Officina e premi **V**. L’arma resta bloccata per 20 passi di simulazione e alla fine il calore scende al 17,5% o meno. Puoi così sfruttare una pausa nel combattimento per evitare il blocco automatico di 32 passi al 100%. Restano invariati munizioni, usura e rischio di inceppamento accumulato. Il comando non interrompe altre operazioni sull’arma.
+
+**Stima della raffica.** In missione seleziona un’arma in dotazione in Officina. L’ultima riga stima quanti colpi puoi sparare prima del primo blocco se l’arma non ha tempo di dissipare calore tra un tiro e l’altro. Il conteggio include il colpo che provoca il blocco. Il pannello indica la causa e la durata totale in passi di simulazione, compresa l’eventuale ricarica successiva. Se l’arma è già bloccata mostra il tempo residuo. La cadenza effettiva e il raffreddamento possono cambiare il risultato.
+
+**Revisione prioritaria.** In Equipaggiamento apri Officina e premi **G** per includere nel preventivo solo le armi dell’agente selezionato che superano la soglia di usura per gli inceppamenti. La soglia è del 55%, oppure del 70% per il fucile di precisione di un Tiratore veterano. Un’arma esattamente alla soglia resta esclusa. Controlla le righe REV e il totale prima di premere Invio. Una freccia annulla il preventivo. Se i crediti non bastano, l’intero intervento viene annullato.
+
 ## Bilanciamento iniziale
 
 | Arma | Colpi o celle | Calore per tiro | Ricarica in passi |

@@ -28,13 +28,17 @@ static unsigned design_bit(int b,int n){return 1u<<(3*b+n-1);}
 static int powered(int a,int b,int n){
     return a>=0 && body_of(a)->fitted[b]==n && (bus[a].online&(1<<socket_for[b]));
 }
-static int circuit_cost(int a,int z,int level){
+static int circuit_preview(int a,int z,int level,int replacing,int proposed){
+    if(!level)return 0;
     int cost=drive_cost[z]+level;
     for(int b=0;b<BRANCHES;b++){
-        int n=body_of(a)->fitted[b];
+        int n=b==replacing?proposed:body_of(a)->fitted[b];
         if(n && socket_for[b]==z)cost+=devices[b][n-1].draw;
     }
     return cost;
+}
+static int circuit_cost(int a,int z,int level){
+    return circuit_preview(a,z,level,-1,0);
 }
 // Each branch occupies three bits, with projects researched in order.
 static int valid_laboratory(Laboratory lab){
@@ -65,7 +69,22 @@ static int clinic_cost(int action){
     if(action==FIT_OP)return choice?400+choice*300+branch*60:0;
     return 0;
 }
-static int research_price(void){return 1+2*(choice-1);}
+static int stage_price(int n){return 2*n-1;}
+static int research_price(void){return stage_price(choice);}
+typedef struct {int first,total,missing;} ResearchPlan;
+static ResearchPlan research_plan(int b,int goal){
+    ResearchPlan plan={0};
+    for(int n=1;n<=goal;n++){
+        if(laboratory.plans&design_bit(b,n))continue;
+        if(!plan.first)plan.first=n;
+        plan.total+=stage_price(n);
+    }
+    plan.missing=SDL_max(0,plan.total-(int)laboratory.parts);
+    return plan;
+}
+static int prototype_faction(int b,int n){
+    return n==3 && b==CORE?0:n==3 && b==SHELL?1:-1;
+}
 static const char *lab_order(int action,int apply){
     int a=arc_agent,z=clinic_zone;
     if(!arc_active() || ingame.DisplayMode!=DpM_PURPLEMNU || screentype!=SCRT_CRYO)
@@ -80,7 +99,8 @@ static const char *lab_order(int action,int apply){
             if(!choice || (laboratory.plans&bit))return "NESSUN PROGETTO DA SVILUPPARE";
             if(!is_research_cymod_completed(cybmod_type(z,1)))return "RICERCA L'INNESTO BASE";
             if(choice>1 && !(laboratory.plans&design_bit(branch,choice-1)))return "SVILUPPA IL PROGETTO PRECEDENTE";
-            if(choice==3 && ((branch==CORE && background_type!=0) || (branch==SHELL && background_type!=1)))
+            int faction=prototype_faction(branch,choice);
+            if(faction>=0 && background_type!=faction)
                 return "PROTOTIPO DI ALTRA FAZIONE";
             if(laboratory.parts<(unsigned)research_price())return "COMPONENTI INSUFFICIENTI";
             if(apply){laboratory.parts-=research_price();laboratory.plans|=bit;}

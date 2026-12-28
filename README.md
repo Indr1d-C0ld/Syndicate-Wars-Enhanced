@@ -78,6 +78,12 @@ The squad page holds three loadout plans for each of four positions. Buying equi
 
 **Tactical reload.** Before leaving cover, open **05 Officina** in a mission, select the weapon marked **USO** and press **F**. The magazine or cell refills after the normal reload time shown in simulation steps. An extended magazine adds seven steps. The countdown runs when play resumes, so the agent cannot fire that weapon immediately. Reloading requires an agent on foot and a partially used weapon. It cannot interrupt cooling or clear a jam. Automatic reload remains available.
 
+**Early cooling.** At 60% heat or above, select the weapon marked **USO** in Officina and press **V** while on foot. The weapon stops firing for 20 simulation steps and finishes at or below 17.5% heat. Use a lull in combat to avoid the automatic 32-step shutdown at 100%. Cooling leaves ammunition, wear and accumulated jam risk unchanged. It cannot interrupt another action on the weapon.
+
+**Burst estimate.** Select a carried weapon in Officina during a mission. The bottom line predicts how many shots you could fire before the first interruption if the weapon had no time to cool between shots. The count includes the shot that triggers the interruption. The panel names the cause and totals the downtime in simulation steps, including any follow-up reload. If the weapon is already blocked, it shows the remaining time. Actual firing cadence and cooling can change the outcome.
+
+**Priority repairs.** In Equipment, open Officina and press **G** to quote only the selected agent’s equipped weapons above the wear threshold for jams. The threshold is 55%, or 70% for a veteran marksman’s precision rifle. A weapon exactly at the threshold stays out of the quote. Check the REV marks and total before pressing Enter. An arrow key cancels the quote. If funds are insufficient, the entire order is cancelled.
+
 [Open the local gallery after cloning](analysis/grafica/dossier.html) · [Workshop demonstration](analysis/grafica/dossier-officina.mp4) · [Implant demonstration](analysis/grafica/dossier-innesti.mp4)
 
 ### Cybernetic clinic and laboratory
@@ -110,6 +116,10 @@ Designs are shared across the campaign. Research stages cost 1, 3 and 5 componen
 **Emergency power.** During a mission, select an enabled circuit in Innesti and press P. If the whole bank would drain the 10% reserve, only that circuit and its attached modules can draw power. The energy margin and the cost of the selected circuit are shown separately. A damaged or unaffordable circuit stays off. When there is enough energy the full bank resumes automatically. Press P again to clear the priority. Each agent starts a new mission with no priority.
 
 **Power preview.** In the field, open Innesti and try different circuits while the game is paused. A `+` next to ON means the circuit would receive power now. A `-` means it would stay off. SIMULAZIONE shows the projected cost followed by the demand of all ready circuits, including any battery discount. For example, `9 / 44` with 109 energy and a reserve of 100 means only the priority circuit would run, leaving 100. The preview spends no energy. Conditions can change before the next pulse.
+
+**Compare modules.** In the laboratory, use + or − to preview the entire circuit’s energy draw per 16 simulation steps. With a level-one chest and a heart, selecting nanorepair shows `12 > 17` because both modules share the chest circuit. The preview assumes the minimum implant level if an upgrade is needed. The price covers the module alone. Previewing a change spends no credits or components.
+
+**Plan research.** Select an unfinished design to see the first missing prerequisite, the total component cost of all remaining stages up to that design and the shortfall. With thermal imaging already researched, the magnifier still requires night vision (3) and its own design (5). With five components in storage, you need three more. Select each stage separately and press E, then Enter, in the cryo lab. Prototypes exclusive to another faction show their restriction instead of a price.
 
 **Circuit stress.** In a mission, each segment below an implant level represents one stress point. The strip turns amber at 50% and orange at 75%. Select a zone to read its exact value. At 12, 15, 18 or 21 points for levels 1 through 4, the circuit fails temporarily, gains wear and resets its stress. With 15/18 on the neural circuit, another three points would disable powered optics. Stress clears between missions. Wear persists.
 
@@ -190,9 +200,11 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | Insert / Page Up | Tilt the camera |
 | Shift + F9, Tab, Esc | Open Dossier, switch page, close |
 | Q / E | Change achievement category |
+| V in Officina during a mission | Cool the weapon in hand at 60% heat or above |
 | F in Officina during a mission | Reload the weapon in hand early |
 | A / M in Officina | Change accessory / ammunition |
 | R, then Enter in Officina | Review and confirm a repair for the selected weapon |
+| G, then Enter in Officina | Repair equipped weapons above the jam threshold |
 | T, then Enter in Officina | Review and repair all worn weapons equipped by the selected agent |
 | V / C / Z in Innesti | Rotate view / change anatomy layer / magnify selection |
 | Left / right click on the anatomical model | Toggle 2× zoom / select the nearest diagnostic point, including while zoomed |
@@ -310,6 +322,12 @@ A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle
 
 **Ricarica tattica.** Prima di lasciare un riparo, apri **05 Officina** in missione, seleziona l’arma contrassegnata da **USO** e premi **F**. Il caricatore o la cella si riempie dopo il normale tempo di ricarica indicato in passi di simulazione. Il caricatore maggiorato aggiunge sette passi. Il conto alla rovescia parte alla ripresa del gioco e nel frattempo l’arma resta bloccata. L’agente deve essere a piedi e aver già sparato con quell’arma. La ricarica non interrompe il raffreddamento e non risolve gli inceppamenti. La ricarica automatica resta disponibile.
 
+**Raffreddamento anticipato.** Dal 60% di calore, se l’agente è a piedi, seleziona l’arma contrassegnata da **USO** in Officina e premi **V**. L’arma resta bloccata per 20 passi di simulazione e alla fine il calore scende al 17,5% o meno. Puoi così sfruttare una pausa nel combattimento per evitare il blocco automatico di 32 passi al 100%. Restano invariati munizioni, usura e rischio di inceppamento accumulato. Il comando non interrompe altre operazioni sull’arma.
+
+**Stima della raffica.** In missione seleziona un’arma in dotazione in Officina. L’ultima riga stima quanti colpi puoi sparare prima del primo blocco se l’arma non ha tempo di dissipare calore tra un tiro e l’altro. Il conteggio include il colpo che provoca il blocco. Il pannello indica la causa e la durata totale in passi di simulazione, compresa l’eventuale ricarica successiva. Se l’arma è già bloccata mostra il tempo residuo. La cadenza effettiva e il raffreddamento possono cambiare il risultato.
+
+**Revisione prioritaria.** In Equipaggiamento apri Officina e premi **G** per includere nel preventivo solo le armi dell’agente selezionato che superano la soglia di usura per gli inceppamenti. La soglia è del 55%, oppure del 70% per il fucile di precisione di un Tiratore veterano. Un’arma esattamente alla soglia resta esclusa. Controlla le righe REV e il totale prima di premere Invio. Una freccia annulla il preventivo. Se i crediti non bastano, l’intero intervento viene annullato.
+
 ### Clinica e laboratorio
 
 | Diagnostica posteriore | Laboratorio e ottiche |
@@ -321,6 +339,10 @@ Apri il criolaboratorio e seleziona **04 Innesti**. I cinque circuiti nativi ali
 **Priorità energetica.** In missione seleziona un circuito richiesto e premi P. Se alimentare tutti gli innesti intaccherebbe la riserva, il sistema prova ad alimentare soltanto la zona prioritaria e i moduli collegati. Il margine mostra l’energia disponibile oltre la riserva. Un circuito guasto o troppo costoso resta spento. Appena torna energia sufficiente si riattiva l’intero gruppo. Premi di nuovo P per annullare la priorità. Ogni agente riparte senza priorità a inizio missione.
 
 **Anteprima energetica.** In missione apri Innesti e prova diverse combinazioni a gioco sospeso. Accanto a ON, `+` indica che il circuito riceverebbe energia adesso, `-` che resterebbe spento. SIMULAZIONE mostra il consumo previsto e il fabbisogno di tutti i circuiti pronti, già scontato se la batteria lo consente. Con 109 unità di energia e 100 di riserva, `9 / 44` indica che funzionerebbe solo il circuito prioritario e resterebbero 100 unità. L’anteprima non consuma energia. Le condizioni possono cambiare prima del prossimo impulso.
+
+**Confronto tra moduli.** Nel laboratorio usa + o − per confrontare il consumo dell’intero circuito ogni 16 passi. Con torace di livello 1 e Cuore, selezionando Nanoriparazione vedrai `12 > 17` perché i due moduli condividono il circuito toracico. Se serve un potenziamento, l’anteprima presume il livello minimo richiesto. Il prezzo riguarda il solo modulo. Consultare l’anteprima non consuma crediti o componenti.
+
+**Pianificare la ricerca.** Seleziona un progetto incompleto per vedere il primo prerequisito mancante, il costo totale degli stadi ancora da sviluppare fino al progetto scelto e quanti componenti mancano. Se hai già sviluppato Termografia, per ottenere Ingranditore servono ancora Notturna (3) e il progetto finale (5). Con cinque componenti in deposito ne mancano tre. Nel criolaboratorio seleziona ogni stadio separatamente e premi E, poi Invio. Per i prototipi esclusivi di un’altra fazione compare la restrizione al posto del costo di ricerca.
 
 **Stress dei circuiti.** In missione ogni segmento sotto il livello di un innesto vale un punto di stress. La barra diventa ambra al 50% e arancione al 75%. Seleziona una zona per leggere il valore esatto. Ai livelli da 1 a 4 la soglia è rispettivamente di 12, 15, 18 e 21 punti. Quando la raggiungi, il circuito si guasta temporaneamente, aumenta l’usura e lo stress si azzera. Con 15/18 sul circuito neurale, altri tre punti disattiverebbero le ottiche alimentate. A fine missione lo stress si azzera e l’usura rimane.
 
@@ -359,8 +381,10 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Ins / Pagina su | Inclinazione della visuale |
 | Maiusc + F9, Tab, Esc | Apri, cambia scheda, chiudi |
 | Q / E in Traguardi | Cambia categoria |
+| V in Officina durante la missione | Raffredda l’arma in mano dal 60% di calore |
 | F in Officina durante la missione | Ricarica anticipata dell’arma in mano |
 | A / M in Officina | Accessorio / carica |
+| G, poi Invio in Officina | Revisiona le armi in dotazione oltre la soglia di inceppamento |
 | R / T in Officina | Revisione singola / multipla |
 | ← → / ↑ ↓ in Innesti | Cambia agente / zona o ramo |
 | V / C / Z | Vista anatomica / strato / ingrandimento |

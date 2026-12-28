@@ -40,18 +40,36 @@ int workshop_blocked(struct Thing *p,int w){
     int a=career_slot(p);
     return a>=0 && cycle_gun[a][j].delay>0;
 }
-void workshop_fired(struct Thing *p,int w){
-    int a=career_slot(p),j=bench_index(w);
-    if(a<0 || j<0 || p->U.UPerson.CurrentWeapon!=w)return;
-    Tuning *g=tuning(a,j);GunCycle *s=cycle_gun[a]+j;
+static int jam_threshold(int a,int j){return j==2 && expertise(a,4)?700:550;}
+static void apply_shot(int a,int j,Tuning *g,GunCycle *s){
     s->heat=SDL_min(1000,s->heat+heat_gain(j,*g));
     s->used++;
     g->wear=SDL_min(1000,g->wear+2+(j>=2?4:0)+(g->fitting==3?3:0)+(g->load && !expertise(a,5)?1:0));
     // Deterministic failure accumulator. Never consume the simulation RNG.
-    s->jam+=SDL_max(0,(int)g->wear-(j==2 && expertise(a,4)?700:550));
+    s->jam+=SDL_max(0,(int)g->wear-jam_threshold(a,j));
     if(s->heat>=1000)begin_service(s,VENT_GUN,32);
     else if(s->jam>=2800){s->jam-=2800;begin_service(s,JAM_GUN,26+(j==2?80:0));}
     else if(s->used>=mag_size(j,*g))begin_service(s,FEED_GUN,feed_time(j,*g));
+}
+void workshop_fired(struct Thing *p,int w){
+    int a=career_slot(p),j=bench_index(w);
+    if(a<0 || j<0 || p->U.UPerson.CurrentWeapon!=w)return;
+    Tuning *g=tuning(a,j);GunCycle *s=cycle_gun[a]+j;
+    apply_shot(a,j,g,s);
+}
+typedef struct {int shots,reason,steps;} BurstEstimate;
+// Worst thermal case: no cooling between rounds. Never mutate the live gun.
+static BurstEstimate burst_estimate(int a,int j){
+    Tuning g=*tuning(a,j);
+    GunCycle s=cycle_gun[a][j];
+    int shots=0,capacity=mag_size(j,g);
+    while(!s.delay && shots<capacity){
+        apply_shot(a,j,&g,&s);
+        shots++;
+    }
+    int steps=s.delay;
+    if(s.reason!=FEED_GUN && s.used>=capacity)steps+=feed_time(j,g);
+    return (BurstEstimate){shots,s.reason,steps};
 }
 short workshop_damage(struct Thing *src,struct Thing *dst,short hp,ushort type){
     if(!src || !dst || src==dst || hp<=0 || src->Type!=TT_PERSON)return hp;
@@ -111,12 +129,20 @@ static RepairQuote repair_quote(int a,int mask){
     }
     return q;
 }
-static const char *feed_error(int a,int j){
+static int priority_repairs(int a){
+    int mask=0;
+    for(int j=0;j<BENCH_COUNT;j++)
+        if(tuning(a,j)->wear>jam_threshold(a,j))mask|=1<<j;
+    return mask;
+}
+enum { VENT_MIN_HEAT=600, VENT_EARLY_TIME=20 };
+static const char *service_error(int a,int j,int vent){
     struct Thing *t=arc_person(a);
-    if(!t || !arc_active() || t->Health<=0 || (t->Flag&TngF_InVehicle))return "RICARICA DISPONIBILE A PIEDI";
+    if(!t || !arc_active() || t->Health<=0 || (t->Flag&TngF_InVehicle))return "MANUTENZIONE DISPONIBILE A PIEDI";
     if(t->U.UPerson.CurrentWeapon!=bench_types[j] || !arm_amount(a,bench_types[j]))return "SELEZIONA L'ARMA IN MANO";
     GunCycle *s=cycle_gun[a]+j;
     if(s->delay)return "ATTENDI LA FINE DEL BLOCCO";
+    if(vent)return s->heat<VENT_MIN_HEAT?"CALORE INFERIORE AL 60%":NULL;
     if(!s->used)return "CARICA COMPLETA";
     return NULL;
 }
@@ -129,16 +155,19 @@ static void bench_key(SDL_Keycode k){
     if(k==SDLK_UP || k==SDLK_DOWN){bench_cursor=(bench_cursor+(k==SDLK_UP?5:1))%BENCH_COUNT;return;}
     int j=bench_cursor,a=arc_agent;
     if(!arc_roster(a)){arc_msg="POSTO VACANTE";return;}
-    if(k==SDLK_f && ingame.DisplayMode==DpM_ENGINEPLY){
-        const char *err=feed_error(a,j);
+    if((k==SDLK_f || k==SDLK_v) && ingame.DisplayMode==DpM_ENGINEPLY){
+        int vent=k==SDLK_v;
+        const char *err=service_error(a,j,vent);
         if(err){arc_msg=err;return;}
-        begin_service(cycle_gun[a]+j,FEED_GUN,feed_time(j,*tuning(a,j)));
+        if(vent)begin_service(cycle_gun[a]+j,VENT_GUN,VENT_EARLY_TIME);
+        else begin_service(cycle_gun[a]+j,FEED_GUN,feed_time(j,*tuning(a,j)));
         return;
     }
     if(!arc_shop()){arc_msg="MODIFICHE SOLO IN EQUIPAGGIAMENTO";return;}
-    if(k==SDLK_t || (yes && pending)){
-        RepairQuote q=repair_quote(a,pending?pending:(1<<BENCH_COUNT)-1);
-        if(!q.count){arc_msg="NESSUNA ARMA DA REVISIONARE";return;}
+    if(k==SDLK_t || k==SDLK_g || (yes && pending)){
+        int mask=k==SDLK_g?priority_repairs(a):(1<<BENCH_COUNT)-1;
+        RepairQuote q=repair_quote(a,pending?pending:mask);
+        if(!q.count){arc_msg=k==SDLK_g?"NESSUNA ARMA OLTRE LA SOGLIA":"NESSUNA ARMA DA REVISIONARE";return;}
         if(!yes){bench_confirm=q.mask;return;}
         if(q.mask!=pending){arc_msg="DOTAZIONE CAMBIATA - RIPETI REVISIONE";return;}
         if(ingame.Credits<q.cost){arc_msg="CREDITI INSUFFICIENTI";return;}

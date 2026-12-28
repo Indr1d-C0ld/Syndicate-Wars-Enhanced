@@ -110,10 +110,22 @@ static void lab_panel(int a){
     label(241,220,1,15,"%d/%d  %s    %s",choice,branch_count(branch),d?d->name:"RIMOZIONE",
           !choice?"":known?"SVILUPPATO":choice==3?"PROTOTIPO":"DA SVILUPPARE");
     label(241,233,1,142,"%s",d?d->effect:"LIBERA IL POSTO SENZA PERDERE IL PROGETTO");
-    label(241,246,1,45,"LIVELLO MIN %d   ENERGIA +%d / 16 T   COSTO %d CR",SDL_min(choice,2),d?d->draw:0,clinic_cost(FIT_OP));
-    if(choice && !known)label(241,259,1,254,"E  RICERCA %d COMP.    %s",research_price(),
-        choice==3 && branch==CORE?"SOLO EUROCORP":choice==3 && branch==SHELL?"SOLO CHIESA":"");
-    else if(choice==p->fitted[branch])label(241,259,1,142,"%s",choice?"MODULO INSTALLATO":"ALLOGGIAMENTO LIBERO");
+    int level=implant_level(a,clinic_zone),required=SDL_min(choice,2);
+    int current=circuit_cost(a,clinic_zone,level);
+    int proposed=circuit_preview(a,clinic_zone,SDL_max(level,required),branch,choice);
+    label(241,246,1,level<required?254:45,"LV MIN %d   CIRCUITO %d > %d / 16 T   MODULO %d CR",
+        required,current,proposed,choice==p->fitted[branch]?0:clinic_cost(FIT_OP));
+    if(choice && !known){
+        ResearchPlan plan=research_plan(branch,choice);
+        int faction=prototype_faction(branch,choice);
+        if(faction>=0 && faction!=background_type)
+            label(241,259,1,222,"PROTOTIPO RISERVATO  /  SOLO %s",faction?"CHIESA":"EUROCORP");
+        else if(plan.first!=choice)
+            label(241,259,1,254,"PRIMA %s   TOTALE %d COMP.   MANCANO %d",
+                devices[branch][plan.first-1].name,plan.total,plan.missing);
+        else label(241,259,1,plan.missing?254:142,"%s  %d COMP.   MANCANO %d",
+            arc_person(a)?"RICERCA IN CRIOLABORATORIO":"E  RICERCA",plan.total,plan.missing);
+    }else if(choice==p->fitted[branch])label(241,259,1,142,"%s",choice?"MODULO INSTALLATO":"ALLOGGIAMENTO LIBERO");
     else if(arc_person(a))label(241,259,1,45,"MODIFICHE IN CRIOLABORATORIO");
     else label(241,259,1,254,"INVIO  %s    RECUPERO MINIMO 32 T",choice?"INSTALLA":"RIMUOVI");
 }

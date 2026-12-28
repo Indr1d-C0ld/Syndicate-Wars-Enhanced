@@ -105,6 +105,10 @@ static void arc_capture(int w,int h){
                 clinic_zone=tick<28?2:tick<60?1:3;arc_tab=3;
                 clinic_lab=tick>=40 && tick<64;
                 branch=tick<52?ARMS:EYES;choice=tick<52?2:1;
+                if(clinic_lab && tick>=56){
+                    choice=3;laboratory.parts=5;
+                    laboratory.plans&=~(design_bit(EYES,2)|design_bit(EYES,3));
+                }
                 if(clinic_lab)clinic_zone=socket_for[branch];
                 clinic_view=tick<20?0:tick<40?1:tick<60?2:0;
                 clinic_layer=tick<20?0:tick<40?3:tick<60?1:2;
@@ -122,10 +126,11 @@ static void arc_capture(int w,int h){
                 cycle_gun[0][j]=(GunCycle){.heat=690,.used=2};
                 // Demonstrate a partial magazine, then the actual field command.
                 struct Thing previous_agent=*t;
-                if(j==1){
+                {
                     t->U.UPerson.WeaponsCarried|=GUN(bench_types[j]);
                     t->U.UPerson.CurrentWeapon=bench_types[j];
-                    if(tick>=20)bench_key(SDLK_f);
+                    if(tick>=60)bench_key(SDLK_v);
+                    else if(tick>=20 && j==1)bench_key(SDLK_f);
                 }
                 arc_tab=4;arc_panel(w,h);
                 *t=previous_agent;
