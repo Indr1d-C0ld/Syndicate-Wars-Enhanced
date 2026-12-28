@@ -29,14 +29,20 @@ static int bio_pose(const struct Thing *t){
     return (powered(a,ARMS,1)?1:0) | (body_of(a)->trauma[0]?2:0) | (powered(a,SHELL,3)?4:0);
 }
 typedef struct { int mask, cost, demand; } PulsePlan;
+static const int reserve_pct[]={10,25,50};
+static int drive_margin(int a,const struct Thing *t){
+    int floor_energy=t->U.UPerson.MaxEnergy*reserve_pct[bus[a].reserve_mode]/100;
+    return SDL_max(0,t->U.UPerson.Energy-floor_energy);
+}
 // Preview and simulation share the same eligibility, discount and reserve rules.
-static PulsePlan pulse_plan(int a,const struct Thing *t){
+static PulsePlan plan_after_ticks(int a,const struct Thing *t,int ticks){
     Bus *b=bus+a;
     Augment *c=aug+staff_id(a);
     int total=0,mask=0;
     for(int z=0;z<5;z++){
+        if(b->solo && b->solo!=z+1)continue;
         int n=implant_level(a,z);
-        if(n && body_of(a)->wear[z]<100 && (c->enabled&(1<<z)) && !c->recovery[z] && !b->fault[z]){
+        if(n && body_of(a)->wear[z]<100 && (c->enabled&(1<<z)) && c->recovery[z]<=ticks && b->fault[z]<=ticks){
             total+=circuit_cost(a,z,n);mask|=1<<z;
         }
     }
@@ -44,7 +50,7 @@ static PulsePlan pulse_plan(int a,const struct Thing *t){
         total-=(total-circuit_cost(a,MODGRP_CHEST,implant_level(a,MODGRP_CHEST)))/5;
     // Only the player's chosen socket may stay powered below the bank budget.
     int demand=total;
-    int available=t->U.UPerson.Energy-t->U.UPerson.MaxEnergy/10;
+    int available=drive_margin(a,t);
     if(total>available && b->priority && (mask&(1<<(b->priority-1)))){
         int z=b->priority-1;
         total=circuit_cost(a,z,implant_level(a,z));
@@ -52,6 +58,13 @@ static PulsePlan pulse_plan(int a,const struct Thing *t){
     }
     if(!total || available<total)return (PulsePlan){0,0,demand};
     return (PulsePlan){mask,total,demand};
+}
+static PulsePlan pulse_plan(int a,const struct Thing *t){
+    return plan_after_ticks(a,t,0);
+}
+static int ticks_to_pulse(int a){
+    // Timers decrease before the pulse on the step with clock % 16 == 0.
+    return 1+((0u-bus[a].clock)&15u);
 }
 static void drive_pulse(int a,struct Thing *t){
     PulsePlan plan=pulse_plan(a,t);
@@ -177,24 +190,35 @@ static void clinic_key(SDL_Keycode k){
         arc_agent=(arc_agent+(k==SDLK_LEFT?3:1))%4;arc_select();clinic_select();return;
     }
     if(!arc_roster(arc_agent))return;
-    if(k==SDLK_p){
-        if(!arc_person(arc_agent)){arc_msg="PRIORITA DISPONIBILE IN MISSIONE";return;}
+    if(k==SDLK_b && arc_person(arc_agent)){
         Bus *b=bus+arc_agent;
-        if(b->priority==clinic_zone+1){b->priority=0;arc_msg="PRIORITA ANNULLATA";return;}
+        b->reserve_mode=(b->reserve_mode+1)%SDL_arraysize(reserve_pct);
+        arc_msg="RISERVA DAL PROSSIMO IMPULSO";
+        return;
+    }
+    if(k==SDLK_p || k==SDLK_i){
+        if(!arc_person(arc_agent)){arc_msg="COMANDO DISPONIBILE IN MISSIONE";return;}
+        Bus *b=bus+arc_agent;
+        int *target=k==SDLK_i?&b->solo:&b->priority;
+        if(*target==clinic_zone+1){
+            *target=0;
+            arc_msg=k==SDLK_i?"GRUPPO DAL PROSSIMO IMPULSO":"PRIORITA ANNULLATA";
+            return;
+        }
         if(!implant_level(arc_agent,clinic_zone) || !(aug[staff_id(arc_agent)].enabled&(1<<clinic_zone))){
             arc_msg="ATTIVA PRIMA IL CIRCUITO CON SPAZIO";return;
         }
-        b->priority=clinic_zone+1;
-        arc_msg="PRIORITA DAL PROSSIMO IMPULSO";
+        *target=clinic_zone+1;
+        arc_msg=k==SDLK_i?"ISOLAMENTO DAL PROSSIMO IMPULSO":"PRIORITA DAL PROSSIMO IMPULSO";
         return;
     }
     if(k==SDLK_l){clinic_lab=!clinic_lab;clinic_select();return;}
     if(k==SDLK_v){clinic_view=(clinic_view+1)%3;return;}
     if(k==SDLK_c){clinic_layer=(clinic_layer+1)%4;return;}
     if(k==SDLK_z){clinic_zoom=!clinic_zoom;return;}
-    if(k==SDLK_r || k==SDLK_h || (clinic_lab && k==SDLK_e) || (enter && (clinic_confirm>=2 || clinic_lab))){
+    if(k==SDLK_r || k==SDLK_h || k==SDLK_t || (clinic_lab && k==SDLK_e) || (enter && (clinic_confirm>=2 || clinic_lab))){
         int apply=enter && clinic_confirm>=2;
-        int op=apply?clinic_confirm:k==SDLK_r?FIX_OP:k==SDLK_h?REHAB_OP:k==SDLK_e?RESEARCH_OP:FIT_OP;
+        int op=apply?clinic_confirm:k==SDLK_r?FIX_OP:k==SDLK_h?REHAB_OP:k==SDLK_t?LOCAL_OP:k==SDLK_e?RESEARCH_OP:FIT_OP;
         const char *err=lab_order(op,apply);
         clinic_confirm=err || apply?0:op;
         if(err)arc_msg=err;
@@ -219,6 +243,7 @@ static void clinic_key(SDL_Keycode k){
         int bit=1<<clinic_zone;
         aug[staff_id(arc_agent)].enabled^=bit;
         bus[arc_agent].online&=~bit;
+        if(bus[arc_agent].solo==clinic_zone+1)bus[arc_agent].solo=0;
         if(bus[arc_agent].priority==clinic_zone+1)bus[arc_agent].priority=0;
     }
     if(enter){

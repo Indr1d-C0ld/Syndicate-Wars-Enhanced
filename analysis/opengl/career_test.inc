@@ -57,6 +57,11 @@
         patient.U.UPerson.MaxHealth=100;
         PlayerInfo sortie={0};sortie.MyAgent[0]=&patient;
         Career initial=*member(0);
+        CHECK(squad_care(&sortie)==1 && projected_wounds(&sortie,0,1)==2);
+        patient.Health=26;CHECK(projected_wounds(&sortie,0,1)==1);
+        patient.Health=50;CHECK(projected_wounds(&sortie,0,1)==1);
+        patient.Health=51;CHECK(!projected_wounds(&sortie,0,1) && !wounds[staff_id(0)]);
+        patient.Health=25;
         recovery_step(&sortie);
         CHECK(stride_penalty(0)==12);
         career_file(6,1);career_file(6,0);
@@ -69,6 +74,10 @@
         patient.Health=100;recovery_step(&sortie);
         CHECK(wounds[staff_id(0)]==1);
         member(0)->role=3;wounds[staff_id(1)]=2;
+        CHECK(squad_care(&sortie)==2 && !projected_wounds(&sortie,1,2));
+        patient.Health=25;CHECK(projected_wounds(&sortie,0,2)==2);
+        patient.Health=0;CHECK(squad_care(&sortie)==1 && projected_wounds(&sortie,1,1)==1);
+        patient.Health=100;
         recovery_step(&sortie);
         CHECK(!stride_penalty(0) && !stride_penalty(1));
         member(0)->role=1;cycle_gun[0][0].heat=50;workshop_step(0);

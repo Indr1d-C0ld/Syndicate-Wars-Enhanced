@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Branches share the five native sockets. Choice 0 leaves a branch empty.
 enum { MOTOR, ARMS, CORE, MIND, SHELL, EYES, SPINE, BLOOD, BRANCHES };
-enum { RESEARCH_OP=2, FIT_OP, FIX_OP, REHAB_OP };
+enum { RESEARCH_OP=2, FIT_OP, FIX_OP, REHAB_OP, LOCAL_OP };
 typedef struct {Uint8 fitted[BRANCHES],wear[5],trauma[5],scars;} Anatomy;
 typedef struct {Uint32 plans,parts;} Laboratory;
 static Anatomy anatomy[256];
@@ -65,6 +65,7 @@ static void surgery(int a,int z){
 static int clinic_cost(int action){
     int a=arc_agent,z=clinic_zone;
     if(action==FIX_OP)return body_of(a)->wear[z]*12;
+    if(action==LOCAL_OP)return body_of(a)->trauma[z]?600:0;
     if(action==REHAB_OP)return 600*body_of(a)->trauma[z]+900*wounds[staff_id(a)];
     if(action==FIT_OP)return choice?400+choice*300+branch*60:0;
     return 0;
@@ -112,6 +113,8 @@ static const char *lab_order(int action,int apply){
         if(choice && p->wear[z]>=100)return "RIPARA PRIMA IL CIRCUITO";
     }else if(action==FIX_OP){
         if(!cost)return "CIRCUITO INTEGRO";
+    }else if(action==LOCAL_OP){
+        if(!cost)return "NESSUN TRAUMA NELLA ZONA";
     }else if(action==REHAB_OP){
         if(!cost)return "NESSUNA TERAPIA NECESSARIA";
     }else return "OPERAZIONE NON VALIDA";
@@ -124,6 +127,7 @@ static const char *lab_order(int action,int apply){
         c->recovery[z]=SDL_max(c->recovery[z],32);
         if(choice)c->enabled|=1<<z;
     }else if(action==FIX_OP)p->wear[z]=0;
+    else if(action==LOCAL_OP)p->trauma[z]--;
     else {p->trauma[z]=0;wounds[staff_id(a)]=0;}
     surgery(a,z);
     return NULL;

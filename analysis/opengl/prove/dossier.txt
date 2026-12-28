@@ -10,7 +10,7 @@ GL bionics development, installation, cancellation, service, therapy and persist
 GL bionics checked 64 research masks, invalid sidecars and valid reload
 GL cyber clinic, recovery, five faults, energy, stride, hit, persuasion and migration checked
 GL career validated identity, transfer, XP, modifiers, losses, sidecar and legacy archive
-GL dossier checks=4458 failures=0
+GL dossier checks=4497 failures=0
 GL dossier entries=88 count=30 role=1
 GL VGA frame=120 changed=806824 colors=32 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL VGA frame=180 changed=788120 colors=148 outside=0 HUD mismatches=0 lamps=0 sparks=0

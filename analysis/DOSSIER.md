@@ -79,6 +79,8 @@ I moduli sono regolazioni personali applicate ai tipi di colpo. Alimentatore dà
 
 ### Convalescenza e veterani
 
+**Previsione di convalescenza.** In missione, Carriera mostra la salute dell’agente e quante vittorie servirebbero ancora per recuperare se vincessi adesso. Un veterano di Supporto superstite riduce di due passi anziché uno la convalescenza già in corso. Le nuove ferite vengono considerate dopo le cure. Concludere al 25% di salute lascia quindi due passi di recupero anche con il veterano. La previsione non modifica le condizioni dell’agente.
+
 La pagina Carriera indica quante vittorie servono per recuperare e la penalità al passo. Alla fine di una missione vinta, chi torna con il 50% di salute o meno ha bisogno di una vittoria per guarire. Al 25% o meno ne servono due. Ogni vittoria successiva riduce il tempo residuo di un’unità anche in riserva, prima di registrare le nuove ferite. Una sconfitta non avanza il recupero. Si può comunque schierare l’agente, che perde 6 punti percentuali di velocità a piedi per ogni vittoria residua.
 
 Dal grado 3 (650 XP) il ruolo selezionato concede un vantaggio aggiuntivo.

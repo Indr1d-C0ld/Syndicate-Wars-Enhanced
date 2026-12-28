@@ -157,7 +157,14 @@ static void draw_career(void){
     else if(!staff_free() && !*arc_msg)
         label(230,306,1,142,"COMPONENTI SE VINCI  +%u / 4   RECLUTE DI FAZIONE %u",duty_parts(a),duty[a].recruits);
     else label(24,307,1,46,"%.80s",arc_msg);
-    label(18,350,1,45,staff_free()?"R  SPECIALIZZAZIONE    M  MODULO     VALORI IN PERCENTUALE":"SPECIALIZZAZIONE E MODULO MODIFICABILI ALLA BASE");
+    struct Thing *field=arc_person(a);
+    if(field && field->Health>0 && field->U.UPerson.MaxHealth>0 && a<playable_agents){
+        const PlayerInfo *pl=players+local_player_no;
+        int care=squad_care(pl),after=projected_wounds(pl,a,care);
+        label(18,350,1,after?222:142,"SALUTE %d/%d   SE VINCI ORA   RECUPERO %d > %d VITT.   %s",
+            field->Health,field->U.UPerson.MaxHealth,wounds[staff_id(a)],after,
+            care==2?"SUPPORTO VETERANO":"CURE STANDARD");
+    }else label(18,350,1,45,staff_free()?"R  SPECIALIZZAZIONE    M  MODULO     VALORI IN PERCENTUALE":"SPECIALIZZAZIONE E MODULO MODIFICABILI ALLA BASE");
 }
 static void career_key(SDL_Keycode k){
     Career *p=member(arc_agent);

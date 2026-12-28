@@ -96,7 +96,8 @@ static void arc_capture(int w,int h){
                 Bus prev=bus[0];
                 int tick=frames-150;
                 t->U.UPerson.UMod.Mods=0x46db;
-                *c=(Augment){.enabled=31};bus[0]=(Bus){.online=31,.priority=4,.stress={5,0,9,15,2}};
+                *c=(Augment){.enabled=31};bus[0]=(Bus){.clock=4*tick,.online=31,.priority=4,.reserve_mode=tick<28?0:tick<64?1:2,.stress={5,0,9,15,2}};
+                if(tick>=64){bus[0].solo=4;bus[0].online=1<<MODGRP_BRAIN;}
                 c->recovery[2]=SDL_max(0,100-4*tick);
                 if(tick>=28)bus[0].fault[1]=SDL_max(0,120-4*(tick-28));
                 Anatomy old_body=*body_of(0);

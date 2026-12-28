@@ -135,9 +135,15 @@ static int stress_color(int amount,int limit){
 static void draw_clinic(void){
     int a=arc_agent,z=clinic_zone;
     label(20,49,1,142,"< >   AGENTE %02d    /    04",a+1);
+    char controls[48]="R RIPARA  T -1 TRAUMA  H TERAPIA";
+    if(arc_person(a))SDL_snprintf(controls,sizeof controls,"P PRIORITA  B RISERVA %d%%",reserve_pct[bus[a].reserve_mode]);
     label(17,336,1,143,"L %s   V VISTA   C STRATO   Z ZOOM   %s   SPAZIO CIRCUITO   TAB OFFICINA",
-        clinic_lab?"INNESTI":"MODULI",arc_person(a)?"P PRIORITA":"R RIPARA   H TERAPIA");
-    label(17,350,1,45,"< > AGENTE   SU GIU ZONA   + - %s   INVIO CONFERMA   ESC CHIUDI   SALVA LA CAMPAGNA",clinic_lab?"MODULO":"LIVELLO");
+        clinic_lab?"INNESTI":"MODULI",controls);
+    if(arc_person(a)){
+        int solo=bus[a].solo;
+        label(17,350,1,solo?254:45,"< > AGENTE   SU GIU ZONA   I ISOLA / RIPRISTINA   ALIMENTAZIONE %s   ESC CHIUDI",
+            solo?zones_ui[solo-1]:"GRUPPO");
+    }else label(17,350,1,45,"< > AGENTE   SU GIU ZONA   + - %s   INVIO CONFERMA   ESC CHIUDI   SALVA LA CAMPAGNA",clinic_lab?"MODULO":"LIVELLO");
     if(!arc_roster(a)){label(224,150,2,28,"POSTO VACANTE");return;}
     scanner(a);
     label(230,49,2,15,"%.19s",callsign(a));
@@ -150,7 +156,8 @@ static void draw_clinic(void){
     if(clinic_lab)lab_panel(a);
     else {
     Augment *c=aug+staff_id(a);
-    PulsePlan plan=t?pulse_plan(a,t):(PulsePlan){0};
+    int ticks=ticks_to_pulse(a);
+    PulsePlan plan=t?plan_after_ticks(a,t,ticks):(PulsePlan){0};
     for(int j=0;j<5;j++){
         int y=74+27*j,n=implant_level(a,j),s=drive_state(a,j),h=clinic_color(a,j);
         int on=c->enabled&(1<<j);
@@ -184,12 +191,12 @@ static void draw_clinic(void){
     if(t)label(241,233,1,142,"%s %+d%%   CONSUMO %d / 16 T",effects_ui[z],drive_level(a,z)*drive_pct[z],drive_level(a,z)?circuit_cost(a,z,cur):0);
     else label(241,233,1,142,"%s %+d%% > %+d%%    CONSUMO %d > %d / 16 T",effects_ui[z],cur*drive_pct[z],level*drive_pct[z],
         cur?circuit_cost(a,z,cur):0,level?circuit_cost(a,z,level):0);
-    if(t)label(241,246,1,plan.cost<plan.demand?254:46,"SIMULAZIONE  %d / %d   ENERGIA DOPO %d   RISERVA 10%%",
-        plan.cost,plan.demand,t->U.UPerson.Energy-plan.cost);
+    if(t)label(241,246,1,plan.cost<plan.demand?254:46,"IMPULSO TRA %d T   %d / %d   ENERGIA DOPO %d   RISERVA %d%%",
+        ticks,plan.cost,plan.demand,t->U.UPerson.Energy-plan.cost,reserve_pct[bus[a].reserve_mode]);
     else label(241,246,1,254,"COSTO %d CR   RECUPERO %d T    ATTUALE LV %d",10*mod_defs[cybmod_type(z,level)].Cost,64+32*level,cur);
     const char *err=clinic_order(0);
     if(t){
-        int available=SDL_max(0,t->U.UPerson.Energy-t->U.UPerson.MaxEnergy/10);
+        int available=drive_margin(a,t);
         int draw=cur?circuit_cost(a,z,cur):0;
         label(241,259,1,draw>available?222:142,"MARGINE %d   /   SOLO %s %d OGNI 16 T",available,zones_ui[z],draw);
     }else label(241,259,1,45,"%s",err?err:"INVIO PER PREPARARE L'INTERVENTO");
@@ -201,6 +208,9 @@ static void draw_clinic(void){
             priority?zones_ui[priority-1]:"NESSUNA");
     }else label(241,279,1,p->wear[z]>=75?222:45,"USURA %d%%   TRAUMA %d/3   R %d CR   H %d CR",p->wear[z],p->trauma[z],clinic_cost(FIX_OP),clinic_cost(REHAB_OP));
     if(clinic_confirm==RESEARCH_OP)label(241,294,1,254,"INVIO  SVILUPPA PER %d COMPONENTI",research_price());
+    else if(clinic_confirm==LOCAL_OP)
+        label(241,294,1,254,"INVIO  TRAUMA %d > %d   %d CR   RECUPERO INVARIATO",
+            p->trauma[z],p->trauma[z]-1,clinic_cost(LOCAL_OP));
     else if(clinic_confirm){
         const char *actions[]={"","INTERVENTO","","MODULO","RIPARAZIONE","TERAPIA"};
         int cost=clinic_confirm==1?10*mod_defs[cybmod_type(z,clinic_level)].Cost:clinic_cost(clinic_confirm);

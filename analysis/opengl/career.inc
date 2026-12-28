@@ -16,7 +16,7 @@ static GunCycle cycle_gun[4][BENCH_COUNT];
 static Career staff[256];
 static Uint8 wounds[256];
 typedef struct {Uint8 enabled,recovery[5];} Augment;
-typedef struct {unsigned clock,online,injured;int priority;int stress[5],fault[5];} Bus;
+typedef struct {unsigned clock,online,injured;int priority,reserve_mode,solo;int stress[5],fault[5];} Bus;
 static Augment aug[256];
 static Bus bus[4];
 static Sortie duty[4];
@@ -187,12 +187,26 @@ static int duty_xp(int a){
 }
 // Resolve recovery before native roster compaction. New wounds never heal
 // in the sortie that caused them. Reserve agents also get rest.
-static void recovery_step(PlayerInfo *pl){
+static int squad_care(const PlayerInfo *pl){
     int care=1;
     for(int a=0;a<playable_agents && a<4;a++){
         struct Thing *t=pl->MyAgent[a];
         if(t && t->Type==TT_PERSON && !(t->Flag&TngF_Destroyed) && t->Health>0 && expertise(a,3))care=2;
     }
+    return care;
+}
+static int projected_wounds(const PlayerInfo *pl,int a,int care){
+    int remaining=SDL_max(0,(int)wounds[staff_id(a)]-care);
+    if(a>=4 || a>=playable_agents)return remaining;
+    const struct Thing *t=pl->MyAgent[a];
+    if(!t || t->Type!=TT_PERSON || (t->Flag&TngF_Destroyed) || t->Health<=0)return remaining;
+    int maximum=t->U.UPerson.MaxHealth;
+    if(maximum>0 && t->Health*2<=maximum)
+        remaining=SDL_max(remaining,t->Health*4<=maximum?2:1);
+    return remaining;
+}
+static void recovery_step(PlayerInfo *pl){
+    int care=squad_care(pl);
     for(int a=0;a<cryo_agents.NumAgents && a<32;a++){
         Uint8 *remaining=wounds+staff_id(a);
         for(int z=0;z<5;z++){
@@ -200,13 +214,7 @@ static void recovery_step(PlayerInfo *pl){
             Uint8 *injury=body_of(a)->trauma+z;
             *injury=SDL_max(0,(int)*injury-care);
         }
-        *remaining=SDL_max(0,(int)*remaining-care);
-        if(a>=4 || a>=playable_agents)continue;
-        struct Thing *t=pl->MyAgent[a];
-        if(!t || t->Type!=TT_PERSON || (t->Flag&TngF_Destroyed) || t->Health<=0)continue;
-        int maximum=t->U.UPerson.MaxHealth;
-        if(maximum>0 && t->Health*2<=maximum)
-            *remaining=SDL_max(*remaining,t->Health*4<=maximum?2:1);
+        *remaining=projected_wounds(pl,a,care);
     }
 }
 static void career_finish(PlayerInfo *pl,int won){

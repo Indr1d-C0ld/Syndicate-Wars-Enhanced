@@ -74,6 +74,8 @@ Press **Shift + F9** at the base or in a single-player mission. Use **Tab** to c
 
 The career page shows recovery time and each role’s veteran perk. After a successful mission, agents at or below half health need one more victory to recover, or two at or below a quarter. Reserve agents recover as well. The SWID005 sidecar reads SWID001–004. Keep a backup before saving a campaign with this build, since previous builds cannot read SWID005.
 
+**Recovery forecast.** During a mission, Carriera shows the selected agent’s health and the number of victories still needed for recovery if you win now. A surviving veteran in Support removes two steps of existing recovery instead of one. New wounds are applied afterwards. For example, finishing at 25% health still leaves two steps even with veteran care. The preview does not change the agent’s condition.
+
 The squad page holds three loadout plans for each of four positions. Buying equipment uses campaign credits and checks availability. Weapon tuning and progression follow the agent. Save the campaign after making changes.
 
 ![Squadra showing a missing weapon and the credit shortfall](analysis/grafica/dossier-squadra.png)
@@ -121,17 +123,23 @@ Designs are shared across the campaign. Research stages cost 1, 3 and 5 componen
 | Spine | Neural interface halves neural stress | Coordination adds 5% speed with powered legs | — |
 | Blood | Nanorepair restores 1% wear every 64 steps below total failure | Ion filter halves interference duration | — |
 
-**Field diagnostics.** A power check runs every 16 simulation steps and protects 10% of maximum energy. ON indicates a request. ATTIVO means the circuit actually received power. A circuit can also be in recovery, waiting for energy or temporarily disabled. Electrical hits on installed neural hardware can interrupt neighbouring circuits. Ion filtering applies to electrical interference. Neither camouflage nor soft steps changes enemy detection.
+**Field diagnostics.** A power check runs every 16 simulation steps and protects 10% of maximum energy by default. ON indicates a request. ATTIVO means the circuit actually received power. A circuit can also be in recovery, waiting for energy or temporarily disabled. Electrical hits on installed neural hardware can interrupt neighbouring circuits. Ion filtering applies to electrical interference. Neither camouflage nor soft steps changes enemy detection.
 
-**Emergency power.** During a mission, select an enabled circuit in Innesti and press P. If the whole bank would drain the 10% reserve, only that circuit and its attached modules can draw power. The energy margin and the cost of the selected circuit are shown separately. A damaged or unaffordable circuit stays off. When there is enough energy the full bank resumes automatically. Press P again to clear the priority. Each agent starts a new mission with no priority.
+**Adjustable reserve.** During a mission, press **B** in Innesti to cycle through 10%, 25% and 50% of maximum energy. Each agent starts at 10% every mission. Raise the reserve to keep energy available for weapons. With 270 energy out of 1,000 and a 25% reserve, implants can spend up to 20, including the priority circuit. The preview updates immediately and the next pulse uses the new limit. Other equipment can still draw on the reserve.
 
-**Power preview.** In the field, open Innesti and try different circuits while the game is paused. A `+` next to ON means the circuit would receive power now. A `-` means it would stay off. SIMULAZIONE shows the projected cost followed by the demand of all ready circuits, including any battery discount. For example, `9 / 44` with 109 energy and a reserve of 100 means only the priority circuit would run, leaving 100. The preview spends no energy. Conditions can change before the next pulse.
+**Emergency power.** During a mission, select an enabled circuit in Innesti and press P. If the whole bank would drain the selected reserve, only that circuit and its attached modules can draw power. The energy margin and the cost of the selected circuit are shown separately. A damaged or unaffordable circuit stays off. In group mode, the full bank resumes automatically when there is enough energy. Press P again to clear the priority. Each agent starts a new mission with no priority.
+
+**Temporary isolation.** In the field, select an ON circuit in Innesti and press **I**. From the next pulse, only that circuit and its modules can draw energy. For example, keep night vision running while scouting without spending energy on leg servos. If the isolated circuit fails or cannot afford the pulse, all optional circuits stay off. Press **I** on a different ON circuit to switch, or on the same one to restore the group. Turning off the isolated circuit with Space also ends isolation. Isolation preserves ON requests and priority. Each agent starts every mission in group mode.
+
+**Power preview.** In the field, open Innesti and try different circuits while the game is paused. **IMPULSO TRA** counts simulation steps until the next power check. A `+` beside ON predicts power at that check and a `-` predicts standby. With 5 steps left, a circuit that clears a fault in 5 steps can already count towards demand. One needing 6 steps must wait. The two numbers after the countdown show projected cost and total demand, including any battery discount. For example, `9 / 44` with 109 energy and a reserve of 100 means only the priority circuit would run, leaving 100. The preview spends no energy. Conditions can change before the next pulse.
 
 **Compare modules.** In the laboratory, use + or − to preview the entire circuit’s energy draw per 16 simulation steps. With a level-one chest and a heart, selecting nanorepair shows `12 > 17` because both modules share the chest circuit. The preview assumes the minimum implant level if an upgrade is needed. The price covers the module alone. Previewing a change spends no credits or components.
 
 **Plan research.** Select an unfinished design to see the first missing prerequisite, the total component cost of all remaining stages up to that design and the shortfall. With thermal imaging already researched, the magnifier still requires night vision (3) and its own design (5). With five components in storage, you need three more. Select each stage separately and press E, then Enter, in the cryo lab. Prototypes exclusive to another faction show their restriction instead of a price.
 
 **Circuit stress.** In a mission, each segment below an implant level represents one stress point. The strip turns amber at 50% and orange at 75%. Select a zone to read its exact value. At 12, 15, 18 or 21 points for levels 1 through 4, the circuit fails temporarily, gains wear and resets its stress. With 15/18 on the neural circuit, another three points would disable powered optics. Stress clears between missions. Wear persists.
+
+**Targeted treatment.** In the cryo lab, open Innesti and select a body zone. **T** previews the change in trauma grade. **Enter** removes one grade for 600 credits. Treat the legs to regain two percentage points of walking speed or the arms to regain two points of damage against people. General recovery, scars and wear stay unchanged. Arrow keys cancel the quote. **H** still covers all trauma in that zone and general recovery.
 
 **Maintenance.** A stress fault adds wear. At 100% the optional circuit needs a repair. In the cryo lab use R and Enter to pay 12 credits per point of wear. A hit costing at least 15% of maximum health after local reductions adds a trauma grade, up to three. Each leg grade costs two percentage points of walking speed. Each arm grade costs two percentage points of damage against people. H and Enter treat the selected zone and general convalescence for 600 credits per local grade and 900 per remaining victory. Treatment leaves scars intact.
 
@@ -224,7 +232,10 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | Left / right click on the anatomical model | Toggle 2× zoom / select the nearest diagnostic point, including while zoomed |
 | L / E in Innesti | Switch to lab / research a design |
 | + or −, then Enter twice | Select level or module, review and confirm |
+| T, then Enter in Innesti | Treat one local trauma grade for 600 credits |
 | R or H, then Enter in Innesti | Repair a circuit or treat injuries |
+| I during a mission in Innesti | Isolate one enabled circuit or restore group power |
+| B during a mission in Innesti | Cycle the selected agent’s implant reserve through 10%, 25% and 50% |
 | P during a mission in Innesti | Set or clear emergency power priority for the selected circuit |
 | Space in Innesti | Toggle the selected implant boost |
 
@@ -342,6 +353,8 @@ Premi **Maiusc + F9** alla base o durante una missione in singolo. Tab cambia pa
 
 A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle automatiche, Infiltrazione dimezza la penalità da convalescenza e Supporto raddoppia il recupero della squadra se lo specialista sopravvive. Tiratore porta al 70% la soglia d’usura per il rischio di inceppamento del fucile. Sabotaggio elimina l’usura aggiuntiva delle cariche speciali.
 
+**Previsione di convalescenza.** In missione, Carriera mostra la salute dell’agente e quante vittorie servirebbero ancora per recuperare se vincessi adesso. Un veterano di Supporto superstite riduce di due passi anziché uno la convalescenza già in corso. Le nuove ferite vengono considerate dopo le cure. Concludere al 25% di salute lascia quindi due passi di recupero anche con il veterano. La previsione non modifica le condizioni dell’agente.
+
 **Officina** gestisce sei famiglie di armi. Gli accessori modificano dissipazione, capacità o potenza. Le cariche cambiano il rendimento su persone, edifici e veicoli. In Equipaggiamento usa R per la revisione singola o T per tutte le armi usurate dell’agente. Il preventivo indica il totale e contrassegna le armi con REV. Invio conferma, una freccia annulla. Se il saldo è insufficiente, l’intero intervento viene annullato.
 
 **Ricarica tattica.** Prima di lasciare un riparo, apri **05 Officina** in missione, seleziona l’arma contrassegnata da **USO** e premi **F**. Il caricatore o la cella si riempie dopo il normale tempo di ricarica indicato in passi di simulazione. Il caricatore maggiorato aggiunge sette passi. Il conto alla rovescia parte alla ripresa del gioco e nel frattempo l’arma resta bloccata. L’agente deve essere a piedi e aver già sparato con quell’arma. La ricarica non interrompe il raffreddamento e non risolve gli inceppamenti. La ricarica automatica resta disponibile.
@@ -358,11 +371,15 @@ A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle
 | --- | --- |
 | ![Circuiti dorsali e guasto al braccio](analysis/grafica/dossier-innesti.png) | ![Profilo dello scheletro e ramo oculare](analysis/grafica/dossier-laboratorio.png) |
 
-Apri il criolaboratorio e seleziona **04 Innesti**. I cinque circuiti nativi alimentano otto rami. Occhi e neurale condividono il circuito cerebrale. Colonna e sangue dipendono dal torace. Ogni 16 passi il sistema verifica la richiesta energetica e conserva una riserva del 10%. ON indica la richiesta del giocatore, ATTIVO indica il funzionamento effettivo.
+Apri il criolaboratorio e seleziona **04 Innesti**. I cinque circuiti nativi alimentano otto rami. Occhi e neurale condividono il circuito cerebrale. Colonna e sangue dipendono dal torace. Ogni 16 passi il sistema verifica la richiesta energetica e conserva una riserva iniziale del 10%. ON indica la richiesta del giocatore, ATTIVO indica il funzionamento effettivo.
 
-**Priorità energetica.** In missione seleziona un circuito richiesto e premi P. Se alimentare tutti gli innesti intaccherebbe la riserva, il sistema prova ad alimentare soltanto la zona prioritaria e i moduli collegati. Il margine mostra l’energia disponibile oltre la riserva. Un circuito guasto o troppo costoso resta spento. Appena torna energia sufficiente si riattiva l’intero gruppo. Premi di nuovo P per annullare la priorità. Ogni agente riparte senza priorità a inizio missione.
+**Priorità energetica.** In missione seleziona un circuito richiesto e premi P. Se alimentare tutti gli innesti intaccherebbe la riserva, il sistema prova ad alimentare soltanto la zona prioritaria e i moduli collegati. Il margine mostra l’energia disponibile oltre la riserva. Un circuito guasto o troppo costoso resta spento. In modalità gruppo, appena torna energia sufficiente si riattivano tutti i circuiti richiesti e pronti. Premi di nuovo P per annullare la priorità. Ogni agente riparte senza priorità a inizio missione.
 
-**Anteprima energetica.** In missione apri Innesti e prova diverse combinazioni a gioco sospeso. Accanto a ON, `+` indica che il circuito riceverebbe energia adesso, `-` che resterebbe spento. SIMULAZIONE mostra il consumo previsto e il fabbisogno di tutti i circuiti pronti, già scontato se la batteria lo consente. Con 109 unità di energia e 100 di riserva, `9 / 44` indica che funzionerebbe solo il circuito prioritario e resterebbero 100 unità. L’anteprima non consuma energia. Le condizioni possono cambiare prima del prossimo impulso.
+**Riserva regolabile.** In missione premi **B** in Innesti per passare dal 10% al 25%, poi al 50% e di nuovo al 10%. La scelta vale per il singolo agente e si azzera a fine missione. Alza la soglia per conservare energia per le armi. Anche il circuito prioritario rispetta la soglia. Con capacità 1.000, energia 270 e riserva al 25%, restano 20 unità per gli innesti. Il margine cambia subito, il consumo dal prossimo impulso. La riserva limita solo gli innesti.
+
+**Isolamento temporaneo.** In missione seleziona un circuito ON in Innesti e premi **I**. Dal prossimo impulso solo quella zona e i moduli collegati potranno consumare energia. Per esempio, durante una ricognizione puoi tenere la visione notturna senza alimentare le gambe. Se il circuito è guasto o il margine è insufficiente, tutti i circuiti opzionali restano spenti. Premi **I** su un’altra zona ON per trasferire l’isolamento o sulla stessa per tornare al gruppo. Anche spegnere la zona isolata con Spazio annulla l’isolamento. Le richieste ON e la priorità restano memorizzate durante l’isolamento. Ogni agente inizia la missione in modalità gruppo.
+
+**Anteprima energetica.** In missione apri Innesti e prova diverse combinazioni a gioco sospeso. **IMPULSO TRA** indica quanti passi mancano al prossimo controllo. Accanto a ON, `+` indica che il circuito dovrebbe ricevere energia a quel controllo, `-` che resterà spento. Se mancano 5 passi, la previsione include un circuito che termina il recupero fra 5 passi ed esclude quello che ne richiede 6. Dopo il conto alla rovescia leggi il consumo previsto e la richiesta totale, incluso lo sconto della batteria. Con 109 unità di energia e 100 di riserva, `9 / 44` indica che funzionerebbe solo il circuito prioritario e resterebbero 100 unità. L’anteprima non consuma energia. Le condizioni possono cambiare prima del prossimo impulso.
 
 **Confronto tra moduli.** Nel laboratorio usa + o − per confrontare il consumo dell’intero circuito ogni 16 passi. Con torace di livello 1 e Cuore, selezionando Nanoriparazione vedrai `12 > 17` perché i due moduli condividono il circuito toracico. Se serve un potenziamento, l’anteprima presume il livello minimo richiesto. Il prezzo riguarda il solo modulo. Consultare l’anteprima non consuma crediti o componenti.
 
@@ -393,6 +410,8 @@ I progetti appartengono alla campagna. Gli stadi di ciascun ramo costano 1, 3 e 
 
 I visori seguono l’agente controllato. Le catture usano modalità di prova forzate. La termografia evidenzia le sagome visibili. Il mimetismo attenua i riflessi della tuta e il passo felpato elimina le tracce grafiche. Entrambi lasciano invariata la percezione dei nemici.
 
+**Terapia mirata.** Nel criolaboratorio, apri Innesti e seleziona la zona. **T** mostra il grado di trauma prima e dopo il trattamento. **Invio** rimuove un solo grado per 600 crediti. Puoi così recuperare due punti percentuali di passo alle gambe o di danno alle braccia, lasciando invariati convalescenza generale, cicatrici e usura. Le frecce annullano il preventivo. Con **H** resta disponibile la terapia completa della zona e della convalescenza.
+
 I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede una riparazione. I traumi locali possono ridurre il passo o i danni inflitti. R prepara la riparazione, H prepara la terapia della zona e della convalescenza generale. Controlla il costo prima di confermare. Il [manuale della clinica](analysis/INNESTI.md) spiega costi, consumi, sinergie e limiti.
 
 ### Comandi e opzioni
@@ -419,7 +438,10 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Clic sinistro / destro sul modello anatomico | Alterna lo zoom 2× / seleziona il punto diagnostico più vicino, anche con lo zoom attivo |
 | L / E nel laboratorio | Cambia pannello / sviluppa progetto |
 | + e − / Invio | Cambia livello o modulo / prepara e conferma |
+| I in Innesti durante la missione | Isola un circuito ON o ripristina il gruppo |
+| B in Innesti durante la missione | Cambia la riserva energetica del singolo agente fra 10%, 25% e 50% |
 | P in Innesti durante la missione | Imposta o annulla la priorità energetica |
+| T e Invio in Innesti | Cura un grado di trauma locale per 600 crediti |
 | Spazio / R / H in Innesti | Alimentazione / riparazione / terapia |
 
 Usa `--vga` per palette, modelli, effetti e antialiasing. Aggiungi `--ambiente` per la simulazione urbana in singolo. Con `--hd` carichi Neon, con `--aa` attenui i bordi. `--texture=NOME` e `--sprite=NOME` selezionano pacchetti locali in `mods`. `--af=8` richiede il filtraggio anisotropico 8×. `--compatto` riduce l’HUD e `--testo-grande` ingrandisce le etichette. Per le altre opzioni esegui `./avvia-gl.sh --help`.
