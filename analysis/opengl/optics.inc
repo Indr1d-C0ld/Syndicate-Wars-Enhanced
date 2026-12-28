@@ -14,7 +14,7 @@ static int copy_w,copy_h,action_test,weather_test;
 static const char *optic_fragment=
 "#version 330 core\n"
 "uniform usampler2D overlay,geometry,visibility,people,outlines;"
-"uniform sampler2D image;uniform bool dressed,shaped;uniform vec2 screenSize;uniform float clockTime;"
+"uniform sampler2D image;uniform bool dressed,shaped;uniform vec2 screenSize;uniform float clockTime;uniform vec2 weatherMotion;uniform vec4 weatherLayers;"
 "in vec2 uv;flat in vec4 paint,params;out vec4 color;"
 "float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.103,.111,.097));a+=dot(a,a.yzx+17.33);return fract((a.x+a.y)*a.z);}"
 "float noise2(vec2 p){vec2 b=floor(p),f=smoothstep(vec2(0),vec2(1),fract(p));"
@@ -37,13 +37,12 @@ static const char *optic_fragment=
 "for(int i=0;i<2;i++){"
 "float layer=float(i);float scale=1.+layer*.55;"
 "vec2 q=st/scale;"
-"if(snow)q.x+=5.*sin(q.y*.026+time*1.6+layer);"
-"else q.x+=q.y*.20;"
-"q-=vec2(snow?9.:0.,snow?26.:238.)*time*(1.+.33*layer);"
+"if(snow)q.x+=5.*sin(q.y*.026+weatherMotion.y+layer);"
+"q-=(i==0?weatherLayers.xy:weatherLayers.zw);"
 "vec2 cell=snow?vec2(23.,23.):vec2(18.,39.);"
-"vec2 id=floor(q/cell);vec2 offset=vec2(hash(id),hash(id+17.));"
+"vec2 id=mod(floor(q/cell),256.);vec2 offset=vec2(hash(id),hash(id+17.));"
 "vec2 delta=mod(q,cell)-cell*(.23+.54*offset);"
-"delta.y*=snow?1.:.135;"
+"if(!snow){delta.x-=delta.y*weatherMotion.x;delta.y*=.135;}"
 "amount+=max(0.,1.-length(delta)*.79)*(.45+.55*offset.x);}"
 "alpha*=amount;}"
 "else if(kind==10){if(!floorTile)discard;"
@@ -154,6 +153,32 @@ static int visual_weather(void){
     if(m<0 || m>=MISSIONS_MAX_COUNT || (mission_list[m].Atmosphere&15)!=MAtmsph_Earth)return MWeathr_None;
     return mission_list[m].Atmosphere>>4;
 }
+typedef struct {double x,y,fall,sway;float slope;int weather;} WeatherFlow;
+static WeatherFlow weather_flow;
+// Integrate displacement rather than multiplying a changing wind by mission time.
+static void advance_weather(WeatherFlow *flow,int weather,Uint32 elapsed,float wx,float wy,int reset){
+    if(reset || flow->weather!=weather){
+        *flow=(WeatherFlow){.weather=weather};
+        elapsed=0;
+    }
+    if(weather!=MWeathr_Rainy && weather!=MWeathr_Snowy)return;
+    float speed=weather==MWeathr_Rainy?108.f:34.f;
+    double dt=elapsed/4096.;
+    flow->fall+=(weather==MWeathr_Rainy?238.:26.)*dt;
+    flow->sway=fmod(flow->sway+1.6*dt,6.283185307179586);
+    flow->x+=wx*speed*dt;
+    flow->y+=wy*speed*dt;
+    flow->slope=SDL_clamp(wx*speed/(238.f+wy*speed),-.32f,.32f);
+}
+// Wrap each layer at the shader's 256-cell repeat, before rounding to float.
+static void weather_offsets(const WeatherFlow *flow,float out[4]){
+    int snow=flow->weather==MWeathr_Snowy;
+    for(int i=0;i<2;i++){
+        double rate=i?1.33:1.;
+        out[2*i]=fmod(flow->x*rate,256*(snow?23.:18.));
+        out[2*i+1]=fmod((flow->y+flow->fall)*rate,256*(snow?23.:39.));
+    }
+}
 static void precipitation(void){
     int weather=visual_weather();
     if(!optic_program || (weather!=MWeathr_Rainy && weather!=MWeathr_Snowy))return;
@@ -230,6 +255,11 @@ static void optics_draw(int w,int h,int check){
     glUseProgram(optic_program);
     glUniform2f(glGetUniformLocation(optic_program,"screenSize"),w,h);
     glUniform1f(glGetUniformLocation(optic_program,"clockTime"),(render_anim_turn%1048576)/4096.f);
+    if(optical_count[PRECIPITATION]){
+        float offsets[4];weather_offsets(&weather_flow,offsets);
+        glUniform4fv(glGetUniformLocation(optic_program,"weatherLayers"),1,offsets);
+        glUniform2f(glGetUniformLocation(optic_program,"weatherMotion"),weather_flow.slope,weather_flow.sway);
+    }
     sampler(optic_program,"dressed",actors_active);
     sampler(optic_program,"shaped",actors_active && shape_on && (shape_count || civil_count || car_count));
     glEnable(GL_BLEND);

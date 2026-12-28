@@ -505,6 +505,8 @@ static void prepare_fx(void){
     static Uint8 buildings[THINGS_LIMIT];
     int reset=optic_map!=current_map || optic_mission!=ingame.CurrentMission || render_anim_turn<fx_time;
     if(reset)reset_deposits();
+    update_dust_wind();
+    advance_weather(&weather_flow,visual_weather(),render_anim_turn-fx_time,wind_x,wind_y,reset);
     precipitation();
     if(optic_test)optics_fixture();
     if(reset){
@@ -534,7 +536,6 @@ static void prepare_fx(void){
     fx_time=render_anim_turn;
     float scale=overall_scale*.21f;
     surface_lamp_count=0;
-    update_dust_wind();
     // Give replaced sprites priority even in a crowded collapse.
     for(int i=0;i<64;i++)if(reserved_blast[i]){
         Pulse e=pulses[i];

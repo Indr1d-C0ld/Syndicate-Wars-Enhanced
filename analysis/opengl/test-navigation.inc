@@ -101,7 +101,77 @@ static void test_navigation(void){
     tactical_crossed(a,a->X-48*256,a->Z);assert(shoe_cursor==1);
     tactical_crossed(a,a->X-320*256,a->Z);assert(shoe_cursor==1);
     clear_tracks();assert(!shoe_cursor && !weather_steps[2].travel);
-    puts("PASS weather contacts, teleport rejection and reset");
+    // Same path split into two fast displacements or five short ones.
+    int old_x=a->X,old_z=a->Z;
+    a->X=80*256;a->Z=400*256;
+    tactical_crossed(a,0,a->Z);assert(!shoe_cursor);
+    a->X=240*256;tactical_crossed(a,80*256,a->Z);
+    assert(shoe_cursor==2 && weather_steps[2].travel==48);
+    assert(tracks[0].p.x==96 && tracks[0].p.z==417);
+    assert(tracks[1].p.x==192 && tracks[1].p.z==383 && tracks[0].seed!=tracks[1].seed);
+    clear_tracks();
+    for(int i=1;i<=5;i++){
+        a->X=i*48*256;tactical_crossed(a,a->X-48*256,a->Z);
+    }
+    assert(shoe_cursor==2 && weather_steps[2].travel==48);
+    assert(tracks[0].p.x==96 && tracks[0].p.z==417);
+    assert(tracks[1].p.x==192 && tracks[1].p.z==383);
+    a->Z+=64*256;tactical_crossed(a,a->X,400*256);
+    assert(shoe_cursor==3 && tracks[2].p.x==223 && tracks[2].p.z==448);
+    a->X+=192*256;tactical_crossed(a,a->X-192*256,a->Z);
+    assert(shoe_cursor==3 && !weather_steps[2].travel);
+    a->X=old_x;a->Z=old_z;clear_tracks();
+    puts("PASS spatial stride spacing, split moves, side alternation and cornering");
+    mission_list[0].Atmosphere=MAtmsph_Earth|(MWeathr_Snowy<<4);
+    ingame.CurrentMission=0;
+    route_foot((NavPoint){0,0},1,0,0,1,1);
+    mission_list[0].Atmosphere=MAtmsph_Earth|(MWeathr_Rainy<<4);
+    assert(tracks[0].weather==MWeathr_Snowy && visual_weather()==MWeathr_Rainy);
+    clear_tracks();
+    assert(track_strength(MWeathr_Rainy,24)==0 && track_strength(MWeathr_None,24)==0);
+    assert(track_strength(MWeathr_Snowy,24)==.5f && track_strength(MWeathr_Snowy,48)==0);
+    assert(track_strength(MWeathr_Snowy,60)==0 && track_strength(MWeathr_Snowy,0)==1);
+    RippleAxes flat=ripple_axes(64,0,0,32,0),rotated=ripple_axes(0,32,-64,0,0);
+    assert(flat.width==13 && flat.height==6.5f && flat.shear==0);
+    assert(rotated.width==flat.width && rotated.height==flat.height && rotated.shear==0);
+    RippleAxes tilt=ripple_axes(64,16,0,48,.5f);
+    assert(tilt.width==32.5f && tilt.height==24.375f && tilt.shear==8.125f);
+    assert(!ripple_axes(0,0,0,0,0).width);
+    WeatherFlow flow={0};
+    advance_weather(&flow,MWeathr_Rainy,4096,.5f,.25f,1);
+    assert(flow.x==0 && flow.y==0 && flow.slope>0);
+    advance_weather(&flow,MWeathr_Rainy,4096,.5f,.25f,0);
+    assert(flow.x==54 && flow.y==27);
+    advance_weather(&flow,MWeathr_Rainy,0,-.5f,0,0);
+    assert(flow.x==54 && flow.y==27 && flow.slope<0);
+    advance_weather(&flow,MWeathr_Rainy,4096,-.5f,-.25f,0);
+    assert(flow.x==0 && flow.y==0);
+    advance_weather(&flow,MWeathr_Snowy,4096,1,0,0);
+    assert(flow.x==0 && flow.y==0);
+    advance_weather(&flow,MWeathr_Snowy,2048,1,0,0);
+    assert(flow.x==17 && flow.y==0);
+    advance_weather(&flow,MWeathr_None,4096,1,0,0);
+    assert(!flow.x && !flow.y && !flow.slope);
+    for(int snow=0;snow<2;snow++){
+        int weather=snow?MWeathr_Snowy:MWeathr_Rainy;
+        advance_weather(&flow,weather,0,0,0,1);
+        advance_weather(&flow,weather,1048576-128,0,0,0);
+        float before[4],after[4];weather_offsets(&flow,before);
+        advance_weather(&flow,weather,256,0,0,0);
+        weather_offsets(&flow,after);
+        for(int layer=0;layer<2;layer++){
+            double shift=after[2*layer+1]-before[2*layer+1];
+            assert(fabs(shift-(snow?26.:238.)*(layer?1.33:1.)/16.)<.002);
+        }
+        flow.fall=256*(snow?23.:39.)-.25;weather_offsets(&flow,before);
+        flow.fall+=.5;weather_offsets(&flow,after);
+        assert(after[1]==.25f && before[1]==256*(snow?23:39)-.25f);
+        assert(flow.sway>=0 && flow.sway<6.284);
+    }
+    puts("PASS continuous precipitation across animation clock and lattice wraps");
+    puts("PASS precipitation drift, pause, reversal and weather reset");
+    puts("PASS rain ripple projection, camera rotation, tilt and degenerate view");
+    puts("PASS weather contacts, snow compression lifetime, teleport rejection and reset");
     puts("PASS withdrawal, covering burst, friendly obstruction, pause and recovery");
     puts("PASS four firing sectors, simultaneous advances, planning budget, target motion, persuasion and reset");
 }

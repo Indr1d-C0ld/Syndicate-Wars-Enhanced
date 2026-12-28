@@ -54,7 +54,7 @@ The London clips are scripted demonstrations with the four player sprites. The o
 
 The VGA mode maps the rendered scene to a 256-colour palette. The OpenGL backend combines a 2×2 sampling grid, edge smoothing and procedural surface materials. Agents keep their long coats and uncovered heads. Walking, aiming, recoil, turns, falls and recovery use directional poses. The renderer adds cartridge cases, muzzle flashes, reflected light, dust, glass and fading footprints.
 
-Rain and snow follow the mission weather on Earth. Street lights illuminate the precipitation. Ground movement leaves brief splashes or snow spray with `--ambiente`.
+Rain and snow follow the mission weather on Earth. Street lights illuminate the precipitation. Rain streaks lean into the same projected wind that carries smoke and dust. Snow drifts more slowly, with a gentle side-to-side motion. Both layers of precipitation keep falling continuously when the animation clock loops during long missions. Ground movement leaves brief splashes or snow spray with `--ambiente`. On wet streets each ripple expands from the heel. Its shape follows the camera angle and zoom, so changing walking direction alone does not stretch the wave. For manually controlled agents, the game places each footfall along the distance travelled, alternating feet even when a fast move spans two steps. In snow, a pale rim outlines the compressed heel and toe. These prints fade over twice the normal interval and stay aligned with the street as the camera turns. They are visual cues only. The renderer retains the 64 most recent contacts.
 
 The [sprite generator](analysis/opengl/sagome.c) produces the animation sheets locally. [Metro](analysis/opengl/metro.c) and [Neon](analysis/opengl/neon.c) generate clothing, vehicle and city materials. Generated sheets stay out of version control.
 
@@ -253,7 +253,7 @@ Run the following from the repository root after building.
 
 The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also checks the Squadra panel with the portrait scan line at the same animation step in all three captures.
 
-The weather test requires X11, OpenGL, installed game data and FFmpeg. It forces rain and snow for the preview and saves PNGs in `analysis/work`. It also runs the Dossier checks with a temporary profile.
+Run `./analysis/verifica-meteo.sh all` for the [weather checks at three resolutions](analysis/opengl/prove/meteo.txt). The weather test requires X11, OpenGL, installed game data and FFmpeg. It forces rain and snow for the preview and saves PNGs in `analysis/work`. It also runs the Dossier checks with a temporary profile.
 
 The tests cover collision order, selective passage, blocked firing lines, energy loss, route changes, four-sector manoeuvres, fire and debris. [Recorded results](analysis/opengl/prove/navigazione.txt) include an isolated map with controlled targets. The [London capture report](analysis/opengl/prove/aggiramento.txt) records travel, final position errors, palette membership and HUD comparisons.
 
@@ -316,7 +316,7 @@ La modalità VGA riconduce la scena a 256 colori. Il backend combina quattro cam
 | --- | --- |
 | ![Londra sotto la pioggia](analysis/grafica/dossier-pioggia.png) | ![La stessa strada durante una nevicata](analysis/grafica/dossier-neve.png) |
 
-Nelle missioni terrestri il tempo segue lo scenario. I lampioni illuminano le precipitazioni e i passi sollevano neve o spruzzi d’acqua. Le immagini mostrano le due condizioni forzate per la prova grafica.
+Nelle missioni terrestri il tempo segue lo scenario. I lampioni illuminano le precipitazioni e i passi sollevano neve o spruzzi d’acqua. La pioggia si inclina nella direzione del vento che sposta fumo e polvere. I fiocchi di neve si spostano più lentamente, con una lieve oscillazione laterale. Nelle missioni lunghe entrambi gli strati di precipitazioni continuano a scorrere quando il ciclo di animazione riparte. Sulla strada bagnata ogni increspatura si espande dal tallone. La forma segue l’inclinazione e lo zoom della telecamera, così un semplice cambio di direzione del passo non allunga l’onda. Per gli agenti a controllo manuale, gli appoggi seguono la distanza percorsa e alternano i piedi anche quando un movimento rapido copre due passi. Sulla neve un bordo chiaro evidenzia il tacco e la punta impressi al suolo. Le impronte restano orientate sulla strada quando ruoti la telecamera e svaniscono in un tempo doppio rispetto a quelle ordinarie. Sono indizi visivi per il giocatore. Il motore conserva gli ultimi 64 appoggi. Le immagini mostrano le due condizioni forzate per la prova grafica.
 
 ### Dossier, carriera e officina
 
@@ -435,6 +435,8 @@ Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conse
 ### Verifiche e limiti
 
 Dopo una modifica ai sorgenti chiudi il gioco ed esegui `./analysis/compila-gl.sh`. Se mancano materiali o sprite, usa `./analysis/genera-materiali.sh`. Per mappe o lingue mancanti controlla il collegamento `analysis/work/port`. Per errori di collegamento verifica le librerie i386.
+
+Con `./analysis/verifica-meteo.sh all` puoi ripetere le [prove di pioggia e neve](analysis/opengl/prove/meteo.txt) alle tre risoluzioni.
 
 Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Verifica anche il pannello Squadra con la linea di scansione del ritratto allo stesso passo di animazione nelle tre catture.
 
