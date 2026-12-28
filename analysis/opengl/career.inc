@@ -10,7 +10,7 @@ typedef struct {
 typedef struct {Uint32 kills,voices,recruits;} Sortie;
 enum { BENCH_COUNT=6 };
 typedef struct {Uint8 fitting,load;Uint16 wear;} Tuning;
-typedef struct {int heat,used,delay,period,reason,jam;Uint32 stamp;} GunCycle;
+typedef struct {int heat,used,delay,period,reason,jam,feed_after_vent;Uint32 stamp;} GunCycle;
 static Tuning bench[256][BENCH_COUNT];
 static GunCycle cycle_gun[4][BENCH_COUNT];
 static Career staff[256];

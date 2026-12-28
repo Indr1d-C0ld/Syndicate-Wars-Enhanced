@@ -131,7 +131,8 @@ static void arc_capture(int w,int h){
                 {
                     t->U.UPerson.WeaponsCarried|=GUN(bench_types[j]);
                     t->U.UPerson.CurrentWeapon=bench_types[j];
-                    if(tick>=60)bench_key(SDLK_v);
+                    if(tick>=70)bench_key(SDLK_c);
+                    else if(tick>=60)bench_key(SDLK_v);
                     else if(tick>=20 && j==1)bench_key(SDLK_f);
                 }
                 arc_tab=4;arc_panel(w,h);
@@ -192,10 +193,10 @@ int __wrap_SDL_PollEvent(SDL_Event *event){
                 if(!ww || !hh || s<=0)continue;
                 int x=(event->button.x*w/(float)ww-w*.5f)/s+320,y=(event->button.y*h/(float)hh-h*.5f)/s+180;
                 if(arc_tab==1)kit_click(event->button.button,x,y);
+                if(arc_tab==4)bench_click(event->button.button,x,y);
                 if(arc_tab==3)scanner_click(event->button.button,x,y);
                 if(event->button.button!=SDL_BUTTON_LEFT)continue;
                 if(y>7 && y<35 && x>=150 && x<635){arc_tab=(x-150)/97;bench_confirm=0;clinic_select();arc_confirm=0;arc_msg="";}
-                if(arc_tab==4 && y>=75 && y<291 && x>=18 && x<172){bench_cursor=(y-75)/36;bench_confirm=0;arc_msg="";}
                 if(arc_tab==3 && !clinic_lab && y>=74 && y<209 && x>=230 && x<623){clinic_zone=(y-74)/27;clinic_select();}
                 if(!arc_tab && y>=87 && x>=16 && x<170 && y<307)arc_group=(y-87)/20;
                 if(arc_tab==3 && clinic_lab && y>=84 && y<212 && x>=230 && x<623){branch=(y-84)/16;clinic_select();}

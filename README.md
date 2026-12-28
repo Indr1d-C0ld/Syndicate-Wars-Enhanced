@@ -92,7 +92,15 @@ The squad page holds three loadout plans for each of four positions. Buying equi
 
 **Early cooling.** At 60% heat or above, select the weapon marked **USO** in Officina and press **V** while on foot. The weapon stops firing for 20 simulation steps and finishes at or below 17.5% heat. Use a lull in combat to avoid the automatic 32-step shutdown at 100%. Cooling leaves ammunition, wear and accumulated jam risk unchanged. It cannot interrupt another action on the weapon.
 
+**Cool and reload.** If you have time behind cover, press **C** in Officina with the weapon in hand while on foot. The weapon needs at least 60% heat and a partially spent magazine or cell. Check the combined downtime beside C before committing. After 20 cooling steps, the normal reload starts automatically. A standard minigun takes 50 steps in total, or 57 with an extended magazine. The weapon stays blocked through both phases. Wear and accumulated jam risk carry over.
+
+**Compare weapons in the field.** In Officina, the list shows the estimated burst without cooling beside each carried weapon’s wear. Yellow `1 COLPO` means the next shot would trigger a stoppage. Red `42 T` means the weapon is already blocked for another 42 steps, including any follow-up reload. Compare alternatives at a glance while paused. Selecting a row leaves the weapon in hand unchanged.
+
 **Burst estimate.** Select a carried weapon in Officina during a mission. The bottom line predicts how many shots you could fire before the first interruption if the weapon had no time to cool between shots. The count includes the shot that triggers the interruption. The panel names the cause and totals the downtime in simulation steps, including any follow-up reload. If the weapon is already blocked, it shows the remaining time. Actual firing cadence and cooling can change the outcome.
+
+**Partial repair.** In Equipment, open Officina, select a carried weapon and press **S**. The [quote](analysis/grafica/dossier-parziale.png) covers only wear above the jam threshold. Taking a minigun from 60% to 55% costs 100 credits. A veteran marksman’s precision rifle uses a 70% threshold. Press **Enter** to pay or use the arrows to cancel. The next shot can put wear over the threshold again. Use **R** for a full repair.
+
+**Custom repair quote.** Open Officina from Equipment. Each worn weapon shows its repair price. **Right-click** a row or press **1–6** to add or remove it from the full repair order without moving the selection. Left-clicking a row selects it and cancels the quote. You can also start with **R**, **G** or **T**. For example, press **T**, then **2** to exclude the minigun if it is marked REV. The quote shows your remaining balance or the credit shortfall. **Enter** confirms the REV rows. An arrow key cancels the order. Both methods skip missing or undamaged weapons and leave a partial quote opened with **S** unchanged.
 
 **Priority repairs.** In Equipment, open Officina and press **G** to quote only the selected agent’s equipped weapons above the wear threshold for jams. The threshold is 55%, or 70% for a veteran marksman’s precision rifle. A weapon exactly at the threshold stays out of the quote. Check the REV marks and total before pressing Enter. An arrow key cancels the quote. If funds are insufficient, the entire order is cancelled.
 
@@ -222,10 +230,13 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | Z / Y in Squadra | Undo / redo a draft edit |
 | F in Squadra at the equipment screen | Fit the draft to the budget, prioritising the highlighted weapon |
 | B / V in Squadra | Copy / paste a loadout draft |
+| C in Officina during a mission | Cool and then reload the weapon in hand |
 | V in Officina during a mission | Cool the weapon in hand at 60% heat or above |
 | F in Officina during a mission | Reload the weapon in hand early |
 | A / M in Officina | Change accessory / ammunition |
 | R, then Enter in Officina | Review and confirm a repair for the selected weapon |
+| S, then Enter in Officina | Reduce wear to the selected weapon’s jam threshold |
+| 1–6 or right-click, then Enter in Officina | Choose which carried weapons receive a full repair |
 | G, then Enter in Officina | Repair equipped weapons above the jam threshold |
 | T, then Enter in Officina | Review and repair all worn weapons equipped by the selected agent |
 | V / C / Z in Innesti | Rotate view / change anatomy layer / magnify selection |
@@ -361,7 +372,15 @@ A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle
 
 **Raffreddamento anticipato.** Dal 60% di calore, se l’agente è a piedi, seleziona l’arma contrassegnata da **USO** in Officina e premi **V**. L’arma resta bloccata per 20 passi di simulazione e alla fine il calore scende al 17,5% o meno. Puoi così sfruttare una pausa nel combattimento per evitare il blocco automatico di 32 passi al 100%. Restano invariati munizioni, usura e rischio di inceppamento accumulato. Il comando non interrompe altre operazioni sull’arma.
 
+**Raffreddamento con ricarica.** Se hai tempo al riparo, premi **C** in Officina con l’arma in uso, a piedi, dal 60% di calore e con almeno un colpo o una cella consumata. Il pannello mostra la durata complessiva prima del comando. Dopo 20 passi di raffreddamento parte la ricarica normale. Una minigun standard richiede 50 passi in tutto, 57 con il caricatore maggiorato. L’arma rimane bloccata fino alla fine di entrambe le fasi. Usura e rischio di inceppamento accumulato restano invariati.
+
+**Confronto delle armi in missione.** In Officina, accanto all’usura di ogni arma in dotazione, leggi la raffica stimata senza dissipazione. `1 COLPO` in giallo indica che il prossimo tiro provocherebbe un blocco. Per le armi già bloccate, `42 T` in rosso indica 42 passi residui, compresa la ricarica successiva se prevista. Puoi così confrontare le alternative senza scorrere tutte le schede. La selezione in Officina non cambia l’arma in mano.
+
 **Stima della raffica.** In missione seleziona un’arma in dotazione in Officina. L’ultima riga stima quanti colpi puoi sparare prima del primo blocco se l’arma non ha tempo di dissipare calore tra un tiro e l’altro. Il conteggio include il colpo che provoca il blocco. Il pannello indica la causa e la durata totale in passi di simulazione, compresa l’eventuale ricarica successiva. Se l’arma è già bloccata mostra il tempo residuo. La cadenza effettiva e il raffreddamento possono cambiare il risultato.
+
+**Revisione parziale.** In Equipaggiamento apri Officina, seleziona un’arma in dotazione e premi **S**. Il [preventivo](analysis/grafica/dossier-parziale.png) include solo l’usura oltre la soglia di inceppamento. Per riportare una minigun dal 60% al 55% spendi 100 crediti. Per il fucile di precisione di un Tiratore veterano la soglia sale al 70%. Conferma con **Invio** o annulla con le frecce. Già dal prossimo colpo l’usura può superare di nuovo la soglia. Con **R** puoi ancora azzerarla.
+
+**Preventivo personalizzato.** Apri Officina da Equipaggiamento. Ogni arma usurata mostra il prezzo della revisione. Con il **tasto destro** sulla riga o i numeri **1–6** puoi aggiungerla o toglierla dalla revisione completa senza spostare la selezione. Il clic sinistro seleziona la riga e annulla il preventivo. Puoi anche partire da **R**, **G** o **T**. Per esempio, premi **T** e poi **2** per escludere la minigun se è marcata REV. Il preventivo mostra il saldo residuo o i crediti mancanti. **Invio** conferma le righe REV e una freccia annulla tutto. Entrambi i comandi ignorano le armi assenti o integre e lasciano invariato un preventivo parziale aperto con **S**.
 
 **Revisione prioritaria.** In Equipaggiamento apri Officina e premi **G** per includere nel preventivo solo le armi dell’agente selezionato che superano la soglia di usura per gli inceppamenti. La soglia è del 55%, oppure del 70% per il fucile di precisione di un Tiratore veterano. Un’arma esattamente alla soglia resta esclusa. Controlla le righe REV e il totale prima di premere Invio. Una freccia annulla il preventivo. Se i crediti non bastano, l’intero intervento viene annullato.
 
@@ -428,9 +447,12 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | F in Squadra da Equipaggiamento | Adatta la bozza al budget dando priorità all’arma evidenziata |
 | B / V in Squadra | Copia / incolla una bozza di equipaggiamento |
 | Q / E in Traguardi | Cambia categoria |
+| C in Officina durante la missione | Raffredda e poi ricarica l’arma in mano |
 | V in Officina durante la missione | Raffredda l’arma in mano dal 60% di calore |
 | F in Officina durante la missione | Ricarica anticipata dell’arma in mano |
 | A / M in Officina | Accessorio / carica |
+| S, poi Invio in Officina | Riduci l’usura alla soglia di inceppamento dell’arma selezionata |
+| 1–6 o clic destro, poi Invio in Officina | Scegli le armi da revisionare completamente |
 | G, poi Invio in Officina | Revisiona le armi in dotazione oltre la soglia di inceppamento |
 | R / T in Officina | Revisione singola / multipla |
 | ← → / ↑ ↓ in Innesti | Cambia agente / zona o ramo |

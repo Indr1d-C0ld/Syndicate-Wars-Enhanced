@@ -66,6 +66,24 @@ static void gun_art(int j,Tuning g,int tick){
     edge(184,75,438,107,39);
 #undef G
 }
+// Keep the same thermal assumption as the selected weapon's detailed forecast.
+static int burst_caption(BurstEstimate b,char *text,size_t size){
+    if(!b.shots){
+        SDL_snprintf(text,size,"%d T",b.steps);
+        return 222;
+    }
+    SDL_snprintf(text,size,"%d %s",b.shots,b.shots==1?"COLPO":"COLPI");
+    return b.shots==1?254:142;
+}
+static void bench_click(int button,int x,int y){
+    if(x<18 || x>=172 || y<75 || y>=75+36*BENCH_COUNT)return;
+    int row=(y-75)/36;
+    if(button==SDL_BUTTON_LEFT){
+        bench_cursor=row;bench_confirm=0;arc_msg="";
+    }else if(button==SDL_BUTTON_RIGHT && arc_shop() && (y-75)%36<33){
+        bench_key(SDLK_1+row);
+    }
+}
 static void draw_workshop(void){
     int a=arc_agent,j=bench_cursor;
     Tuning g=*tuning(a,j);GunCycle *s=cycle_gun[a]+j;
@@ -73,15 +91,28 @@ static void draw_workshop(void){
     label(18,55,2,15,"OFFICINA");
     label(186,58,1,142,"AGENTE %02d   /   %.18s",a+1,arc_roster(a)?callsign(a):"POSTO VACANTE");
     label(467,58,1,254,"CREDITI %ld",ingame.Credits);
-    for(int i=0;i<6;i++){
+    BurstEstimate burst={0};
+    for(int i=0;i<BENCH_COUNT;i++){
         int y=75+i*36,owned=arm_amount(a,bench_types[i]);
         ink(18,y,154,33,i==j?166:20);ink(18,y,3,33,owned?139:38);
-        label(28,y+7,1,i==j?15:45,"%s",gun_titles[i]);
+        if(arc_shop())label(28,y+7,1,i==j?15:45,"%d  %s",i+1,gun_titles[i]);
+        else label(28,y+7,1,i==j?15:45,"%s",gun_titles[i]);
         if(field && field->U.UPerson.CurrentWeapon==bench_types[i])label(143,y+7,1,254,"USO");
         if(owned){
             int wear=tuning(a,i)->wear;
             label(28,y+20,1,wear>jam_threshold(a,i)?222:142,"USURA %d.%d%%",wear/10,wear%10);
-            if(bench_confirm&(1<<i))label(143,y+20,1,254,"REV");
+            if(field){
+                BurstEstimate row=burst_estimate(a,i);
+                if(i==j)burst=row;
+                char caption[16];
+                int colour=burst_caption(row,caption,sizeof caption);
+                label(112,y+20,1,colour,"%9s",caption);
+            }else if(arc_shop() && wear){
+                int marked=bench_confirm&(1<<i);
+                int price=repair_cost(*tuning(a,i));
+                if(marked && (bench_confirm&REPAIR_TO_LIMIT))price=repair_quote(a,bench_confirm).cost;
+                label(100,y+20,1,marked?254:45,"%4d CR %s",price,marked?"REV":"");
+            }
         }else label(28,y+20,1,43,"NON EQUIPAGGIATA");
     }
     gun_art(j,g,arc_tick);
@@ -104,12 +135,15 @@ static void draw_workshop(void){
     else label(452,267,1,45,"REVISIONE %d CR",repair_cost(g));
     if(field){
         const char *err=service_error(a,j,0);
-        if(!service_error(a,j,1))
-            label(355,306,1,142,"V  RAFFREDDA IN %d T",VENT_EARLY_TIME);
+        if(s->feed_after_vent)
+            label(302,306,1,142,"POI RICARICA AUTOMATICA   %d T",feed_time(j,g));
+        else if(!service_error(a,j,1)){
+            label(220,306,1,142,"V  RAFFREDDA %d T",VENT_EARLY_TIME);
+            if(!err)label(372,306,1,142,"C  RAFFREDDA E RICARICA %d T",VENT_EARLY_TIME+feed_time(j,g));
+        }
         label(18,306,1,254,"%s",err?err:"F  RICARICA ANTICIPATA");
         label(18,339,1,143,"< > AGENTE   SU GIU ARMA   F RICARICA   V RAFFREDDA DAL 60%%   TAB PAGINA   ESC");
         if(arm_amount(a,bench_types[j])){
-            BurstEstimate burst=burst_estimate(a,j);
             if(burst.shots)
                 label(18,351,1,burst.shots==1?222:45,"SENZA DISSIPAZIONE   COLPI %d   POI %s   BLOCCO TOTALE %d T",
                     burst.shots,reasons_gun[burst.reason],burst.steps);
@@ -119,10 +153,17 @@ static void draw_workshop(void){
     }
     if(bench_confirm){
         RepairQuote q=repair_quote(a,bench_confirm);
-        label(18,306,1,254,"REVISIONE  /  ARMI %d    TOTALE %d CR    INVIO CONFERMA    FRECCE ANNULLANO",q.count,q.cost);
+        if(bench_confirm&REPAIR_TO_LIMIT)
+            label(18,306,1,254,"PARZIALE   USURA %d.%d%% > %d%%    %d CR    INVIO CONFERMA    FRECCE ANNULLANO",
+                g.wear/10,g.wear%10,jam_threshold(a,j)/10,q.cost);
+        else {
+            long long balance=(long long)ingame.Credits-q.cost;
+            label(18,306,1,balance<0?222:254,"REVISIONE  ARMI %d   TOTALE %d CR   %s %lld CR   INVIO CONFERMA   FRECCE ANNULLANO",
+                q.count,q.cost,balance<0?"MANCANO":"RESIDUO",balance<0?-balance:balance);
+        }
     }else label(18,306,1,254,"%s",*arc_msg?arc_msg:arc_shop()?"MODIFICHE INCLUSE   /   SALVA LA CAMPAGNA":"MODIFICHE E REVISIONE DALLA SCHERMATA EQUIPAGGIAMENTO");
     label(18,339,1,143,"< > AGENTE   SU GIU ARMA   A ACCESSORIO   M CARICA   R REVISIONE   T TUTTE   TAB PAGINA   ESC");
-    label(18,351,1,45,"G  REVISIONE SOLO OLTRE SOGLIA INCEPPAMENTO    /    SOGLIA ARMA SELEZIONATA %d%%",jam_threshold(a,j)/10);
+    label(18,351,1,45,"G  ARMI OLTRE SOGLIA    S  RIDUCI AL %d%%    1-6 O TASTO DESTRO  AGGIUNGI / TOGLI REVISIONE",jam_threshold(a,j)/10);
 }
 // Display only real interruptions on the active weapon. No HUD when ready.
 static void bench_status(int w,int h){

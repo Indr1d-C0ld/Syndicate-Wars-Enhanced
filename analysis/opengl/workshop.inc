@@ -20,6 +20,9 @@ static int bench_bonus(Tuning g,int hard){
 static void begin_service(GunCycle *s,int kind,int ticks){
     s->delay=s->period=ticks;s->reason=kind;s->stamp=render_anim_turn;
 }
+static int needs_followup(const GunCycle *s,int capacity){
+    return s->reason!=FEED_GUN && (s->feed_after_vent || s->used>=capacity);
+}
 static void workshop_step(int a){
     for(int j=0;j<BENCH_COUNT;j++){
         GunCycle *s=cycle_gun[a]+j;
@@ -29,8 +32,10 @@ static void workshop_step(int a){
         if(s->delay && !--s->delay){
             if(s->reason==FEED_GUN)s->used=0;
             if(s->reason==VENT_GUN)s->heat=SDL_min(s->heat,175);
+            int reload=needs_followup(s,mag_size(j,g));
+            s->feed_after_vent=0;
             s->reason=READY_GUN;
-            if(s->used>=mag_size(j,g))begin_service(s,FEED_GUN,feed_time(j,g));
+            if(reload)begin_service(s,FEED_GUN,feed_time(j,g));
         }
     }
 }
@@ -68,7 +73,7 @@ static BurstEstimate burst_estimate(int a,int j){
         shots++;
     }
     int steps=s.delay;
-    if(s.reason!=FEED_GUN && s.used>=capacity)steps+=feed_time(j,g);
+    if(needs_followup(&s,capacity))steps+=feed_time(j,g);
     return (BurstEstimate){shots,s.reason,steps};
 }
 short workshop_damage(struct Thing *src,struct Thing *dst,short hp,ushort type){
@@ -118,13 +123,22 @@ static int service_frame(const struct Thing *t,int weapon){
 }
 static int repair_cost(Tuning g){return g.wear*2;}
 // Only equipped, worn weapons enter the quote. The Dossier pauses play.
+// Low bits select weapons. The extra bit requests a partial repair.
+enum { REPAIR_TO_LIMIT=1<<BENCH_COUNT };
+static int repair_target(int a,int j,int mask){
+    return mask&REPAIR_TO_LIMIT?jam_threshold(a,j):0;
+}
 typedef struct { int mask,count,cost; } RepairQuote;
 static RepairQuote repair_quote(int a,int mask){
     RepairQuote q={0};
     for(int j=0;j<BENCH_COUNT;j++){
         if(!(mask&(1<<j)) || !arm_amount(a,bench_types[j]))continue;
-        int cost=repair_cost(*tuning(a,j));
-        if(!cost)continue;
+        Tuning item=*tuning(a,j);
+        int target=repair_target(a,j,mask);
+        if(item.wear<=target)continue;
+        item.wear-=target;
+        int cost=repair_cost(item);
+        q.mask|=mask&REPAIR_TO_LIMIT;
         q.mask|=1<<j;q.count++;q.cost+=cost;
     }
     return q;
@@ -148,22 +162,41 @@ static const char *service_error(int a,int j,int vent){
 }
 static void bench_key(SDL_Keycode k){
     int yes=k==SDLK_RETURN || k==SDLK_KP_ENTER;
-    int pending=yes?bench_confirm:0;
+    int previous=bench_confirm;
+    int pending=yes?previous:0;
     bench_confirm=0;
     arc_msg="";
     if(k==SDLK_LEFT || k==SDLK_RIGHT){arc_agent=(arc_agent+(k==SDLK_RIGHT?1:3))%4;arc_select();return;}
     if(k==SDLK_UP || k==SDLK_DOWN){bench_cursor=(bench_cursor+(k==SDLK_UP?5:1))%BENCH_COUNT;return;}
     int j=bench_cursor,a=arc_agent;
     if(!arc_roster(a)){arc_msg="POSTO VACANTE";return;}
-    if((k==SDLK_f || k==SDLK_v) && ingame.DisplayMode==DpM_ENGINEPLY){
-        int vent=k==SDLK_v;
+    if((k==SDLK_f || k==SDLK_v || k==SDLK_c) && ingame.DisplayMode==DpM_ENGINEPLY){
+        int vent=k!=SDLK_f;
         const char *err=service_error(a,j,vent);
+        if(!err && k==SDLK_c)err=service_error(a,j,0);
         if(err){arc_msg=err;return;}
-        if(vent)begin_service(cycle_gun[a]+j,VENT_GUN,VENT_EARLY_TIME);
+        if(vent){
+            GunCycle *s=cycle_gun[a]+j;
+            begin_service(s,VENT_GUN,VENT_EARLY_TIME);
+            s->feed_after_vent=k==SDLK_c;
+        }
         else begin_service(cycle_gun[a]+j,FEED_GUN,feed_time(j,*tuning(a,j)));
         return;
     }
     if(!arc_shop()){arc_msg="MODIFICHE SOLO IN EQUIPAGGIAMENTO";return;}
+    if(k>=SDLK_1 && k<=SDLK_6){
+        // A partial quote must never turn into a full repair by accident.
+        bench_confirm=previous;
+        if(previous&REPAIR_TO_LIMIT)return;
+        int bit=1<<(k-SDLK_1);
+        if(!repair_quote(a,bit).count){
+            arc_msg="NESSUNA REVISIONE DISPONIBILE PER QUESTA RIGA";
+            return;
+        }
+        bench_confirm=previous^bit;
+        if(!bench_confirm)arc_msg="PREVENTIVO ANNULLATO";
+        return;
+    }
     if(k==SDLK_t || k==SDLK_g || (yes && pending)){
         int mask=k==SDLK_g?priority_repairs(a):(1<<BENCH_COUNT)-1;
         RepairQuote q=repair_quote(a,pending?pending:mask);
@@ -172,14 +205,18 @@ static void bench_key(SDL_Keycode k){
         if(q.mask!=pending){arc_msg="DOTAZIONE CAMBIATA - RIPETI REVISIONE";return;}
         if(ingame.Credits<q.cost){arc_msg="CREDITI INSUFFICIENTI";return;}
         ingame.Credits-=q.cost;ingame.Expenditure+=q.cost;
-        for(int i=0;i<BENCH_COUNT;i++)if(q.mask&(1<<i))tuning(a,i)->wear=0;
-        arc_msg="REVISIONE COMPLETATA";
+        for(int i=0;i<BENCH_COUNT;i++)if(q.mask&(1<<i))tuning(a,i)->wear=repair_target(a,i,q.mask);
+        arc_msg=q.mask&REPAIR_TO_LIMIT?"USURA RIDOTTA ALLA SOGLIA":"REVISIONE COMPLETATA";
         return;
     }
     if(!arm_amount(a,bench_types[j])){arc_msg="ARMA NON IN DOTAZIONE";return;}
     Tuning *g=tuning(a,j);
     if(k==SDLK_a)g->fitting=(g->fitting+1)%4;
     if(k==SDLK_m)g->load=(g->load+1)%3;
+    if(k==SDLK_s){
+        bench_confirm=repair_quote(a,(1<<j)|REPAIR_TO_LIMIT).mask;
+        if(!bench_confirm)arc_msg="USURA ENTRO LA SOGLIA";
+    }
     if(k==SDLK_r){
         if(g->wear)bench_confirm=1<<j;
         else arc_msg="ARMA IN PERFETTO STATO";
