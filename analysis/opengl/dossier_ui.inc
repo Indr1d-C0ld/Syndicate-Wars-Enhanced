@@ -23,6 +23,32 @@ static void arc_frame(void){
     if(staff_fault)label(14,318,1,222,"DATI CARRIERA NON DISPONIBILI - CONTROLLA IL FILE");
     else if(arc_fault || arc_dirty)label(14,318,1,222,"PROFILO NON SCRITTO - CONTROLLA IL FILE");
 }
+// Compare by unlock time, then by badge number for simultaneous awards.
+static int award_before(int a,int b){
+    return archive.date[a]<archive.date[b] || (archive.date[a]==archive.date[b] && a<b);
+}
+static void award_history(int direction){
+    int current=arc_group*8+arc_choice,best=-1;
+    if(!archive.date[current])direction=0;
+    for(int id=0;id<BADGES;id++){
+        if(!archive.date[id])continue;
+        if(direction<0 && !award_before(id,current))continue;
+        if(direction>0 && !award_before(current,id))continue;
+        if(best<0 || (direction>0?award_before(id,best):award_before(best,id)))best=id;
+    }
+    if(best>=0){arc_group=best/8;arc_choice=best%8;}
+}
+// Consuming a toast advances arc_read, but the session order remains intact.
+static int session_index(int id){
+    for(int i=arc_write-1;i>=0;i--)if(arc_queue[i]==id)return i;
+    return -1;
+}
+static void session_previous(void){
+    if(!arc_write)return;
+    int index=session_index(arc_group*8+arc_choice);
+    int id=arc_queue[index>0?index-1:arc_write-1];
+    arc_group=id/8;arc_choice=id%8;
+}
 static void draw_awards(void){
     int g=arc_group,id=g*8+arc_choice,h=hues[g]*16,got=archive.date[id]!=0,n=arc_count(0,BADGES);
     label(17,57,2,15,"TRAGUARDI");
@@ -40,16 +66,24 @@ static void draw_awards(void){
         if(j==arc_choice){ink(x,y,14,2,h+15);ink(x+90,y+68,14,2,h+15);}
         label(x+6,y+6,1,archive.date[num]?h+13:40,"%02d",num+1);
         badge(x+20,y+3,2,num,archive.date[num]!=0);
+        if(archive.date[num] && session_index(num)>=0)label(x+92,y+6,1,254,"N");
     }
     ink(184,242,434,63,19);ink(184,242,3,63,h+12);
     label(197,251,1,h+14,"%s / %02d",groups[g],id+1);
     label(197,265,2,got?15:28,"%s",got?titles[id]:"RISERVATO");
     label(197,289,1,got?46:42,"%s",got?reasons[id]:"Icona e obiettivo nascosti fino allo sblocco");
     if(got){
+        int rank=1;
+        for(int i=0;i<BADGES;i++)if(archive.date[i] && award_before(i,id))rank++;
+        label(415,251,1,142,"SBLOCCO %02d / %02d",rank,n);
         time_t t=archive.date[id];struct tm stamp;
         if(localtime_r(&t,&stamp))label(547,251,1,29,"%02d.%02d.%04d",stamp.tm_mday,stamp.tm_mon+1,stamp.tm_year+1900);
     }
-    label(16,341,1,142,"Q E  CATEGORIA    FRECCE  SELEZIONA    TAB  SQUADRA                      ESC  CHIUDI");
+    label(16,335,1,arc_write?254:45,"N  SBLOCCHI DELLA SESSIONE  %02d",arc_write);
+    if(arc_read<arc_write)
+        label(254,335,1,254,"D  CHIUDI AVVISI IN CODA  %02d",arc_write-arc_read);
+    else label(254,335,1,45,"NESSUN AVVISO IN CODA");
+    label(16,349,1,142,"Q E CATEGORIA   FRECCE SELEZIONA   U ULTIMO   J K CRONOLOGIA   TAB SQUADRA   ESC CHIUDI");
 }
 static const char *gun_label(int w){
     const char *name=weapon_codename(w);
@@ -112,6 +146,13 @@ static void arc_key(SDL_Keycode k){
     if(arc_tab==3){clinic_key(k);return;}
     if(arc_tab==2){career_key(k);return;}
     if(!arc_tab){
+        if(k==SDLK_d){
+            // Keep the queue entries for session browsing and future unlocks.
+            arc_read=arc_write;
+            arc_start=0;
+        }
+        if(k==SDLK_n)session_previous();
+        if(k==SDLK_u || k==SDLK_j || k==SDLK_k)award_history(k==SDLK_j?-1:k==SDLK_k?1:0);
         if(k==SDLK_q || k==SDLK_PAGEUP)arc_group=(arc_group+10)%11;
         if(k==SDLK_e || k==SDLK_PAGEDOWN)arc_group=(arc_group+1)%11;
         if(k==SDLK_RIGHT)arc_choice=(arc_choice+1)%8;

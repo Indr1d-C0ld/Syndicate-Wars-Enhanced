@@ -11,6 +11,64 @@ static void arc_selftest(void){
     CHECK(archive.date[64]);
     int before=arc_write;
     arc_scan();CHECK(arc_write==before);
+    {
+        Archive saved=archive;
+        int tab=arc_tab,group=arc_group,choice=arc_choice;
+        arc_tab=0;arc_group=3;arc_choice=2;
+        memset(archive.date,0,sizeof archive.date);
+        arc_key(SDLK_u);CHECK(arc_group==3 && arc_choice==2);
+        archive.date[0]=100;archive.date[87]=archive.date[9]=200;
+        arc_key(SDLK_j);CHECK(arc_group==10 && arc_choice==7);
+        arc_key(SDLK_k);CHECK(arc_group==10 && arc_choice==7);
+        arc_key(SDLK_j);CHECK(arc_group==1 && arc_choice==1);
+        arc_key(SDLK_j);arc_key(SDLK_j);CHECK(!arc_group && !arc_choice);
+        arc_key(SDLK_k);CHECK(arc_group==1 && arc_choice==1);
+        arc_key(SDLK_u);CHECK(arc_group==10 && arc_choice==7);
+        CHECK(arc_count(0,BADGES)==3 && arc_write==before && !archive.date[26]);
+        int read=arc_read,queue[BADGES];
+        memcpy(queue,arc_queue,sizeof queue);
+        arc_write=arc_read=0;
+        arc_key(SDLK_n);CHECK(arc_group==10 && arc_choice==7);
+        arc_queue[0]=87;arc_queue[1]=9;arc_write=arc_read=2;
+        arc_group=0;arc_choice=0;
+        arc_key(SDLK_n);CHECK(arc_group==1 && arc_choice==1 && session_index(0)<0);
+        arc_key(SDLK_n);CHECK(arc_group==10 && arc_choice==7);
+        arc_key(SDLK_n);CHECK(arc_group==1 && arc_choice==1 && arc_read==2 && arc_write==2);
+        arc_write=1;arc_read=0;
+        arc_key(SDLK_n);arc_key(SDLK_n);CHECK(arc_group==10 && arc_choice==7 && arc_read==0);
+        Uint32 old_start=arc_start;
+        arc_write=2;arc_start=123;
+        arc_key(SDLK_d);CHECK(arc_read==2 && arc_write==2 && !arc_start);
+        arc_key(SDLK_d);CHECK(arc_read==2 && arc_count(0,BADGES)==3);
+        arc_key(SDLK_n);CHECK(arc_group==1 && arc_choice==1 && arc_read==2);
+        arc_queue[arc_write++]=0;
+        CHECK(arc_read<arc_write && arc_queue[arc_read]==0 && session_index(87)==0);
+        arc_start=old_start;
+        memcpy(arc_queue,queue,sizeof queue);arc_write=before;arc_read=read;
+        archive=saved;arc_tab=tab;arc_group=group;arc_choice=choice;
+    }
+    {
+        struct Thing *actor=arc_person(0);
+        int weapon=actor->U.UPerson.CurrentWeapon;
+        GunCycle saved=cycle_gun[0][0];
+        actor->U.UPerson.CurrentWeapon=bench_types[0];
+        cycle_gun[0][0]=(GunCycle){.reason=VENT_GUN,.period=32,.delay=16};
+        memset(arc_buf,0,sizeof arc_buf);arc_buf[32][399]=arc_rgb[15];
+        CHECK(bench_rows(1)==1 && arc_buf[32][399]==arc_rgb[15] && arc_buf[82][399]==arc_rgb[253]);
+        CHECK(bench_rows(0)==1 && arc_buf[32][399]==arc_rgb[253] && !arc_buf[82][399]);
+        CHECK(cycle_gun[0][0].delay==16);
+        Uint32 time_pixels[7][30];
+        for(int y=0;y<7;y++)memcpy(time_pixels[y],&arc_buf[35+y][592],sizeof time_pixels[y]);
+        cycle_gun[0][0].feed_after_vent=1;
+        CHECK(bench_rows(0)==1 && burst_estimate(0,0).steps==16+feed_time(0,*tuning(0,0)));
+        int changed=0;
+        for(int y=0;y<7;y++)changed+=memcmp(time_pixels[y],&arc_buf[35+y][592],sizeof time_pixels[y])!=0;
+        CHECK(changed && arc_buf[45][515]==arc_rgb[253] && arc_buf[45][516]==arc_rgb[17]);
+        CHECK(cycle_gun[0][0].delay==16 && cycle_gun[0][0].feed_after_vent);
+        cycle_gun[0][0].feed_after_vent=0;
+        cycle_gun[0][0].delay=0;CHECK(!bench_rows(1));
+        cycle_gun[0][0]=saved;actor->U.UPerson.CurrentWeapon=weapon;
+    }
     Uint32 hashes[BADGES],lock=0;
     for(int show=0;show<2;show++)for(int id=0;id<BADGES;id++){
         memset(arc_buf,0,sizeof arc_buf);

@@ -166,8 +166,8 @@ static void draw_workshop(void){
     label(18,351,1,45,"G  ARMI OLTRE SOGLIA    S  RIDUCI AL %d%%    1-6 O TASTO DESTRO  AGGIUNGI / TOGLI REVISIONE",jam_threshold(a,j)/10);
 }
 // Display only real interruptions on the active weapon. No HUD when ready.
-static void bench_status(int w,int h){
-    if(ingame.DisplayMode!=DpM_ENGINEPLY || !execute_commands)return;
+static int bench_rows(int toast){
+    if(ingame.DisplayMode!=DpM_ENGINEPLY || !execute_commands)return 0;
     int rows=0;
     for(int a=0;a<4;a++){
         struct Thing *t=arc_person(a);
@@ -176,12 +176,15 @@ static void bench_status(int w,int h){
         if(j<0)continue;
         GunCycle *s=cycle_gun[a]+j;
         if(!s->delay)continue;
-        if(!rows){arc_prepare();memset(arc_buf,0,sizeof arc_buf);}
-        int y=32+rows++*18,c=s->reason==FEED_GUN?141:s->reason==VENT_GUN?253:221;
-        ink(432,y,198,16,17);ink(432,y,2,16,c);
-        label(439,y+3,1,15,"%02d %-10s",a+1,gun_titles[j]);
-        label(527,y+3,1,c,"%s",reasons_gun[s->reason]);
-        ink(435,y+13,193*(s->period-s->delay)/s->period,1,c);
+        if(!rows && !toast){arc_prepare();memset(arc_buf,0,sizeof arc_buf);}
+        int y=(toast?82:32)+rows++*18,c=s->reason==FEED_GUN?141:s->reason==VENT_GUN?253:221;
+        // The bar follows the current phase. The number includes any queued feed.
+        int remaining=burst_estimate(a,j).steps;
+        ink(399,y,234,16,17);ink(399,y,2,16,c);
+        label(405,y+3,1,15,"%02d %s",a+1,gun_titles[j]);
+        label(501,y+3,1,c,"%s",reasons_gun[s->reason]);
+        label(592,y+3,1,15,"%3d T",remaining);
+        ink(402,y+13,229*(s->period-s->delay)/s->period,1,c);
     }
-    if(rows)arc_present(w,h,0);
+    return rows;
 }

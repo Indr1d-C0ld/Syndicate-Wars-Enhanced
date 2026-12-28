@@ -17,7 +17,7 @@
 
 [Italiano](#guida-in-italiano) · [Build](#build-on-linux) · [Controls](#controls) · [Gallery](#inside-the-dossier) · [Tests](#verification) · [License](#license-and-credits)
 
-![A notification appears above the four agents in London](analysis/grafica/dossier-notifica.png)
+![Medal notification and simulated Uzi cooling indicator in London](analysis/grafica/dossier-notifica.png)
 
 > **Bring your own game data.** This repository contains the modifications, graphics generators, documentation and tests. You need a working SyndWarsFX data installation made from a copy of Syndicate Wars you own. No retail data or executable is included.
 
@@ -75,6 +75,12 @@ Press **Shift + F9** at the base or in a single-player mission. Use **Tab** to c
 | **Weapon workshop** | **Achievements** |
 | ![Weapon workshop showing a detailed pixel-art minigun](analysis/grafica/dossier-officina.png) | ![Achievements grid with locked and unlocked icons](analysis/grafica/dossier-traguardi.png) |
 | Tune six weapon families, change loads and manage heat, wear and repairs. | Discover 88 achievements in 11 categories. Locked entries conceal their title and icon. |
+
+**Pending notifications.** If several medals unlock during a firefight, open Traguardi and press **D** to dismiss the current notification and all queued ones. The bottom row shows how many remain. During play, reload, cooling and jam indicators stay visible below the medal notification. They return to the top once the queue clears. The number in **T** counts the simulation steps until the weapon is ready, including any queued reload. The bar tracks the current phase. You can still review the medals with **N**. Future unlocks trigger notifications as usual.
+
+**Session medals.** In Traguardi, a yellow **N** marks medals earned since you launched the game. The count at the bottom includes medals whose notifications have faded. Press **N** to cycle backwards in notification order, wrapping from the first to the latest. From an older session’s medal or a locked tile, you start at the latest unlock. Restarting resets the count and keeps your medals in the profile.
+
+**Achievement history.** In Traguardi, press **U** to find the latest medal after a notification. **J** selects the previous unlock and **K** the next, even across categories. Both start at the latest unlock if you select a locked tile. SBLOCCO shows the medal’s position among earned medals, oldest first. Medals earned in the same second are ordered by number. Navigation stops at either end and uses the dates already stored in your local profile.
 
 The career page shows recovery time and each role’s veteran perk. After a successful mission, agents at or below half health need one more victory to recover, or two at or below a quarter. Reserve agents recover as well. The SWID005 sidecar reads SWID001–004. Keep a backup before saving a campaign with this build, since previous builds cannot read SWID005.
 
@@ -230,6 +236,9 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | Insert / Page Up | Tilt the camera |
 | Shift + F9, Tab, Esc | Open Dossier, switch page, close |
 | Q / E | Change achievement category |
+| D in Traguardi | Dismiss current and pending medal notifications |
+| N in Traguardi | Cycle through this session’s unlocks |
+| U / J / K in Traguardi | Latest / previous / next unlock |
 | Left / right click a Squadra catalogue row | Add / remove one unit from the draft. The row stays in place for repeated clicks. |
 | Z / Y in Squadra | Undo / redo a draft edit |
 | F in Squadra at the equipment screen | Fit the draft to the budget, prioritising the highlighted weapon |
@@ -360,6 +369,12 @@ Premi **Maiusc + F9** alla base o durante una missione in singolo. Tab cambia pa
 
 **Traguardi** raccoglie 88 obiettivi in 11 categorie. **Squadra** conserva tre piani per ciascuna delle quattro posizioni. Le configurazioni del posto restano disponibili quando cambi agente. Acquisti e interventi consumano crediti della campagna.
 
+**Avvisi in coda.** Se più medaglie si sbloccano durante uno scontro, apri Traguardi e premi **D** per chiudere insieme l’avviso visibile e quelli in attesa. Il contatore in basso indica quanti ne restano. In missione gli indicatori di ricarica, raffreddamento e inceppamento restano visibili sotto la notifica. Quando la coda si svuota tornano in alto. Il numero in **T** indica quanti passi di simulazione mancano prima di poter sparare, compresa l’eventuale ricarica in coda. La barra segue la fase in corso. Le medaglie restano consultabili con **N** e gli sblocchi successivi generano nuovi avvisi.
+
+**Medaglie della sessione.** In Traguardi una **N** gialla identifica gli sblocchi ottenuti da quando hai avviato il gioco. Il contatore in basso li include anche dopo la scomparsa delle notifiche. Premi **N** per scorrerli a ritroso in ordine di notifica, tornando al più recente dopo il primo. Se parti da una medaglia di una sessione precedente o da un riquadro riservato, inizi dal più recente. Al riavvio il contatore riparte da zero e le medaglie restano nel profilo.
+
+**Cronologia degli sblocchi.** In Traguardi premi **U** per ritrovare l’ultima medaglia dopo una notifica. **J** torna alla precedente e **K** passa alla successiva, anche tra categorie diverse. Da un riquadro riservato entrambi partono dall’ultimo sblocco. La voce SBLOCCO indica la posizione tra le medaglie ottenute, dalla più vecchia alla più recente. A parità di secondo vale il numero della medaglia. La navigazione si ferma agli estremi e usa le date già registrate nel profilo locale.
+
 ![Squadra con un’arma mancante e i crediti necessari](analysis/grafica/dossier-squadra.png)
 
 **Condividere una bozza.** In Squadra premi B per copiare il piano e le quantità, comprese le modifiche non salvate. Scegli la destinazione con ← o → e 1, 2 o 3, poi premi V per sostituire la bozza. Puoi incollarla su altri agenti finché il Dossier resta aperto. Il preventivo tiene conto della dotazione del destinatario. Incollare annulla un acquisto in attesa di conferma e lascia invariati profili salvati, armi e crediti. Premi S per salvare il profilo di destinazione. Alla chiusura del Dossier la copia viene cancellata.
@@ -457,6 +472,9 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | F in Squadra da Equipaggiamento | Adatta la bozza al budget dando priorità all’arma evidenziata |
 | B / V in Squadra | Copia / incolla una bozza di equipaggiamento |
 | Q / E in Traguardi | Cambia categoria |
+| D in Traguardi | Chiudi gli avvisi delle medaglie in coda |
+| N in Traguardi | Scorri le medaglie della sessione |
+| U / J / K in Traguardi | Ultimo sblocco / precedente / successivo |
 | C in Officina durante la missione | Raffredda e poi ricarica l’arma in mano |
 | V in Officina durante la missione | Raffredda l’arma in mano dal 60% di calore |
 | F in Officina durante la missione | Ricarica anticipata dell’arma in mano |

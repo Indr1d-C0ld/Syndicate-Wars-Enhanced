@@ -46,6 +46,7 @@ static void arc_toast(int w,int h,int id,unsigned elapsed){
     label(x+50,y+21,1,15,"%s",titles[id]);
     label(x+50,y+35,1,43,"SHIFT F9  DOSSIER  %02d / %02d",arc_count(0,BADGES),BADGES);
     ink(x+1,y+48,232*(3200-elapsed)/3200,1,hue+14);
+    bench_rows(1);
     arc_present(w,h,0);
 }
 #include "dossier_test.inc"
@@ -64,7 +65,20 @@ static void arc_capture(int w,int h){
         arc_key(SDLK_TAB);arc_key(SDLK_r);arc_key(SDLK_p);arc_key(SDLK_s);arc_key(SDLK_TAB);
         fprintf(stderr,"GL dossier entries=%d count=%d role=%d\n",BADGES,arc_count(0,BADGES),draft.role);
     }
-    if(frames<110)arc_toast(w,h,60,(frames-60)*64);
+    if(frames<110){
+        // Show both phases of combined service without altering play.
+        struct Thing *agent=arc_person(0);
+        if(agent && frames>=68 && frames<106){
+            int weapon=agent->U.UPerson.CurrentWeapon;
+            GunCycle saved=cycle_gun[0][0];
+            agent->U.UPerson.CurrentWeapon=bench_types[0];
+            cycle_gun[0][0]=frames<88?
+                (GunCycle){.reason=VENT_GUN,.period=20,.delay=88-frames,.feed_after_vent=1}:
+                (GunCycle){.reason=FEED_GUN,.period=18,.delay=106-frames};
+            arc_toast(w,h,60,(frames-60)*64);
+            cycle_gun[0][0]=saved;agent->U.UPerson.CurrentWeapon=weapon;
+        }else arc_toast(w,h,60,(frames-60)*64);
+    }
     else {
         arc_tab=frames>=150?2:frames>=134;
         if(frames>=143 && frames<=146){
@@ -151,11 +165,16 @@ static void arc_render(int w,int h){
     if(verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_DOSSIER_TEST")){arc_capture(w,h);return;}
     if(verify || getenv("SWFX_GL_HIDDEN") || !arc_active())return;
     if(frames%8==0)arc_scan();
-    if(arc_read==arc_write){bench_status(w,h);return;}
-    arc_prepare();
     Uint32 now=SDL_GetTicks();
+    if(arc_read<arc_write && arc_start && now-arc_start>=3200){
+        arc_read++;arc_start=0;
+    }
+    if(arc_read==arc_write){
+        if(bench_rows(0))arc_present(w,h,0);
+        return;
+    }
+    arc_prepare();
     if(!arc_start)arc_start=now;
-    if(now-arc_start>=3200){arc_read++;arc_start=0;return;}
     arc_toast(w,h,arc_queue[arc_read],now-arc_start);
 }
 extern int __real_SDL_PollEvent(SDL_Event *);
