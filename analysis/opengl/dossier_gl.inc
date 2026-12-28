@@ -120,7 +120,15 @@ static void arc_capture(int w,int h){
                 GunCycle oldcycle=cycle_gun[0][j];
                 *config=(Tuning){.fitting=j==1?1:3,.load=j==1?1:2,.wear=230};
                 cycle_gun[0][j]=(GunCycle){.heat=690,.used=2};
+                // Demonstrate a partial magazine, then the actual field command.
+                struct Thing previous_agent=*t;
+                if(j==1){
+                    t->U.UPerson.WeaponsCarried|=GUN(bench_types[j]);
+                    t->U.UPerson.CurrentWeapon=bench_types[j];
+                    if(tick>=20)bench_key(SDLK_f);
+                }
                 arc_tab=4;arc_panel(w,h);
+                *t=previous_agent;
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
                 snprintf(name,sizeof name,"officina-%03d.bmp",tick);
                 SDL_SaveBMP(snap,name);

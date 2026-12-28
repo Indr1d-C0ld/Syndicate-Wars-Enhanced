@@ -76,6 +76,8 @@ The career page shows recovery time and each role’s veteran perk. After a succ
 
 The squad page holds three loadout plans for each of four positions. Buying equipment uses campaign credits and checks availability. Weapon tuning and progression follow the agent. Save the campaign after making changes.
 
+**Tactical reload.** Before leaving cover, open **05 Officina** in a mission, select the weapon marked **USO** and press **F**. The magazine or cell refills after the normal reload time shown in simulation steps. An extended magazine adds seven steps. The countdown runs when play resumes, so the agent cannot fire that weapon immediately. Reloading requires an agent on foot and a partially used weapon. It cannot interrupt cooling or clear a jam. Automatic reload remains available.
+
 [Open the local gallery after cloning](analysis/grafica/dossier.html) · [Workshop demonstration](analysis/grafica/dossier-officina.mp4) · [Implant demonstration](analysis/grafica/dossier-innesti.mp4)
 
 ### Cybernetic clinic and laboratory
@@ -184,6 +186,7 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | Insert / Page Up | Tilt the camera |
 | Shift + F9, Tab, Esc | Open Dossier, switch page, close |
 | Q / E | Change achievement category |
+| F in Officina during a mission | Reload the weapon in hand early |
 | A / M in Officina | Change accessory / ammunition |
 | R, then Enter in Officina | Review and confirm a repair for the selected weapon |
 | T, then Enter in Officina | Review and repair all worn weapons equipped by the selected agent |
@@ -298,6 +301,8 @@ A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle
 
 **Officina** gestisce sei famiglie di armi. Gli accessori modificano dissipazione, capacità o potenza. Le cariche cambiano il rendimento su persone, edifici e veicoli. In Equipaggiamento usa R per la revisione singola o T per tutte le armi usurate dell’agente. Il preventivo indica il totale e contrassegna le armi con REV. Invio conferma, una freccia annulla. Se il saldo è insufficiente, l’intero intervento viene annullato.
 
+**Ricarica tattica.** Prima di lasciare un riparo, apri **05 Officina** in missione, seleziona l’arma contrassegnata da **USO** e premi **F**. Il caricatore o la cella si riempie dopo il normale tempo di ricarica indicato in passi di simulazione. Il caricatore maggiorato aggiunge sette passi. Il conto alla rovescia parte alla ripresa del gioco e nel frattempo l’arma resta bloccata. L’agente deve essere a piedi e aver già sparato con quell’arma. La ricarica non interrompe il raffreddamento e non risolve gli inceppamenti. La ricarica automatica resta disponibile.
+
 ### Clinica e laboratorio
 
 | Diagnostica posteriore | Laboratorio e ottiche |
@@ -343,6 +348,7 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Ins / Pagina su | Inclinazione della visuale |
 | Maiusc + F9, Tab, Esc | Apri, cambia scheda, chiudi |
 | Q / E in Traguardi | Cambia categoria |
+| F in Officina durante la missione | Ricarica anticipata dell’arma in mano |
 | A / M in Officina | Accessorio / carica |
 | R / T in Officina | Revisione singola / multipla |
 | ← → / ↑ ↓ in Innesti | Cambia agente / zona o ramo |

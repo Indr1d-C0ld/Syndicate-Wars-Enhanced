@@ -1,6 +1,8 @@
 {
-    int saved_weapon=agent->U.UPerson.CurrentWeapon;
     int saved_screen=screentype;
+    struct Thing saved_agent=*agent;
+    agent->Flag&=~TngF_InVehicle;agent->Health=50;
+    arc_tab=4;
     Tuning empty={0};
     for(int j=0;j<BENCH_COUNT;j++){
         agent->U.UPerson.CurrentWeapon=bench_types[j];
@@ -31,9 +33,27 @@
         CHECK(s->reason==JAM_GUN);
         for(int i=0;i<26+(j==2?80:0);i++)workshop_step(0);
         CHECK(!s->delay);
+        bench_cursor=j;
+        *s=(GunCycle){.heat=250,.jam=450};
+        *g=(Tuning){.fitting=2,.wear=230};
+        agent->U.UPerson.WeaponsCarried|=GUN(bench_types[j]);
+        arc_key(SDLK_f);CHECK(!s->delay);
+        s->used=1;agent->Flag|=TngF_InVehicle;
+        arc_key(SDLK_f);CHECK(!s->delay);
+        agent->Flag&=~TngF_InVehicle;
+        agent->U.UPerson.CurrentWeapon=bench_types[(j+1)%BENCH_COUNT];
+        arc_key(SDLK_f);CHECK(!s->delay);
+        agent->U.UPerson.CurrentWeapon=bench_types[j];
+        arc_key(SDLK_f);CHECK(s->delay==lock_time[j]+7 && s->reason==FEED_GUN && s->used==1);
+        CHECK(s->heat==250 && s->jam==450 && g->wear==230 && !cycle_gun[1][j].delay);
+        workshop_step(0);arc_key(SDLK_f);CHECK(s->delay==lock_time[j]+6);
+        for(int i=1;i<lock_time[j]+7;i++)workshop_step(0);
+        CHECK(!s->used && !s->delay && s->reason==READY_GUN);
+        begin_service(s,JAM_GUN,12);s->used=2;arc_key(SDLK_f);
+        CHECK(s->reason==JAM_GUN && s->delay==12 && s->used==2);
         *s=(GunCycle){0};*g=empty;
     }
-    agent->U.UPerson.CurrentWeapon=saved_weapon;
+    *agent=saved_agent;
     arc_tab=4;bench_cursor=1;
     arc_key(SDLK_a);CHECK(!tuning(0,1)->fitting);
     ingame.DisplayMode=DpM_PURPLEMNU;screentype=SCRT_EQUIP;
@@ -71,5 +91,5 @@
     tuning(0,0)->wear=50;
     arc_key(SDLK_t);CHECK(!bench_confirm && !arc_shop());
     tuning(0,0)->wear=0;arc_tab=2;
-    fprintf(stderr,"GL workshop six weapons, loads, heat, feed, stoppages, single and batch repairs and persistence checked\n");
+    fprintf(stderr,"GL workshop six weapons, loads, heat, automatic and manual feed, stoppages, single and batch repairs and persistence checked\n");
 }

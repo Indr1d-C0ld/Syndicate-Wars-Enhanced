@@ -69,6 +69,7 @@ static void gun_art(int j,Tuning g,int tick){
 static void draw_workshop(void){
     int a=arc_agent,j=bench_cursor;
     Tuning g=*tuning(a,j);GunCycle *s=cycle_gun[a]+j;
+    struct Thing *field=arc_person(a);
     label(18,55,2,15,"OFFICINA");
     label(186,58,1,142,"AGENTE %02d   /   %.18s",a+1,arc_roster(a)?callsign(a):"POSTO VACANTE");
     label(467,58,1,254,"CREDITI %ld",ingame.Credits);
@@ -76,6 +77,7 @@ static void draw_workshop(void){
         int y=75+i*36,owned=arm_amount(a,bench_types[i]);
         ink(18,y,154,33,i==j?166:20);ink(18,y,3,33,owned?139:38);
         label(28,y+7,1,i==j?15:45,"%s",gun_titles[i]);
+        if(field && field->U.UPerson.CurrentWeapon==bench_types[i])label(143,y+7,1,254,"USO");
         if(owned){
             int wear=tuning(a,i)->wear;
             label(28,y+20,1,wear>(i==2 && expertise(a,4)?700:550)?222:142,"USURA %d.%d%%",wear/10,wear%10);
@@ -98,7 +100,15 @@ static void draw_workshop(void){
     }
     label(452,250,1,s->delay?222:142,"%s",reasons_gun[s->reason]);
     if(s->delay)label(452,267,1,254,"%d T",s->delay);
+    else if(field)label(452,267,1,45,"RICARICA %d T",feed_time(j,g));
     else label(452,267,1,45,"REVISIONE %d CR",repair_cost(g));
+    if(field){
+        const char *err=feed_error(a,j);
+        label(18,306,1,254,"%s",err?err:"F  RICARICA ANTICIPATA   /   IL TEMPO SCORRE ALLA RIPRESA");
+        label(18,339,1,143,"< > AGENTE   SU GIU ARMA   F RICARICA ARMA IN USO   TAB PAGINA   ESC");
+        label(18,351,1,45,"T = PASSI DI SIMULAZIONE   /   ACCESSORI E REVISIONI IN EQUIPAGGIAMENTO");
+        return;
+    }
     if(bench_confirm){
         RepairQuote q=repair_quote(a,bench_confirm);
         label(18,306,1,254,"REVISIONE  /  ARMI %d    TOTALE %d CR    INVIO CONFERMA    FRECCE ANNULLANO",q.count,q.cost);

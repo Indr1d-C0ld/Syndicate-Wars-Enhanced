@@ -12,6 +12,7 @@ static int bench_index(int w){
 }
 static Tuning *tuning(int a,int j){return bench[staff_id(a)]+j;}
 static int mag_size(int j,Tuning g){return bench_capacity[j]+(g.fitting==2?(bench_capacity[j]+1)/2:0);}
+static int feed_time(int j,Tuning g){return lock_time[j]+(g.fitting==2?7:0);}
 static int heat_gain(int j,Tuning g){return gain_heat[j]+(g.load?23:0)+(g.fitting==3?42:0);}
 static int bench_bonus(Tuning g,int hard){
     return (g.fitting==3?10:0)+(g.load==1?(hard?35:-12):g.load==2?(hard?-22:18):0);
@@ -29,7 +30,7 @@ static void workshop_step(int a){
             if(s->reason==FEED_GUN)s->used=0;
             if(s->reason==VENT_GUN)s->heat=SDL_min(s->heat,175);
             s->reason=READY_GUN;
-            if(s->used>=mag_size(j,g))begin_service(s,FEED_GUN,lock_time[j]+(g.fitting==2?7:0));
+            if(s->used>=mag_size(j,g))begin_service(s,FEED_GUN,feed_time(j,g));
         }
     }
 }
@@ -50,7 +51,7 @@ void workshop_fired(struct Thing *p,int w){
     s->jam+=SDL_max(0,(int)g->wear-(j==2 && expertise(a,4)?700:550));
     if(s->heat>=1000)begin_service(s,VENT_GUN,32);
     else if(s->jam>=2800){s->jam-=2800;begin_service(s,JAM_GUN,26+(j==2?80:0));}
-    else if(s->used>=mag_size(j,*g))begin_service(s,FEED_GUN,lock_time[j]+(g->fitting==2?7:0));
+    else if(s->used>=mag_size(j,*g))begin_service(s,FEED_GUN,feed_time(j,*g));
 }
 short workshop_damage(struct Thing *src,struct Thing *dst,short hp,ushort type){
     if(!src || !dst || src==dst || hp<=0 || src->Type!=TT_PERSON)return hp;
@@ -110,6 +111,15 @@ static RepairQuote repair_quote(int a,int mask){
     }
     return q;
 }
+static const char *feed_error(int a,int j){
+    struct Thing *t=arc_person(a);
+    if(!t || !arc_active() || t->Health<=0 || (t->Flag&TngF_InVehicle))return "RICARICA DISPONIBILE A PIEDI";
+    if(t->U.UPerson.CurrentWeapon!=bench_types[j] || !arm_amount(a,bench_types[j]))return "SELEZIONA L'ARMA IN MANO";
+    GunCycle *s=cycle_gun[a]+j;
+    if(s->delay)return "ATTENDI LA FINE DEL BLOCCO";
+    if(!s->used)return "CARICA COMPLETA";
+    return NULL;
+}
 static void bench_key(SDL_Keycode k){
     int yes=k==SDLK_RETURN || k==SDLK_KP_ENTER;
     int pending=yes?bench_confirm:0;
@@ -119,6 +129,12 @@ static void bench_key(SDL_Keycode k){
     if(k==SDLK_UP || k==SDLK_DOWN){bench_cursor=(bench_cursor+(k==SDLK_UP?5:1))%BENCH_COUNT;return;}
     int j=bench_cursor,a=arc_agent;
     if(!arc_roster(a)){arc_msg="POSTO VACANTE";return;}
+    if(k==SDLK_f && ingame.DisplayMode==DpM_ENGINEPLY){
+        const char *err=feed_error(a,j);
+        if(err){arc_msg=err;return;}
+        begin_service(cycle_gun[a]+j,FEED_GUN,feed_time(j,*tuning(a,j)));
+        return;
+    }
     if(!arc_shop()){arc_msg="MODIFICHE SOLO IN EQUIPAGGIAMENTO";return;}
     if(k==SDLK_t || (yes && pending)){
         RepairQuote q=repair_quote(a,pending?pending:(1<<BENCH_COUNT)-1);

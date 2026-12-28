@@ -9,7 +9,9 @@ Avvia `./avvia-gl.sh --vga --ambiente 1280x720` dalla radice. In partita singola
 - **R** prepara la revisione dell’arma selezionata. **T** include tutte le armi usurate in dotazione all’agente corrente, anche se il cursore si trova su un’arma da acquistare. Le righe marcate **REV** sono incluse nel preventivo. Il costo è di 2 crediti per ogni punto di usura su 1000.
 - Controlla il numero di armi e il totale, poi premi **Invio** per confermare oppure una freccia per annullare. Se i crediti non bastano, nessuna arma viene riparata e il saldo rimane invariato. Accessori e cariche restano installati.
 - Salva la campagna per conservare le modifiche. Configurazione e usura seguono la coppia agente e tipo di arma, anche in riserva e dopo una vendita. Il file complementare SWID005 accetta le versioni da SWID001 a SWID004. I vecchi profili partono con armi standard e senza usura.
-- In missione l'Officina è consultabile. Durante un'interruzione compare un indicatore con numero dell'agente, arma, motivo e tempo residuo. Le notifiche di traguardo hanno precedenza.
+- Durante un'interruzione compare un indicatore con numero dell'agente, arma, motivo e tempo residuo. Le notifiche di traguardo hanno precedenza.
+
+**Ricarica tattica.** Prima di lasciare un riparo, apri **05 Officina** in missione, seleziona l’arma contrassegnata da **USO** e premi **F**. Il caricatore o la cella si riempie dopo il normale tempo di ricarica indicato in passi di simulazione. Il caricatore maggiorato aggiunge sette passi. Il conto alla rovescia parte alla ripresa del gioco e nel frattempo l’arma resta bloccata. L’agente deve essere a piedi e aver già sparato con quell’arma. La ricarica non interrompe il raffreddamento e non risolve gli inceppamenti. La ricarica automatica resta disponibile.
 
 ## Bilanciamento iniziale
 
