@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Branches share the five native sockets. Choice 0 leaves a branch empty.
 enum { MOTOR, ARMS, CORE, MIND, SHELL, EYES, SPINE, BLOOD, BRANCHES };
-enum { RESEARCH_OP=2, FIT_OP, FIX_OP, REHAB_OP, LOCAL_OP, PHYSIO_OP };
+enum { RESEARCH_OP=2, FIT_OP, FIX_OP, REHAB_OP, LOCAL_OP, PHYSIO_OP, PLAN_OP };
 typedef struct {Uint8 fitted[BRANCHES],wear[5],trauma[5],scars;} Anatomy;
 typedef struct {Uint32 plans,parts;} Laboratory;
 static Anatomy anatomy[256];
@@ -65,12 +65,27 @@ static int valid_anatomy(const Anatomy *p,Laboratory lab){
 static void surgery(int a,int z){
     surgery_id=staff_id(a);surgery_zone=z;surgery_at=SDL_GetTicks();
 }
+// A draft lives only while the clinic holds a PLAN_OP quote. Snapshot the
+// patient and indication so a changed roster or diagnosis cannot be charged.
+typedef struct {int agent,id,zone,grade,left,local,physio;} CarePlan;
+static CarePlan care_plan;
+static CarePlan care_start(int a,int z){
+    return (CarePlan){a,staff_id(a),z,body_of(a)->trauma[z],wounds[staff_id(a)],0,0};
+}
+static int care_matches(int a,int z){
+    CarePlan p=care_plan;
+    return p.agent==a && p.id==staff_id(a) && p.zone==z &&
+           p.grade==body_of(a)->trauma[z] && p.left==wounds[p.id] &&
+           p.local>=0 && p.local<=p.grade && p.physio>=0 && p.physio<=p.left;
+}
+static int care_price(int local,int physio){return 600*local+900*physio;}
 static int clinic_cost(int action){
     int a=arc_agent,z=clinic_zone;
     if(action==FIX_OP)return body_of(a)->wear[z]*12;
-    if(action==LOCAL_OP)return body_of(a)->trauma[z]?600:0;
-    if(action==PHYSIO_OP)return wounds[staff_id(a)]?900:0;
-    if(action==REHAB_OP)return 600*body_of(a)->trauma[z]+900*wounds[staff_id(a)];
+    if(action==LOCAL_OP)return care_price(!!body_of(a)->trauma[z],0);
+    if(action==PHYSIO_OP)return care_price(0,!!wounds[staff_id(a)]);
+    if(action==REHAB_OP)return care_price(body_of(a)->trauma[z],wounds[staff_id(a)]);
+    if(action==PLAN_OP)return care_price(care_plan.local,care_plan.physio);
     if(action==FIT_OP)return choice?400+choice*300+branch*60:0;
     return 0;
 }
@@ -96,6 +111,8 @@ static const char *lab_order(int action,int apply){
         return "SOLO NEL CRIOLABORATORIO";
     if(!arc_roster(a) || local_player_no>=PLAYERS_LIMIT)return "POSTO VACANTE";
     Anatomy *p=body_of(a);
+    if(action==PLAN_OP && (clinic_confirm!=PLAN_OP || !care_matches(a,z)))
+        return "DIAGNOSI CAMBIATA - RIPETI IL PIANO";
     int cost=clinic_cost(action);
     if(action==RESEARCH_OP || action==FIT_OP){
         if(!clinic_lab || z!=socket_for[branch] || choice>branch_count(branch))return "SELEZIONE NON VALIDA";
@@ -121,7 +138,7 @@ static const char *lab_order(int action,int apply){
         if(!cost)return "NESSUN TRAUMA NELLA ZONA";
     }else if(action==PHYSIO_OP){
         if(!cost)return "NESSUNA CONVALESCENZA IN CORSO";
-    }else if(action==REHAB_OP){
+    }else if(action==REHAB_OP || action==PLAN_OP){
         if(!cost)return "NESSUNA TERAPIA NECESSARIA";
     }else return "OPERAZIONE NON VALIDA";
     if(ingame.Credits<cost)return "CREDITI INSUFFICIENTI";
@@ -135,6 +152,11 @@ static const char *lab_order(int action,int apply){
     }else if(action==FIX_OP)p->wear[z]=0;
     else if(action==LOCAL_OP)p->trauma[z]--;
     else if(action==PHYSIO_OP){wounds[staff_id(a)]--;return NULL;}
+    else if(action==PLAN_OP){
+        p->trauma[z]-=care_plan.local;
+        wounds[staff_id(a)]-=care_plan.physio;
+        if(!care_plan.local)return NULL;
+    }
     else {p->trauma[z]=0;wounds[staff_id(a)]=0;}
     surgery(a,z);
     return NULL;

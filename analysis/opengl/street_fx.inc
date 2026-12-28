@@ -2,22 +2,62 @@
 // Draw the same cells that affect movement. Wind is projected from the map,
 // not screen space, so rotating the camera rotates the plume.
 static int visible_fires,visible_piles,visible_blasts;
-static void street_smoke(int k,int x,int y,int z,float age,float size,float fade){
-    static const int dx[]={1,0,-1,0},dz[]={0,1,0,-1};
-    int a=env_gust,b=(a+1)&3;
-    float wind=street_open(k+dx[a]+128*dz[a])?1.f:.25f;
-    float wet=env_weather==MWeathr_Rainy?.68f:1.f;
-    float drift=age*.047f;
-    for(int j=0;j<9;j++){
-        float t=fmodf(drift+j/9.f,1.f);
-        if(t>drift)continue;
-        float offset=wind*t*t*186,eddy=sinf(1.7f*j+age*.12f)*27;
-        struct ShEnginePoint p=project_piece((PanelPoint){
-            x+dx[a]*offset+dx[b]*eddy,y+62+265*t*wet,z+dz[a]*offset+dz[b]*eddy});
-        fx_depth=SDL_clamp(128+p.Depth/48,2,255);
-        float r=size*(.35f+.62f*t);
-        mote(p.X,p.Y,r,r*1.14f,0,t+j,j*17+t,wet<1?0x686676:0x36333d,fade*(1-t)*.62f);
+// Each puff keeps its own birth time. The later wind can bend its path,
+// but cannot move the whole plume to the other side of a street in one turn.
+enum { SMOKE_GAP=3, SMOKE_LIFE=27, SMOKE_PUFFS=SMOKE_LIFE/SMOKE_GAP };
+static struct {unsigned tick;int wind,count,cell[32],active,lingering;} smoke_trails;
+typedef struct {PanelPoint pos;float t,opacity,spin,noise;} StreetPuff;
+static int street_puff(int k,unsigned age,int slot,StreetPuff *p){
+    unsigned phase=mix_citizen(71u*k)%SMOKE_GAP,duration=burn_time();
+    if(age<phase || age>=duration+SMOKE_LIFE)return 0;
+    unsigned elapsed=(age-phase)%SMOKE_GAP+slot*SMOKE_GAP;
+    if(elapsed>age)return 0;
+    unsigned born=age-elapsed;
+    if(born>=duration)return 0;
+    unsigned seed=mix_citizen(97u*k+born);
+    float t=elapsed/(float)SMOKE_LIFE;
+    // Integrate the same map-space breeze as dust and window smoke.
+    // Successive squared distances give the original quadratic drift in
+    // steady wind. A blocked neighbouring tile shelters that component.
+    float x=0,z=0;
+    for(unsigned i=0;i<elapsed;i++){
+        PanelPoint wind=wind_heading(env_tick-elapsed+i);
+        float step=(2*i+1)*(186.f/(SMOKE_LIFE*SMOKE_LIFE));
+        x+=wind.x*step;z+=wind.z*step;
     }
+    if(!street_open(k+(x<0?-1:1)))x*=.25f;
+    if(!street_open(k+(z<0?-128:128)))z*=.25f;
+    float angle=(seed%628)*.01f,eddy=12.f+15.f*sinf(angle+5*t);
+    float lift=env_weather==MWeathr_Rainy?.68f:1.f;
+    float source=SDL_min(1.f,(duration-born)/14.f);
+    float fade=SDL_min(1.f,(elapsed+1)/3.f)*(1-t);
+    *p=(StreetPuff){{x+cosf(angle)*eddy,62+265*t*lift,z+sinf(angle)*eddy},
+        t,.72f*fade*source,angle+t,(seed>>10)%97+t};
+    return 1;
+}
+static int street_smoke(int k,int x,int y,int z,unsigned age,float size){
+    int start=fx_count;
+    for(int j=SMOKE_PUFFS-1;j>=0;j--){
+        StreetPuff puff;
+        if(!street_puff(k,age,j,&puff))continue;
+        struct ShEnginePoint p=project_piece((PanelPoint){
+            x+puff.pos.x,y+puff.pos.y,z+puff.pos.z});
+        fx_depth=SDL_clamp(128+p.Depth/48,2,255);
+        float r=size*(.35f+.62f*puff.t);
+        mote(p.X,p.Y,r,r*1.14f,0,puff.spin,puff.noise,
+             env_weather==MWeathr_Rainy?0x686676:0x36333d,puff.opacity);
+    }
+    return fx_count-start;
+}
+// All flames, impacts and the full guide budget have precedence over haze.
+static void lingering_smoke(void){
+    for(int i=0;i<smoke_trails.count;i++){
+        if(fx_count+SMOKE_PUFFS+64>(int)SDL_arraysize(motes))break;
+        int k=smoke_trails.cell[i],x=(k%128)*256+128,z=(k/128)*256+128;
+        smoke_trails.lingering+=street_smoke(k,x,ground_height(x,z),z,
+            env_tick-street[k].fire,overall_scale*.135f);
+    }
+    fx_depth=0;
 }
 static void street_contacts_fx(void){
     for(int i=0;i<STREET_FALLS && fx_count<795;i++){
@@ -56,7 +96,9 @@ static void street_contacts_fx(void){
 }
 static void prepare_street(void){
     visible_fires=visible_piles=visible_blasts=0;
+    memset(&smoke_trails,0,sizeof smoke_trails);
     if(!env_on || !env_tick || in_network_game || pktrec_mode!=PktR_NONE || !game_my_big_map)return;
+    smoke_trails.tick=env_tick;smoke_trails.wind=env_gust;
     street_contacts_fx();
     float size=overall_scale*.135f;
     int cx=engn_xc>>8,cz=engn_zc>>8;
@@ -87,7 +129,7 @@ static void prepare_street(void){
         if(burn>0){
             visible_fires++;
             radiant(p.X,p.Y,size*1.43f,depth,0xff6524,burn,k%97,1);
-            street_smoke(k,x,y,z,age,size,burn);
+            smoke_trails.active+=street_smoke(k,x,y,z,env_tick-s->fire,size);
             fx_depth=depth;
             float pulse=.86f+.12f*sinf(k+age*1.61f);
             for(int j=0;j<6;j++){
@@ -98,6 +140,9 @@ static void prepare_street(void){
             }
             mote(p.X,p.Y-size*.16f,size*.89f,size*.51f,1,0,0,0xff6914,pulse*burn);
             if(surface_lamp_count<8)surface_lamps[surface_lamp_count++]=(SurfaceLamp){x,y+42,z,105*pulse*burn,-1};
+        }else if(s->fire && age<burn_time()+SMOKE_LIFE &&
+                 smoke_trails.count<(int)SDL_arraysize(smoke_trails.cell)){
+            smoke_trails.cell[smoke_trails.count++]=k;
         }
         if(s->burst){
             visible_blasts++;

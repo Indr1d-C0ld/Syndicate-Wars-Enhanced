@@ -4,6 +4,87 @@
     agent->Flag&=~TngF_InVehicle;agent->Health=50;
     arc_tab=4;
     Tuning empty={0};
+    {
+        PlayerInfo *player=players+local_player_no;
+        int direct=player->DirectControl[0],selected=arc_agent,cursor=bench_cursor;
+        struct Thing original=*agent;
+        player->DirectControl[0]=agent->ThingOffset;
+        arc_agent=1;bench_cursor=4;
+        SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F6,.mod=KMOD_LSHIFT}};
+        CHECK(controlled_agent()==0 && execute_commands && (ingame.Flags&TngF_ProgressAction));
+        for(int j=0;j<BENCH_COUNT;j++){
+            GunCycle *s=cycle_gun[0]+j,prior=*s,peer=cycle_gun[1][j];
+            Tuning *g=tuning(0,j),config=*g;
+            *g=(Tuning){.fitting=2,.wear=230};
+            agent->U.UPerson.CurrentWeapon=bench_types[j];
+            agent->U.UPerson.WeaponsCarried|=GUN(bench_types[j]);
+            GunCycle ready={.heat=600,.used=2,.jam=450};
+            *s=ready;
+            SDL_KeyboardEvent toggle={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F4,.mod=KMOD_CTRL}};
+            CHECK(!weapon_monitor && !field_service_key(&toggle));
+            toggle.keysym.mod=KMOD_LSHIFT;
+            CHECK(field_service_key(&toggle) && weapon_monitor);
+            toggle.repeat=1;CHECK(field_service_key(&toggle) && weapon_monitor);
+            toggle.repeat=0;toggle.type=SDL_KEYUP;CHECK(!field_service_key(&toggle));
+            Tuning installed=*g;
+            CHECK(draw_weapon_monitor(32,0)==1 && arc_buf[32][399]==arc_rgb[254]);
+            player->DirectControl[0]=0;CHECK(!draw_weapon_monitor(32,0));
+            player->DirectControl[0]=agent->ThingOffset;
+            agent->U.UPerson.WeaponsCarried&=~GUN(bench_types[j]);CHECK(!draw_weapon_monitor(32,0));
+            agent->U.UPerson.WeaponsCarried|=GUN(bench_types[j]);
+            CHECK(!memcmp(&installed,g,sizeof installed) && !memcmp(s,&ready,sizeof ready));
+            toggle.type=SDL_KEYDOWN;
+            CHECK(field_service_key(&toggle) && !weapon_monitor && !draw_weapon_monitor(32,0));
+            int mods[]={0,KMOD_CTRL,KMOD_SHIFT|KMOD_CTRL,KMOD_SHIFT|KMOD_ALT,
+                        KMOD_SHIFT|KMOD_GUI,KMOD_SHIFT|KMOD_MODE};
+            for(unsigned i=0;i<SDL_arraysize(mods);i++){
+                key.keysym.mod=mods[i];CHECK(!field_service_key(&key));
+            }
+            key.keysym.mod=KMOD_RSHIFT|KMOD_NUM;
+            key.type=SDL_KEYUP;CHECK(!field_service_key(&key));key.type=SDL_KEYDOWN;
+            key.repeat=1;CHECK(field_service_key(&key));key.repeat=0;
+            player->DirectControl[0]=0;CHECK(!field_service_key(&key));
+            player->DirectControl[0]=agent->ThingOffset;
+            in_network_game=1;CHECK(!field_service_key(&key));in_network_game=0;
+            pktrec_mode=PktR_PLAYBACK;CHECK(!field_service_key(&key));pktrec_mode=PktR_NONE;
+            ingame.Flags&=~TngF_ProgressAction;CHECK(!field_service_key(&key));ingame.Flags|=TngF_ProgressAction;
+            agent->U.UPerson.WeaponsCarried&=~GUN(bench_types[j]);CHECK(!field_service_key(&key));
+            agent->U.UPerson.WeaponsCarried|=GUN(bench_types[j]);
+            agent->Flag|=TngF_InVehicle;field_service_key(&key);agent->Flag&=~TngF_InVehicle;
+            agent->Flag2|=TgF2_KnockedOut;field_service_key(&key);agent->Flag2&=~TgF2_KnockedOut;
+            agent->Flag2|=TgF2_ExistsOffMap;field_service_key(&key);agent->Flag2&=~TgF2_ExistsOffMap;
+            if(j>=3){
+                agent->Flag|=TngF_WepCharging;field_service_key(&key);
+                key.keysym.sym=SDLK_F5;field_service_key(&key);
+                agent->Flag&=~TngF_WepCharging;key.keysym.sym=SDLK_F6;
+            }
+            CHECK(!memcmp(s,&ready,sizeof ready));
+            s->used=0;field_service_key(&key);CHECK(!s->delay);
+            s->used=2;CHECK(field_service_key(&key) && s->reason==FEED_GUN && s->delay==lock_time[j]+7);
+            workshop_step(0);field_service_key(&key);CHECK(s->delay==lock_time[j]+6);
+            *s=ready;s->heat=599;key.keysym.sym=SDLK_F5;
+            field_service_key(&key);CHECK(!s->delay);
+            s->heat=600;CHECK(field_service_key(&key) && s->reason==VENT_GUN && s->delay==20);
+            key.keysym.sym=SDLK_F6;field_service_key(&key);
+            CHECK(s->feed_after_vent && burst_estimate(0,j).steps==20+lock_time[j]+7);
+            key.repeat=1;field_service_key(&key);key.repeat=0;
+            CHECK(s->feed_after_vent && s->delay==20);
+            field_service_key(&key);CHECK(!s->feed_after_vent && s->delay==20);
+            begin_service(s,VENT_GUN,32);field_service_key(&key);
+            CHECK(s->feed_after_vent && s->delay==32);
+            for(int step=0;step<32+lock_time[j]+7;step++)workshop_step(0);
+            CHECK(!s->delay && !s->used && s->jam==450 && g->wear==230);
+            *s=ready;s->used=mag_size(j,*g);begin_service(s,VENT_GUN,32);
+            field_service_key(&key);CHECK(!s->feed_after_vent && burst_estimate(0,j).steps==32+lock_time[j]+7);
+            *s=ready;begin_service(s,JAM_GUN,18);field_service_key(&key);
+            CHECK(s->reason==JAM_GUN && s->delay==18 && !s->feed_after_vent);
+            CHECK(arc_agent==1 && bench_cursor==4 && !memcmp(&peer,&cycle_gun[1][j],sizeof peer));
+            *s=prior;*g=config;
+        }
+        *agent=original;player->DirectControl[0]=direct;arc_agent=selected;bench_cursor=cursor;
+        fprintf(stderr,"GL workshop gauge, six weapons, control, empty hand and read-only drawing checked\n");
+        fprintf(stderr,"GL workshop quick service, six weapons, direct control, modifiers, repeat, restrictions and queue checked\n");
+    }
     for(int j=0;j<BENCH_COUNT;j++){
         agent->U.UPerson.CurrentWeapon=bench_types[j];
         GunCycle *s=cycle_gun[0]+j;

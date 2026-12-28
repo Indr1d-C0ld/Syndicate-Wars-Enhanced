@@ -54,6 +54,16 @@ La colonna ON mostra la richiesta del giocatore. La condizione a destra mostra s
 
 ### Monitor sul campo
 
+**Gestisci gli innesti di un compagno senza pausa.** Prendi il controllo dell’esploratore e premi **Maiusc + F1** per fissare il suo monitor. Passa a un altro agente per coprirlo. **Maiusc + F2** ora sospende o riattiva i circuiti dell’esploratore dal prossimo impulso. Quando leggi **SOSPESO**, premi **Maiusc + F3** per prenotare un solo impulso. Ripeti il comando prima della fine del conto alla rovescia per annullarlo. Se riattivi il funzionamento continuo, la prenotazione viene annullata.
+
+Controlla il numero sul monitor. **Maiusc + F2** e **Maiusc + F3** agiscono solo sull’agente indicato. A monitor nascosto non hanno effetto. **Maiusc + F1** sullo stesso agente nasconde il monitor, su un altro lo trasferisce. Spostare o nascondere il monitor conserva gli ordini di ciascuno. I comandi delle armi continuano a seguire l’agente che controlli.
+
+Le quattro immagini della [prova a Londra](grafica/dossier-notifica.mp4) mostrano il funzionamento normale, la sospensione, l’impulso prenotato e il ritorno in sospensione. Con 119 unità di energia e 100 di riserva, batteria toracica e circuito neurale si dividono le 19 disponibili. L’energia scende solo al momento dell’impulso. Se la riserva impedisce l’attivazione, la prenotazione scade.
+
+![Monitor degli innesti in funzione, sospeso, con impulso prenotato e di nuovo sospeso con 100 unità residue](grafica/dossier-impulso.png)
+
+I tasti rapidi sono attivi durante l’azione in partita singola. Come **S** e **U** nel Dossier, i comandi rispettano priorità, isolamento, convalescenza e guasti. Se l’agente muore il monitor scompare e i comandi non vengono trasferiti a un compagno. Le combinazioni con Ctrl restano al gioco originale.
+
 Apri Innesti o Moduli in missione, scegli un agente e premi **M** o fai clic sinistro sul riquadro dell’energia in alto a destra. La lettera M si illumina. Chiudi il Dossier per vedere la previsione sul campo. Il riquadro segue un solo posto della squadra, anche se cambi l’agente controllato o consulti un altro profilo nel Dossier. Ripeti il comando sullo stesso posto per nasconderlo o su un altro per spostarlo. Scompare se l’agente manca o ha esaurito la salute. La scelta si azzera a fine missione.
 
 ![Previsione sotto una notifica e sotto il raffreddamento dell’arma](grafica/dossier-monitor.png)
@@ -150,6 +160,18 @@ Un colpo che sottrae almeno il 15% della salute massima, dopo le riduzioni local
 **Comandi con il mouse.** Fai clic destro su una zona nell’elenco Innesti o su un ramo in Moduli per confrontare le cure di quella parte del corpo. Un clic sinistro su una riga evidenziata apre il preventivo. Gli spazi fra le righe delle cure, delle zone e dei moduli lasciano invariati la selezione e il preventivo. Se la cura è superflua o mancano i crediti, il confronto resta aperto. Solo **Invio** sul preventivo autorizza il pagamento.
 
 ![Confronto delle cure per un agente con trauma alle gambe](grafica/dossier-confronto-cure.png)
+
+**Piano di cura personalizzato.** Nel criolaboratorio scegli una zona in Innesti o un ramo in Moduli. Premi **P** oppure fai clic su **Piano cure** nel confronto. Il preventivo parte vuoto. Con **1** scegli quanti gradi di trauma locale trattare e con **2** quante sedute di fisioterapia fare. Superato il massimo, ciascun tasto riparte da zero. Puoi anche fare clic sui pulsanti **−** e **+** di ogni riga.
+
+Con 2.400 crediti puoi curare due gradi di trauma alle gambe e fare una seduta per 2.100. Un agente ordinario recupera 10 punti percentuali di velocità e restano 300 crediti. **Invio** paga entrambe le voci in una sola operazione. Se il piano è vuoto o mancano i fondi, puoi continuare a modificarlo. Premi ancora **P** o cambia agente o zona per annullare. In missione **P** mantiene la priorità energetica.
+
+![Preventivo combinato per due gradi di trauma alle gambe e una seduta di fisioterapia](grafica/dossier-piano-cure.png)
+
+Ogni grado selezionato costa 600 crediti e ogni seduta 900. Le quantità massime corrispondono al trauma della zona e alle vittorie di convalescenza residue. Con **Q** puoi tornare al confronto e scartare la selezione. I pulsanti del mouse si fermano agli estremi e non autorizzano la spesa. Al momento del pagamento il gioco ricontrolla agente, zona, diagnosi e fondi. Usura, cicatrici, moduli e altre zone restano invariati. Solo gli effetti delle cure confermate entrano nel normale salvataggio della carriera.
+
+La [prova del Dossier](opengl/prove/dossier.txt) combina cinque zone, due profili di esperienza e tutte le quantità ammesse per traumi da zero a tre e convalescenze da zero a due vittorie. Oltre ai 600 preventivi, simula clic ai bordi, annullamento, diagnosi modificata e pagamento. Lo stesso piano da 2.100 crediti resta aperto con 2.099 e viene eseguito una sola volta con il saldo esatto.
+
+Con `./analysis/verifica-clinica.sh all` la [verifica grafica](opengl/prove/scala-clinica.txt) confronta anche i due pannelli delle cure a 640 × 360 prima dell’ingrandimento. Controlla i quattro pulsanti e verifica che la nuova scheda lasci visibili le righe delle zone e la guida ai comandi.
 
 **Fisioterapia.** Nel criolaboratorio apri Innesti e premi **F**. Il preventivo mostra le vittorie di convalescenza prima e dopo la seduta e il guadagno sul passo. **Invio** sottrae una vittoria per 900 crediti. Recuperi sei punti percentuali di passo, tre per un veterano di Infiltrazione. I traumi locali restano invariati. Puoi così curare la convalescenza anche se vuoi rimandare la terapia della zona selezionata.
 

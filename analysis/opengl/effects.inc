@@ -736,6 +736,7 @@ static void prepare_fx(void){
         fx_at(STRIKE_FX,hi_w*.55f,hi_h*.55f,scale,.12f+phase*.48f,84);
         fx_at(FLASH_FX,hi_w*.28f,hi_h*.6f,scale,.15f+phase*.55f,64);
     }
+    if(smoke_trails.count)lingering_smoke();
     // Let the guide use only spare instances, after all physical effects.
     int start_guide=fx_count;
     draw_route_guide();
@@ -916,6 +917,24 @@ static void draw_fx(int w,int h,int check){
         probe_scope(w,h);
     else ocular_pass(w,h,vision);
     vga_present(w,h,check);
+    if(env_test && getenv("SWFX_SMOKE_TEST")){
+        // The simulation may advance between terrain preparation and swap.
+        unsigned tick=smoke_trails.tick;
+        static unsigned last;
+        if(last!=tick && (tick==90 || tick==100 || tick==107 || tick==108 ||
+            tick==116 || tick==124 || tick==130 || tick==151)){
+            last=tick;
+            fprintf(stderr,"GL smoke tick=%u fires=%d active=%d residual=%d wind=%d\n",
+                tick,visible_fires,smoke_trails.active,smoke_trails.lingering,smoke_trails.wind);
+            SDL_Surface *pic=SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_RGBA32);
+            if(pic){
+                char path[40];
+                snprintf(path,sizeof path,"fumo-%03u.bmp",tick);
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,pic->pixels);
+                SDL_SaveBMP(pic,path);SDL_FreeSurface(pic);
+            }
+        }
+    }
     if(vision && check && verify && getenv("SWFX_EYE_TEST")){
         SDL_Surface *pic=SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_RGBA32);
         if(pic){

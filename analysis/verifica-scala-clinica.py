@@ -6,8 +6,10 @@ import struct
 root = Path(__file__).resolve().parent / "work/gl"
 
 
-def capture(name, width, height):
+def capture(name, width, height, *, native=False):
     bmp = (root / f"{width}x{height}" / name).read_bytes()
+    if native:
+        width, height = 640, 360
     start = struct.unpack_from("<I", bmp, 10)[0]
     if struct.unpack_from("<iiHH", bmp, 18) != (width, height, 1, 32):
         raise ValueError(f"{name}: unexpected BMP layout at {width}x{height}")
@@ -56,16 +58,93 @@ for scene, numbers in (("clinica", range(80)), ("officina", range(80)), ("dossie
 # Mission overlays are anchored to the upper right even at 960 x 540.
 # Compare the opaque monitor below the medal and the weapon timer, avoiding
 # the changing city behind it. The fixture switches from cooling to reloading.
-monitor_frames = (68, 76, 83, 87, 88, 96, 105)
+monitor_frames = (68, 76, 83, 85, 87, 88, 91, 96, 100, 101, 105)
+remote = {}
 for n in monitor_frames:
     name = f"dossier-{n:03}.bmp"
     source = rectangle(capture(name, 960, 540), 960, 320+399, 100, 234, 28)
-    if len(set(memoryview(source).cast("I"))) < 6:
+    standby = 85 <= n < 91 or n >= 101
+    if len(set(memoryview(source).cast("I"))) < (5 if standby else 6):
         raise ValueError(f"{name}: missing monitor details")
+    # Compare the title, circuit strip and balance separately from the timer.
+    if n in (83, 85, 91, 101):
+        remote[n] = (rectangle(source, 234, 6, 3, 62, 8),
+                     rectangle(source, 234, 6, 13, 222, 11),
+                     rectangle(source, 234, 156, 3, 66, 8))
     for factor in (2, 3):
         width, height = 640*factor, 360*factor
         actual = rectangle(capture(name, width, height), width, 399*factor,
                            100*factor, 234*factor, 28*factor)
         if actual != b"".join(enlarged(source, factor, 234, 28)):
             raise ValueError(f"{name}: {factor}x field monitor mismatch")
+normal, paused, queued, spent = remote.values()
+if len({normal[0], paused[0], queued[0]}) != 3 or spent[0] != paused[0]:
+    raise ValueError("Monitor should return to standby after the single pulse")
+if queued[1] != normal[1] or paused[1] == normal[1] or spent[1] != paused[1]:
+    raise ValueError("Unexpected circuit forecast during remote control")
+if normal[2] != queued[2] or spent[2] != queued[2] or paused[2] == spent[2]:
+    raise ValueError("Expected projected balances of 100, 119, 100, 100")
+print("GL remote monitor states=4 standby_after_pulse=1")
 print(f"GL monitor captures={len(monitor_frames)} scales=1,2,3 pixel_mismatches=0")
+
+# Track the actual HUD row, from cooling alone to a queued and active feed.
+phases = set()
+for n in (68, 74, 88):
+    name = f"dossier-{n:03}.bmp"
+    source = rectangle(capture(name, 960, 540), 960, 320+399, 82, 234, 16)
+    phases.add(rectangle(source, 234, 102, 3, 90, 8))
+    for factor in (2, 3):
+        width, height = 640*factor, 360*factor
+        actual = rectangle(capture(name, width, height), width, 399*factor,
+                           82*factor, 234*factor, 16*factor)
+        if actual != b"".join(enlarged(source, factor, 234, 16)):
+            raise ValueError(f"{name}: {factor}x weapon timer mismatch")
+if len(phases) != 3:
+    raise ValueError("Missing or repeated weapon service phase")
+print("GL weapon timer phases=3 scales=1,2,3 pixel_mismatches=0")
+
+# The gun follows the implant panel as the maintenance timer appears.
+# A standard Uzi keeps 14 rounds until the queued feed actually finishes.
+gauge_frames = (66, 68, 74, 83, 88, 105)
+for n in gauge_frames:
+    name = f"dossier-{n:03}.bmp"
+    top = 112 if n < 68 else 130
+    source = rectangle(capture(name, 960, 540), 960, 320+399, top, 234, 36)
+    bars = memoryview(rectangle(source, 234, 0, 16, 234, 1)).cast("I")
+    rounds = [bars[6 + 135*i//16] for i in range(16)]
+    if rounds[0] == rounds[-1] or rounds != [rounds[0]]*14 + [rounds[-1]]*2:
+        raise ValueError(f"{name}: magazine should read 14/16")
+    if n in (66, 68, 88, 105):
+        heat = {66: 690, 68: 690, 88: 175, 105: 5}[n]
+        if sum(pixel != rounds[-1] for pixel in bars[147:227]) != 80*heat//1000:
+            raise ValueError(f"{name}: wrong heat bar")
+    for factor in (2, 3):
+        width, height = 640*factor, 360*factor
+        actual = rectangle(capture(name, width, height), width, 399*factor,
+                           top*factor, 234*factor, 36*factor)
+        if actual != b"".join(enlarged(source, factor, 234, 36)):
+            raise ValueError(f"{name}: {factor}x weapon gauge mismatch")
+print(f"GL weapon gauge captures={len(gauge_frames)} scales=1,2,3 pixel_mismatches=0")
+
+# These two fixtures save the native 640 x 360 buffer before scaling.
+# Compare the controls, excluding the animated scan and the credit counter.
+reference = None
+for width, height in ((960, 540), (1280, 720), (1920, 1080)):
+    quotes, plan = (capture(name, width, height, native=True)
+                    for name in ("confronto-cure.bmp", "piano-cure.bmp"))
+    panels = [rectangle(frame, 640, 230, 360-310, 393, 96) for frame in (quotes, plan)]
+    if reference is None:
+        reference = panels
+    elif reference != panels:
+        raise ValueError(f"Care plan panel changed at {width}x{height}")
+    if panels[0] == panels[1]:
+        raise ValueError("Treatment comparison did not switch to the plan")
+    for x in (356, 410):
+        for y in (242, 260):
+            button = rectangle(plan, 640, x, 360-y-16, 24, 16)
+            if len(set(memoryview(button).cast("I"))) < 3:
+                raise ValueError(f"Missing quantity control at ({x}, {y})")
+    for y, h in ((74, 140), (310, 50)):
+        if rectangle(quotes, 640, 230, 360-y-h, 410, h) != rectangle(plan, 640, 230, 360-y-h, 410, h):
+            raise ValueError(f"Care plan overflow at {width}x{height}")
+print("GL care panels=2 native=640x360 modes=3 controls=4 overflow=0 pixel_mismatches=0")

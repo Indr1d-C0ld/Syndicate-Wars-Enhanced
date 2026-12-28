@@ -17,7 +17,7 @@
 
 [Italiano](#guida-in-italiano) · [Build](#build-on-linux) · [Controls](#controls) · [Gallery](#inside-the-dossier) · [Tests](#verification) · [License](#license-and-credits)
 
-![Medal, Uzi cooldown and optional implant monitor in a scripted London scene](analysis/grafica/dossier-notifica.png)
+![Medal, Uzi service timer, implant monitor and weapon panel in a scripted London scene](analysis/grafica/dossier-notifica.png)
 
 > **Bring your own game data.** This repository contains the modifications, graphics generators, documentation and tests. You need a working SyndWarsFX data installation made from a copy of Syndicate Wars you own. No retail data or executable is included.
 
@@ -86,6 +86,12 @@ The VGA mode maps the rendered scene to a 256-colour palette. The OpenGL backend
 
 Rain and snow follow the mission weather on Earth. Street lights illuminate the precipitation. Rain streaks lean into the same projected wind that carries smoke and dust. Their length follows the apparent speed of the drops. Nearby rain leaves longer trails, and a headwind that slows the fall shortens them. Snow drifts more slowly. Flakes follow the same breeze but sway at two different rates, each with its own timing and a slight vertical bob. Both layers of precipitation keep falling continuously when the animation clock loops during long missions. Ground movement leaves brief splashes or snow spray with `--ambiente`. On wet streets the heel sends out the first ripple. Spray kicked up by the boot lands along the slope of the street. Low droplets land first, while higher ones stay airborne longer under the same gravity. Droplets stretch in the direction they travel across the screen and appear rounder as they slow down. A smaller, fainter ring spreads from the toe as the foot rolls forward. Both follow the slope of the wet road as well as camera tilt and zoom. Turning the agent alone does not stretch the waves. When the highest droplet lands, a small ring spreads from its landing point and fades over four simulation steps. On tactical routes and during manual movement in rain or snow, footprints follow the distance actually travelled after collisions. Feet alternate even when a fast move spans two steps. Waiting at a breach leaves no extra prints. On ramps the heel and toe follow the ground at separate heights. At a sharp ledge the footprint stays on the heel’s level. In snow, loose powder rises behind the boot, slows and drifts with the wind at the moment of contact. The print stays fixed beneath it, with a pale rim around the compressed heel and toe. These prints fade over twice the normal interval and stay aligned with the street as the camera turns. They are visual cues only. The renderer retains the 64 most recent contacts.
 
+**Read the smoke.** With `--ambiente`, street smoke follows the wind throughout its rise. Older plumes keep drifting as the breeze turns. In rain they stay lower. Once the flames die out you can cross the street while the last smoke clears. Rubble can still slow you down.
+
+![London at turns 90, 124 and 151. Flames give way to drifting smoke, then the debris comes into view.](analysis/grafica/vga-fumo-stradale.png)
+
+Run `./analysis/cattura-fumo.sh` to reproduce the [London sequence](analysis/opengl/prove/fumo-stradale.txt). The middle panel shows the first turn with all seven fires out. Each puff lasts up to 27 simulation turns from emission.
+
 **Fire and street lighting.** In this test scene, the orange glow on the left comes from a fire. The air above it bends the image of the road. On the right, a street lamp lights the rain. The haze in the beam and the heat shimmer now move smoothly past the old 256-second animation reset. When the flames die out the shimmer disappears, while the lamp keeps lighting the rain.
 
 On a burning vehicle the orange glow follows the height of the flames as you move or zoom the camera. Brief flashes on the street follow the slope of the ground. The change affects lighting only. Fire damage and the time it takes a vehicle to burn remain unchanged.
@@ -151,6 +157,18 @@ Press **L** to restore the saved plan or, for a free profile, the equipment it s
 **Fit a plan to the available budget.** In Equipment, open Squadra, highlight a weapon in your draft and press F. The planner allocates credits and slots to that weapon first, then works through the other requested items in catalogue order. It trims quantities that cannot be bought, including unavailable research, and keeps requested equipment you already own. It never sells or buys anything. Press Z to undo, S to save the adjusted profile or Enter twice to purchase the missing items.
 
 **Weapon in hand.** After comparing weapons during a mission, press **U** in Officina or click **IN MANO** at the top right to inspect the weapon held by the selected agent. This works even during a reload or jam. It only moves the cursor. If the agent is unarmed or holds a weapon outside the workshop’s six types, the button shows three dashes and the selection stays unchanged. At base, the header still shows credits.
+
+**How many shots before a stop?** In a single-player mission press **Shift + F4** to toggle the weapon panel. It follows the agent you control even when the implant monitor is pinned to a teammate. Each segment represents one round or charge. The white mark on the heat bar shows 60%. Available shortcuts light up in cyan. During cooling, **+** lets you queue a reload and **−** lets you cancel it.
+
+With 14 rounds out of 16 and 69% heat, the Uzi shows **RAFFICA 4**. The fourth shot triggers a stop if the weapon has no time to cool between shots. **DOPO 11 COLPI** predicts an eleven-shot burst once queued service finishes, assuming the same cooling bonuses. While charging a shot, **CARICA** shows progress out of 15. The panel hides when you switch away from the six workshop weapons and starts off each mission.
+
+![Uzi with 14 rounds, four shots before a stop and eleven predicted after service](analysis/grafica/dossier-arma.png)
+
+**Service the weapon without pausing.** In a single-player mission, **Shift + F5** starts early cooling at 60% heat or above. **Shift + F6** reloads a partly spent magazine or cell. During cooling, press **Shift + F6** to queue the reload, then again to cancel it if you need the weapon sooner. An empty weapon still reloads automatically. The shortcuts follow the agent under direct control, independently of the Dossier selection.
+
+The timer shows the total wait. In the London drill below, the Uzi starts cooling for 20 steps. Six steps later, adding an 18-step reload brings the remaining time to 32. **RAFFR. + RIC.** means a reload will follow. The bar tracks the current phase.
+
+![Uzi timer at the start of cooling, after queuing a reload and during reloading](analysis/grafica/dossier-manutenzione.png)
 
 **Mouse controls for field service.** During a mission, click **IN MANO** and compare the times on the buttons below the weapon panel. **F** reloads, **V** cools the weapon and **C** cools it before reloading. Each button shows the total downtime in simulation steps (**T**). The second line compares the expected burst length (**RAFFICA**) and residual heat (**CAL.**) as soon as the weapon is ready. Read these values before committing to see whether a longer stop buys extra shots. Only available actions appear. A left click starts service immediately and the buttons disappear until the weapon is ready.
 
@@ -235,6 +253,14 @@ Press **2** again on the second circuit to remove it. Press **P** on it to swap 
 
 In this example, **19/39** means the agent can spend 19 of the 39 units requested. **DOPO 100** is the projected balance. The five indicators stand for legs, arms, chest, neural and skin circuits. A `+` predicts power, a `-` marks a request that will wait, and an unmarked label means the circuit is off or absent. **SOSPESO** indicates standby and **SINGOLO** a queued pulse. Firing before the next check can change the forecast.
 
+**Manage a teammate’s implants without pausing.** Take control of the scout and press **Shift + F1** to pin their implant monitor. Switch to another agent to cover the scout. **Shift + F2** now suspends or resumes the scout’s circuits at the next pulse. While **SOSPESO** is showing, **Shift + F3** queues one pulse. Press it again before the countdown ends to cancel. Resuming continuous power also clears the queue.
+
+Check the agent number on the monitor. **Shift + F2** and **Shift + F3** only affect the agent shown there. With the monitor hidden they have no effect. **Shift + F1** on the same agent hides the monitor, or transfers it if you control someone else. Moving or hiding the monitor preserves each agent’s orders. Weapon controls still follow direct control.
+
+The [London drill](analysis/grafica/dossier-notifica.mp4) below shows normal operation, standby, a single pulse queued and the return to standby. With 119 energy and a reserve of 100, the chest battery and neural circuit share the 19 available units. Energy drops only when the pulse fires. If the reserve prevents the pulse, the order expires.
+
+![Implant monitor cycling through normal, standby, single pulse and standby with 100 energy left](analysis/grafica/dossier-impulso.png)
+
 **Power controls with the mouse.** In a mission, left-click a zone in Innesti or a branch in Moduli, then use the buttons below the diagnostic panel. **P** sets priority, **I** isolates the circuit, **B** cycles the reserve, and **S** suspends or resumes power. **U** becomes available on standby. Highlighted buttons show the current settings. These buttons remain available when a save alert appears.
 
 **Switch a circuit directly.** During a mission, right-click a row in Innesti or Moduli to select it and toggle its circuit, just like pressing **Space**. Branches that share a circuit switch together. For example, turning off Eyes also cuts power to the neural branch. Switching off takes effect immediately and clears priority and isolation for that circuit. Switching on requests power at the next eligible pulse. Right-clicking the body diagram only selects a zone. In the cryo lab, right-clicking a row still opens the treatment comparison.
@@ -266,6 +292,12 @@ In this example, **19/39** means the agent can spend 19 of the 39 units requeste
 **Mouse controls.** Right-click a zone in the Innesti list or a branch in Moduli to compare treatments for that body part. Left-click a highlighted row to preview its cost. Clicking an unnecessary or unaffordable treatment keeps the comparison open. Only **Enter** on the quote authorises payment.
 
 ![Treatment options for an agent with injured legs](analysis/grafica/dossier-confronto-cure.png)
+
+**Build a treatment plan.** In the cryo lab, select a body zone in Innesti or a branch in Moduli. Press **P** or click **Piano cure** in the comparison. The quote starts empty. Press **1** to choose how many local trauma grades to treat and **2** for physiotherapy sessions. Each key cycles back to zero after the maximum. You can also click the **−** and **+** buttons on each row.
+
+With 2,400 credits, treating two leg grades and booking one session costs 2,100. A regular agent regains 10 percentage points of walking speed and keeps 300 credits. **Enter** pays once for both rows. An empty plan or a shortfall keeps the quote open for editing. Press **P** again or change agent or zone to cancel. In the field, **P** still sets power priority.
+
+![Mixed treatment quote for two leg grades and one physiotherapy session](analysis/grafica/dossier-piano-cure.png)
 
 **Physiotherapy.** In the cryo lab, open Innesti and press **F**. The quote shows the remaining recovery victories before and after the session and the improvement in walking speed. **Enter** cuts recovery by one victory for 900 credits. This restores six percentage points of walking speed, or three for a veteran Infiltrator. Local injuries stay unchanged, so you can defer treatment of the selected zone.
 
@@ -399,10 +431,17 @@ On launch each preset gets its own generated `config.ini` in `analysis/work/gl/<
 | L in Innesti / E then Enter in the lab | Switch panels / research a design |
 | + or −, then Enter twice | Select level or module, review and confirm |
 | G in Innesti | Cycle through squad injuries by severity |
+| P in Innesti or Moduli at the cryo lab | Open or cancel a treatment plan. Choose local grades with 1 and sessions with 2. Enter pays the total |
 | Q in Innesti at the cryo lab | Compare treatment costs, benefits and available funds |
 | F, then Enter in Innesti | Shorten recovery by one victory for 900 credits |
 | T, then Enter in Innesti | Treat one local trauma grade for 600 credits |
 | R or H, then Enter in Innesti | Repair a circuit or treat injuries |
+| Shift + F1 in the field | Pin the controlled agent’s implant monitor, transfer it or hide it |
+| Shift + F2 in the field | Suspend or resume the monitored agent’s circuits at the next pulse |
+| Shift + F3 in the field | Queue or cancel one pulse for the monitored agent on standby |
+| Shift + F4 in the field | Toggle ammunition, heat, burst forecast and available weapon shortcuts |
+| Shift + F5 in the field | Cool the controlled agent’s weapon at 60% heat or above |
+| Shift + F6 in the field | Reload, or toggle a follow-up reload during cooling |
 | Shift + F7 in the field | Toggle the controlled agent’s route through a breach or around a fire with `--ambiente` |
 | Shift + F10 in the field | Toggle the controlled agent’s visor |
 | O or the visor button in Innesti or Moduli during a mission | Toggle the selected agent’s visor |
@@ -460,9 +499,13 @@ Run `./analysis/cattura-percorso.sh` to reproduce the [route guide check](analys
 
 To check [fire detours in London](analysis/opengl/prove/deviazione-incendio.txt), run `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente`. The hidden scene tests eight routes at turn 8 and checks them again after the first spread at turn 20. Five routes change, two goals catch fire and one route stays clear. The tactical test separately follows the order step by step and checks three simultaneous orders against the two-search limit.
 
+The [field service drill](analysis/opengl/prove/dossier.txt) feeds simulated keyboard events to the game for all six supported weapons. It verifies direct control, input restrictions and the two-step sequence. The [display test](analysis/opengl/prove/scala-clinica.txt) compares the three timer states and six weapon panel captures at 1×, 2× and 3×. It checks that 14 rounds remain visible until the reload finishes and that the heat bar shrinks as the Uzi cools.
+
 The workshop check compares the budget proposal with all 64 weapon subsets for each balance from 0 to 303 credits. It tests manual edits, cancellation, changes to the loadout and payment at the veteran threshold.
 
-The clinic test compares 1,840 priority and energy combinations against expected costs with and without a battery. It checks monitor placement below medals and weapon timers, agent selection, injury priority, empty slots, pending quotes and draft history. Seven frames compare the monitor pixel by pixel at 1×, 2× and 3× while the Uzi cools and reloads. It exercises research, purchases, repairs and legacy saves. For all three optical modes it checks Shift + F10 with a different agent selected, key repeats, modifiers, loss of neural power and unchanged energy. It checks all 12 Squadra drafts, undo and redo across tabs, profile button boundaries and single-profile saves. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. At frame 60 the [thermal test](analysis/opengl/thermal_test.inc) compares the same scene with and without the new heat markers, both in normal colour and through the visor. At frame 180 the [magnifier test](analysis/opengl/ocular_test.inc) compares the image before and after the optical pass, including the reticle, the HUD and the area outside the lens. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also compares a locked and an unlocked medal in Traguardi, the Squadra portrait, the promotion forecast in Carriera and the damage table at matching animation steps.
+The [treatment plan test](analysis/opengl/prove/dossier.txt) checks 600 quotes across five zones, including the reduced stride penalty for veteran Infiltrators. It also checks cancellation, a changed diagnosis, a one-credit shortfall and a single payment at the exact balance.
+
+The clinic test compares 1,840 priority and energy combinations against expected costs with and without a battery. It checks monitor placement below medals and weapon timers, agent selection, injury priority, empty slots, pending quotes and draft history. Eleven frames compare the monitor pixel by pixel at 1×, 2× and 3× while the Uzi cools and reloads. The [remote control drill](analysis/opengl/prove/dossier.txt) checks that the pin stays on the scout when direct control changes. A separate scripted sequence checks the 19-unit pulse and the return to standby. It exercises research, purchases, repairs and legacy saves. For all three optical modes it checks Shift + F10 with a different agent selected, key repeats, modifiers, loss of neural power and unchanged energy. It checks all 12 Squadra drafts, undo and redo across tabs, profile button boundaries and single-profile saves. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. At frame 60 the [thermal test](analysis/opengl/thermal_test.inc) compares the same scene with and without the new heat markers, both in normal colour and through the visor. At frame 180 the [magnifier test](analysis/opengl/ocular_test.inc) compares the image before and after the optical pass, including the reticle, the HUD and the area outside the lens. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also compares a locked and an unlocked medal in Traguardi, the Squadra portrait, the promotion forecast in Carriera and the damage table at matching animation steps.
 
 Run `./analysis/verifica-ottica.sh` after building to [check animation continuity](analysis/opengl/prove/continuita-ottica.txt) on a 480 × 270 test image. It uses X11 and the game’s OpenGL shader. It samples 13 transitions per effect, including the former reset and the full clock rollover, then checks that a paused image stays identical and a running image changes. For the fire and lamp scene, run `SWFX_GL_CAPTURE=1 ./analysis/verifica-gl.sh 960x540 ottica` with game data installed. The captures are in `analysis/work/gl/960x540`.
 
@@ -574,6 +617,12 @@ La modalità VGA riconduce la scena a 256 colori. Il backend combina quattro cam
 
 Nelle missioni terrestri il tempo segue lo scenario. I lampioni illuminano le precipitazioni e i passi sollevano neve o spruzzi d’acqua. La pioggia si inclina nella direzione del vento che sposta fumo e polvere. La lunghezza delle scie segue la velocità apparente delle gocce. Le gocce vicine lasciano scie più lunghe, che si accorciano quando il vento rallenta la caduta. La neve cade più lentamente. I fiocchi seguono la stessa brezza, ma oscillano a due ritmi diversi, ciascuno con una fase propria e un lieve movimento verticale. Nelle missioni lunghe entrambi gli strati di precipitazioni continuano a scorrere quando il ciclo di animazione riparte. Sulla strada bagnata la prima increspatura parte dal tallone. Gli spruzzi sollevati dallo stivale ricadono seguendo la pendenza della strada. Dove atterra la goccia più alta si forma un piccolo anello che si allarga e svanisce in quattro passi di simulazione. A parità di gravità, le gocce più basse toccano terra prima di quelle lanciate più in alto. Le gocce si allungano lungo la direzione del moto sullo schermo e tornano più tonde quando rallentano. Quando il peso passa sulla punta, da lì si allarga un secondo anello più piccolo e tenue. Entrambi seguono la pendenza della strada bagnata, l’inclinazione e lo zoom della telecamera. Cambiare direzione di marcia non allunga le onde. Sui percorsi tattici e durante il movimento manuale sotto pioggia o neve, le impronte seguono la distanza effettivamente percorsa dopo gli urti. I piedi si alternano anche quando un movimento rapido copre due passi. Chi aspetta davanti a una breccia non lascia altre impronte. Sulle rampe tacco e punta seguono separatamente la pendenza del terreno. Sul bordo di un dislivello brusco l’impronta resta alla quota del tacco. Sulla neve, la polvere sollevata dietro lo stivale rallenta e segue il vento presente al momento del contatto. Al suolo un bordo chiaro evidenzia il tacco e la punta impressi nella neve. Le impronte restano orientate sulla strada quando ruoti la telecamera e svaniscono in un tempo doppio rispetto a quelle ordinarie. Sono indizi visivi per il giocatore. Il motore conserva gli ultimi 64 appoggi. Le immagini mostrano le due condizioni forzate per la prova grafica.
 
+**Leggere il fumo.** Con `--ambiente` il fumo degli incendi stradali segue il vento durante la salita. Quando cambia la brezza, le volute già in aria continuano a spostarsi. Sotto la pioggia restano più basse. Appena le fiamme si spengono puoi attraversare la strada mentre il fumo si disperde. Le macerie possono ancora rallentarti.
+
+![Londra ai turni 90, 124 e 151. Le fiamme lasciano posto al fumo che si dirada sopra le macerie.](analysis/grafica/vga-fumo-stradale.png)
+
+Esegui `./analysis/cattura-fumo.sh` per riprodurre la [sequenza di Londra](analysis/opengl/prove/fumo-stradale.txt). Il riquadro centrale mostra il primo turno con tutti e sette i focolai spenti. Ogni voluta dura al massimo 27 turni di simulazione dalla sua emissione.
+
 **Fuoco e lampioni.** In questa scena di prova il bagliore arancione a sinistra viene da un incendio. L’aria calda sopra le fiamme deforma l’immagine della strada. A destra un lampione illumina la pioggia. La foschia nel cono di luce e la distorsione dovuta al calore ora scorrono senza lo scatto che si ripeteva ogni 256 secondi di animazione. Quando il fuoco si spegne, la distorsione svanisce e il lampione continua a illuminare la pioggia.
 
 Quando sposti la telecamera o cambi lo zoom, il bagliore arancione di un veicolo in fiamme resta alla quota del fuoco. I lampi sulla strada seguono la pendenza del terreno. La modifica riguarda solo l’illuminazione. I danni e la durata dell’incendio restano invariati.
@@ -635,6 +684,18 @@ A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle
 **Officina** gestisce sei famiglie di armi. Gli accessori modificano dissipazione, capacità o potenza. Le cariche cambiano il rendimento su persone, edifici e veicoli. In Equipaggiamento usa R per la revisione singola o T per tutte le armi usurate dell’agente. Il preventivo indica il totale e contrassegna le armi con REV. Invio conferma, una freccia annulla. Se il saldo è insufficiente, l’intero intervento viene annullato.
 
 **Arma in mano.** Dopo aver confrontato più armi in missione, premi **U** in Officina o fai clic su **IN MANO** in alto a destra per tornare alla scheda dell’arma impugnata dall’agente selezionato. Funziona anche durante una ricarica o un inceppamento. Il comando sposta solo il cursore. Se l’agente è disarmato o impugna un’arma non gestita dall’Officina, il pulsante mostra tre trattini e la selezione resta invariata. Alla base rimangono visibili i crediti.
+
+**Quanti colpi restano prima di una pausa?** In missione singola premi **Maiusc + F4** per mostrare o nascondere il riquadro dell’arma. Segue l’agente che controlli anche se il monitor degli innesti è fissato su un compagno. Ogni segmento vale un colpo o una carica. La tacca bianca sulla barra del calore indica il 60%. I comandi disponibili si accendono in azzurro. Durante il raffreddamento **+** permette di accodare la ricarica e **−** di annullarla.
+
+Con 14 colpi su 16 e il 69% di calore, l’Uzi indica **RAFFICA 4**. Il quarto colpo porta al blocco se spari senza lasciare raffreddare l’arma. **DOPO 11 COLPI** è la raffica prevista alla fine della manutenzione in coda, a parità di bonus di raffreddamento. Durante un tiro in carica appare invece **CARICA** su 15. Il riquadro si nasconde se impugni un’arma che l’Officina non gestisce e riparte spento a ogni missione.
+
+![Uzi con 14 colpi, raffica prevista di quattro e previsione di undici dopo la manutenzione](analysis/grafica/dossier-arma.png)
+
+**Manutenzione senza pausa.** In missione singola **Maiusc + F5** avvia il raffreddamento anticipato dal 60% di calore. **Maiusc + F6** ricarica un caricatore o una cella parzialmente consumati. Durante il raffreddamento premi **Maiusc + F6** per accodare la ricarica e ripeti il comando per annullarla se ti serve l’arma prima. A caricatore vuoto la ricarica resta automatica. I comandi seguono l’agente che controlli anche se nel Dossier hai selezionato un compagno.
+
+Il contatore indica l’attesa totale. Nell’esercitazione di Londra l’Uzi comincia a raffreddarsi per 20 passi. Dopo sei passi, aggiungendo i 18 della ricarica, l’attesa residua sale a 32. **RAFFR. + RIC.** indica che seguirà la ricarica. La barra segue la fase in corso.
+
+![Contatore dell’Uzi a inizio raffreddamento, dopo aver accodato la ricarica e durante la ricarica](analysis/grafica/dossier-manutenzione.png)
 
 **Manutenzione con il mouse.** In missione fai clic su **IN MANO** e confronta i tempi sui pulsanti sotto il pannello dell’arma. **F** avvia la ricarica, **V** il raffreddamento e **C** entrambi in sequenza. Il tempo in **T** indica la durata totale dell’operazione in passi di simulazione. La seconda riga di ogni pulsante mostra i colpi stimati della prossima raffica (**RAFFICA**) e il calore residuo (**CAL.**) alla ripresa. Confronta i valori prima di impegnare l’arma per capire se una sosta più lunga permette di sparare più colpi. Appaiono solo le azioni disponibili. Un clic sinistro avvia subito l’operazione e i pulsanti scompaiono fino alla fine del blocco.
 
@@ -698,6 +759,14 @@ Premi di nuovo **2** sul secondo circuito per rimuoverlo o **P** per invertire l
 
 Nell’esempio **19/39** indica che l’agente può spendere 19 delle 39 unità richieste. **DOPO 100** è il saldo previsto. Le cinque sigle indicano gambe, braccia, torace, neurale e pelle. Un `+` prevede alimentazione, un `-` indica una richiesta che resterà in attesa. Una sigla senza segno indica un circuito spento o assente. **SOSPESO** indica la sospensione e **SINGOLO** un impulso in coda. Sparare prima del prossimo controllo può cambiare la previsione.
 
+**Gestisci gli innesti di un compagno senza pausa.** Prendi il controllo dell’esploratore e premi **Maiusc + F1** per fissare il suo monitor. Passa a un altro agente per coprirlo. **Maiusc + F2** ora sospende o riattiva i circuiti dell’esploratore dal prossimo impulso. Quando leggi **SOSPESO**, premi **Maiusc + F3** per prenotare un solo impulso. Ripeti il comando prima della fine del conto alla rovescia per annullarlo. Se riattivi il funzionamento continuo, la prenotazione viene annullata.
+
+Controlla il numero sul monitor. **Maiusc + F2** e **Maiusc + F3** agiscono solo sull’agente indicato. A monitor nascosto non hanno effetto. **Maiusc + F1** sullo stesso agente nasconde il monitor, su un altro lo trasferisce. Spostare o nascondere il monitor conserva gli ordini di ciascuno. I comandi delle armi continuano a seguire l’agente che controlli.
+
+Le quattro immagini della [prova a Londra](analysis/grafica/dossier-notifica.mp4) mostrano il funzionamento normale, la sospensione, l’impulso prenotato e il ritorno in sospensione. Con 119 unità di energia e 100 di riserva, batteria toracica e circuito neurale si dividono le 19 disponibili. L’energia scende solo al momento dell’impulso. Se la riserva impedisce l’attivazione, la prenotazione scade.
+
+![Monitor degli innesti in funzione, sospeso, con impulso prenotato e di nuovo sospeso con 100 unità residue](analysis/grafica/dossier-impulso.png)
+
 **Alimentazione con il mouse.** In missione seleziona con un clic sinistro una zona in Innesti o un ramo in Moduli, poi usa i pulsanti sotto il pannello diagnostico. **P** assegna la priorità, **I** isola il circuito, **B** cambia la riserva e **S** sospende o riattiva l’alimentazione. **U** diventa disponibile durante la sospensione. I pulsanti evidenziati indicano le impostazioni attive. I pulsanti rimangono utilizzabili anche quando compare un avviso di salvataggio.
 
 **Commutazione diretta.** In missione fai clic destro su una riga di Innesti o Moduli per selezionarla e commutare il circuito, come con **Spazio**. I rami che condividono il circuito cambiano insieme. Per esempio, spegnere Occhi toglie corrente anche al ramo neurale. Lo spegnimento è immediato e annulla priorità e isolamento della zona. La riaccensione richiede corrente al prossimo impulso utile. Il clic destro sulla figura anatomica seleziona soltanto la zona. Nel criolaboratorio il clic destro sulla riga continua ad aprire il confronto delle cure.
@@ -759,6 +828,12 @@ I visori seguono l’agente controllato. Le catture usano modalità di prova for
 
 ![Confronto delle cure per un agente con trauma alle gambe](analysis/grafica/dossier-confronto-cure.png)
 
+**Piano di cura personalizzato.** Nel criolaboratorio scegli una zona in Innesti o un ramo in Moduli. Premi **P** oppure fai clic su **Piano cure** nel confronto. Il preventivo parte vuoto. Con **1** scegli quanti gradi di trauma locale trattare e con **2** quante sedute di fisioterapia fare. Superato il massimo, ciascun tasto riparte da zero. Puoi anche fare clic sui pulsanti **−** e **+** di ogni riga.
+
+Con 2.400 crediti puoi curare due gradi di trauma alle gambe e fare una seduta per 2.100. Un agente ordinario recupera 10 punti percentuali di velocità e restano 300 crediti. **Invio** paga entrambe le voci in una sola operazione. Se il piano è vuoto o mancano i fondi, puoi continuare a modificarlo. Premi ancora **P** o cambia agente o zona per annullare. In missione **P** mantiene la priorità energetica.
+
+![Preventivo combinato per due gradi di trauma alle gambe e una seduta di fisioterapia](analysis/grafica/dossier-piano-cure.png)
+
 **Fisioterapia.** Nel criolaboratorio apri Innesti e premi **F**. Il preventivo mostra le vittorie di convalescenza prima e dopo la seduta e il guadagno sul passo. **Invio** sottrae una vittoria per 900 crediti. Recuperi sei punti percentuali di passo, tre per un veterano di Infiltrazione. I traumi locali restano invariati. Puoi così curare la convalescenza anche se vuoi rimandare la terapia della zona selezionata.
 
 ![Preventivo della fisioterapia nel criolaboratorio](analysis/grafica/dossier-fisioterapia.png)
@@ -810,6 +885,12 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Clic sinistro / destro sul modello anatomico | Alterna lo zoom 2× / seleziona il punto diagnostico più vicino, anche con lo zoom attivo |
 | L in Innesti / E poi Invio nel laboratorio | Cambia pannello / sviluppa un progetto |
 | + o −, poi Invio due volte in Innesti | Cambia livello o modulo, prepara e conferma |
+| Maiusc + F1 sul campo | Fissa, trasferisci o nascondi il monitor degli innesti dell’agente controllato |
+| Maiusc + F2 sul campo | Sospendi o riattiva i circuiti dell’agente sul monitor dal prossimo impulso |
+| Maiusc + F3 sul campo | Prenota o annulla un singolo impulso per l’agente sospeso sul monitor |
+| Maiusc + F4 sul campo | Mostra o nasconde munizioni, calore, raffica prevista e comandi disponibili |
+| Maiusc + F5 sul campo | Raffredda l’arma dell’agente controllato dal 60% di calore |
+| Maiusc + F6 sul campo | Ricarica oppure aggiungi o annulla la ricarica durante il raffreddamento |
 | Maiusc + F7 sul campo | Mostra o nasconde il percorso tra brecce e incendi con `--ambiente` |
 | Maiusc + F10 sul campo | Alterna visore e vista normale per l’agente controllato |
 | O o pulsante del visore in Innesti o Moduli durante la missione | Alterna visore e vista normale per l’agente selezionato |
@@ -821,6 +902,7 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | P in Innesti durante la missione | Assegna la prima priorità, scambia l’ordine o annulla entrambe sul primo circuito |
 | 2 o clic destro sul pulsante della priorità | Assegna o annulla la seconda priorità in Innesti o Moduli durante la missione |
 | G in Innesti | Scorri i traumi della squadra per gravità |
+| P in Innesti o Moduli nel criolaboratorio | Apri o annulla il piano di cura. Scegli i gradi con 1 e le sedute con 2. Invio paga il totale |
 | Q in Innesti nel criolaboratorio | Confronta costi, benefici e disponibilità di crediti |
 | F e Invio in Innesti | Riduci la convalescenza di una vittoria per 900 crediti |
 | T e Invio in Innesti | Cura un grado di trauma locale per 600 crediti |
@@ -871,9 +953,13 @@ Esegui `./analysis/cattura-percorso.sh` per ripetere la [prova della guida](anal
 
 Per controllare le [deviazioni a Londra](analysis/opengl/prove/deviazione-incendio.txt) esegui `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente`. La scena nascosta prova otto percorsi al turno 8 e li ricontrolla alla prima propagazione del turno 20. Cinque itinerari cambiano, due destinazioni prendono fuoco e un percorso resta libero. Il test tattico segue separatamente l’ordine passo per passo e verifica il limite di due ricerche per turno con tre ordini simultanei.
 
+La [prova di manutenzione sul campo](analysis/opengl/prove/dossier.txt) usa eventi di tastiera simulati per le sei armi supportate. Verifica il controllo diretto, i blocchi e la sequenza dei due comandi. Il [controllo grafico](analysis/opengl/prove/scala-clinica.txt) confronta i tre stati del contatore e sei catture del riquadro dell’arma a 1×, 2× e 3×. Controlla che restino visibili 14 colpi fino al termine della ricarica e che la barra del calore si accorci mentre l’Uzi si raffredda.
+
 La prova dell’Officina confronta la proposta di B con tutte le 64 combinazioni di armi per ciascun saldo da 0 a 303 crediti. Verifica modifiche manuali, annullamento, cambi di dotazione e pagamento con la soglia del veterano.
 
-Il test confronta 1.840 combinazioni di priorità ed energia con i consumi attesi con e senza batteria. Controlla la posizione del monitor sotto medaglie e tempi delle armi, la scelta dell’agente, le priorità dei traumi, i posti vacanti, i preventivi in sospeso, le 12 bozze di Squadra, la cronologia fra schede, i bordi dei pulsanti e il salvataggio del singolo profilo. In sette fotogrammi confronta il monitor pixel per pixel a 1×, 2× e 3× durante il raffreddamento e la ricarica dell’Uzi. Con tutti e tre i visori verifica Maiusc + F10 con un altro agente selezionato, la ripetizione del tasto, i modificatori, la perdita di alimentazione neurale e i consumi invariati. Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. Al fotogramma 60 la [prova termografica](analysis/opengl/thermal_test.inc) confronta la stessa scena con e senza i nuovi segnali termici, sia a colori normali sia con il visore. Al fotogramma 180 la [prova della lente](analysis/opengl/ocular_test.inc) confronta la scena prima e dopo l’ingrandimento, comprese le tacche, l’interfaccia e l’area esterna alla lente. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Confronta anche una medaglia sbloccata e una riservata in Traguardi, il ritratto in Squadra, la previsione di promozione in Carriera e la tabella dei danni allo stesso passo di animazione.
+La [prova del piano di cura](analysis/opengl/prove/dossier.txt) verifica 600 preventivi su cinque zone, compresa la penalità ridotta al passo degli Infiltratori veterani. Controlla anche annullamento, cambio di diagnosi, un credito mancante e pagamento unico a saldo esatto.
+
+Il test confronta 1.840 combinazioni di priorità ed energia con i consumi attesi con e senza batteria. Controlla la posizione del monitor sotto medaglie e tempi delle armi, la scelta dell’agente, le priorità dei traumi, i posti vacanti, i preventivi in sospeso, le 12 bozze di Squadra, la cronologia fra schede, i bordi dei pulsanti e il salvataggio del singolo profilo. In undici fotogrammi confronta il monitor pixel per pixel a 1×, 2× e 3× durante il raffreddamento e la ricarica dell’Uzi. La [prova dei comandi a distanza](analysis/opengl/prove/dossier.txt) verifica che il monitor resti sull’esploratore quando cambi agente. Una sequenza simulata separata verifica l’impulso da 19 unità e il ritorno in sospensione. Con tutti e tre i visori verifica Maiusc + F10 con un altro agente selezionato, la ripetizione del tasto, i modificatori, la perdita di alimentazione neurale e i consumi invariati. Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. Al fotogramma 60 la [prova termografica](analysis/opengl/thermal_test.inc) confronta la stessa scena con e senza i nuovi segnali termici, sia a colori normali sia con il visore. Al fotogramma 180 la [prova della lente](analysis/opengl/ocular_test.inc) confronta la scena prima e dopo l’ingrandimento, comprese le tacche, l’interfaccia e l’area esterna alla lente. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Confronta anche una medaglia sbloccata e una riservata in Traguardi, il ritratto in Squadra, la previsione di promozione in Carriera e la tabella dei danni allo stesso passo di animazione.
 
 Dalla radice del progetto usa `./analysis/verifica-tattica.sh`, `./analysis/verifica-spari.sh` e `./analysis/verifica-macerie.sh` per le prove isolate di navigazione, balistica e detriti. Per ripetere la [manovra di Londra](analysis/opengl/prove/aggiramento.txt) usa `./analysis/cattura-aggiramento.sh`. La prova controlla anche le diagonali in entrambi i sensi sulla griglia stradale reale, separatamente dalle collisioni con i muri. Il comando rigenera il video in `analysis/grafica` e richiede spazio per i fotogrammi temporanei.
 

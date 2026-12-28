@@ -13,6 +13,11 @@ typedef struct {Uint8 fitting,load;Uint16 wear;} Tuning;
 typedef struct {int heat,used,delay,period,reason,jam,feed_after_vent;Uint32 stamp;} GunCycle;
 static Tuning bench[256][BENCH_COUNT];
 static GunCycle cycle_gun[4][BENCH_COUNT];
+static int weapon_monitor;
+static void reset_guns(void){
+    weapon_monitor=0;
+    memset(cycle_gun,0,sizeof cycle_gun);
+}
 static Career staff[256];
 static Uint8 wounds[256];
 typedef struct {Uint8 enabled,recovery[5];} Augment;
@@ -75,7 +80,7 @@ static void career_clear(void){
     clinic_lab=clinic_view=clinic_layer=clinic_zoom=clinic_confirm=branch=0;
     surgery_id=-1;
     memset(wounds,0,sizeof wounds);
-    memset(bench,0,sizeof bench);memset(cycle_gun,0,sizeof cycle_gun);
+    memset(bench,0,sizeof bench);reset_guns();
     memset(aug,0,sizeof aug);memset(bus,0,sizeof bus);
     memset(staff,0,sizeof staff);memset(duty,0,sizeof duty);
     staff_fault=staff_edit=0;
@@ -269,7 +274,7 @@ void __wrap_cryo_update_agents_from_player(PlayerInfo *pl){
         career_finish(pl,state==MResol_COMPLETED);
     }
     __real_cryo_update_agents_from_player(pl);
-    memset(cycle_gun,0,sizeof cycle_gun);memset(bus,0,sizeof bus);
+    reset_guns();memset(bus,0,sizeof bus);
 }
 // Percentage adjustments after the original implant resistances, before shields.
 static int career_power(int a,int type,int incoming){
@@ -326,5 +331,5 @@ static int trim(int a){return trims[(staff_id(a)+member(a)->tint)%6];}
 extern void __real_player_agents_init_prev_weapon(PlayerIdx);
 void __wrap_player_agents_init_prev_weapon(PlayerIdx player){
     __real_player_agents_init_prev_weapon(player);
-    if(player==local_player_no){memset(cycle_gun,0,sizeof cycle_gun);memset(duty,0,sizeof duty);memset(bus,0,sizeof bus);}
+    if(player==local_player_no){reset_guns();memset(duty,0,sizeof duty);memset(bus,0,sizeof bus);}
 }

@@ -58,6 +58,75 @@
     SDL_Surface *care=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
     CHECK(care && SDL_SaveBMP(care,"confronto-cure.bmp")==0);
     SDL_FreeSurface(care);
+    {
+        int id=staff_id(0),cases=0;
+        Career original=*member(0);
+        Anatomy intact=*bio;
+        // All legal combinations, including empty plans and diagnostic zones.
+        for(int veteran=0;veteran<2;veteran++)for(int z=0;z<5;z++){
+            member(0)->role=2;member(0)->xp=veteran?levels[3]:0;
+            clinic_zone=z;
+            for(int g=0;g<=3;g++)for(int w=0;w<=2;w++){
+                bio->trauma[z]=g;wounds[id]=w;
+                care_plan=care_start(0,z);
+                for(int l=0;l<=g;l++)for(int f=0;f<=w;f++){
+                    care_plan.local=l;care_plan.physio=f;
+                    CareQuote mix=care_quote(PLAN_OP);
+                    CHECK(care_matches(0,z) && mix.cost==600*l+900*f && mix.balance==900-mix.cost);
+                    CHECK(mix.stride==f*(veteran?3:6)+(z==MODGRP_LEGS?2*l:0));
+                    CHECK(mix.damage==(z==MODGRP_ARMS?2*l:0));
+                    cases++;
+                }
+            }
+        }
+        CHECK(cases==600);
+        *member(0)=original;*bio=intact;wounds[id]=2;clinic_zone=0;
+        arc_click(SDL_BUTTON_LEFT,235,290);arc_click(SDL_BUTTON_LEFT,333,290);
+        arc_click(SDL_BUTTON_LEFT,236,289);arc_click(SDL_BUTTON_LEFT,236,306);
+        CHECK(clinic_compare && !clinic_confirm);
+        arc_click(SDL_BUTTON_LEFT,332,305);
+        CHECK(!clinic_compare && clinic_confirm==PLAN_OP && !clinic_cost(PLAN_OP));
+        arc_key(SDLK_RETURN);
+        CHECK(clinic_confirm==PLAN_OP && ingame.Credits==900);
+        arc_click(SDL_BUTTON_LEFT,409,242);arc_click(SDL_BUTTON_LEFT,434,242);
+        arc_click(SDL_BUTTON_LEFT,410,258);arc_click(SDL_BUTTON_RIGHT,410,242);
+        arc_click(SDL_BUTTON_LEFT,356,242);
+        CHECK(!clinic_cost(PLAN_OP));
+        arc_key(SDLK_1);arc_key(SDLK_KP_1);arc_key(SDLK_1);arc_key(SDLK_1);
+        arc_key(SDLK_2);arc_key(SDLK_KP_2);arc_key(SDLK_2);
+        CHECK(!clinic_cost(PLAN_OP));
+        arc_click(SDL_BUTTON_LEFT,410,242);arc_click(SDL_BUTTON_LEFT,433,257);
+        arc_click(SDL_BUTTON_LEFT,410,260);arc_click(SDL_BUTTON_LEFT,433,275);
+        CHECK(care_plan.local==2 && care_plan.physio==2);
+        arc_click(SDL_BUTTON_LEFT,379,275);arc_key(SDLK_RETURN);
+        CHECK(clinic_confirm==PLAN_OP && !memcmp(bio,&intact,sizeof intact) && wounds[id]==2);
+        CHECK(ingame.Expenditure==physio_spent && ingame.Credits==900);
+        ingame.Credits=2400;
+        arc_frame();draw_clinic();
+        SDL_Surface *draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+        CHECK(draft && SDL_SaveBMP(draft,"piano-cure.bmp")==0);
+        SDL_FreeSurface(draft);
+        arc_key(SDLK_p);CHECK(!clinic_confirm && ingame.Credits==2400);
+        arc_key(SDLK_p);arc_key(SDLK_2);arc_key(SDLK_RIGHT);
+        CHECK(!clinic_confirm && arc_agent==1 && wounds[id]==2);
+        arc_key(SDLK_LEFT);clinic_zone=0;clinic_select();
+        arc_key(SDLK_p);arc_key(SDLK_1);arc_key(SDLK_q);arc_key(SDLK_RETURN);
+        CHECK(clinic_compare && !clinic_confirm && ingame.Credits==2400);
+        arc_key(SDLK_p);arc_key(SDLK_1);
+        bio->trauma[0]=2;arc_key(SDLK_RETURN);
+        CHECK(!clinic_confirm && ingame.Credits==2400 && bio->trauma[0]==2);
+        bio->trauma[0]=3;arc_key(SDLK_p);arc_key(SDLK_1);arc_key(SDLK_1);arc_key(SDLK_2);
+        ingame.Credits=2099;arc_key(SDLK_RETURN);
+        CHECK(clinic_confirm==PLAN_OP && ingame.Expenditure==physio_spent && ingame.Credits==2099);
+        ingame.Credits=2100;arc_key(SDLK_KP_ENTER);
+        Anatomy expected=intact;expected.trauma[0]=1;
+        CHECK(!clinic_confirm && !ingame.Credits && ingame.Expenditure==physio_spent+2100);
+        CHECK(!memcmp(bio,&expected,sizeof expected) && wounds[id]==1);
+        CHECK(lab_order(PLAN_OP,1) && ingame.Expenditure==physio_spent+2100);
+        *bio=intact;wounds[id]=2;ingame.Expenditure=physio_spent;ingame.Credits=900;
+        clinic_select();arc_key(SDLK_q);
+        fprintf(stderr,"GL care plan quotes=%d mixed payment, budget, controls, cancellation and diagnosis checked\n",cases);
+    }
     clinic_click(SDL_BUTTON_LEFT,236,273);
     clinic_click(SDL_BUTTON_LEFT,235,246);
     clinic_click(SDL_BUTTON_LEFT,621,246);

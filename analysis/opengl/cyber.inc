@@ -240,6 +240,10 @@ static CareQuote care_quote(int op){
     int local=op==PHYSIO_OP?0:trauma_penalty(a,z);
     if(op==PHYSIO_OP && left)general/=left;
     if(op==LOCAL_OP && grade)local/=grade;
+    if(op==PLAN_OP){
+        general=left?general/left*care_plan.physio:0;
+        local=grade?local/grade*care_plan.local:0;
+    }
     return (CareQuote){cost,general+(z==MODGRP_LEGS?local:0),
         z==MODGRP_ARMS?local:0,ingame.Credits-cost};
 }
@@ -265,15 +269,79 @@ static void clinic_triage(void){
     clinic_lab=0;clinic_zone=id%5;clinic_select();
     arc_msg="G  TRAUMA SUCCESSIVO IN ORDINE DI GRAVITA";
 }
+static void care_adjust(int row,int delta){
+    if(clinic_confirm!=PLAN_OP)return;
+    int *value=row?&care_plan.physio:&care_plan.local;
+    int max=row?care_plan.left:care_plan.grade;
+    *value=delta?SDL_clamp(*value+delta,0,max):(*value+1)%(max+1);
+}
+// Keep the live shortcuts and the paused Dossier on the same commands.
+// The pin belongs to one squad slot and survives a change of direct control.
+static int pin_monitor(int a){
+    int pin=!bus[a].monitor;
+    for(int i=0;i<4;i++)bus[i].monitor=pin && i==a;
+    return pin;
+}
+static int monitored_agent(void){
+    for(int a=0;a<4;a++)if(bus[a].monitor){
+        const struct Thing *t=arc_person(a);
+        if(t && t->Health>0)return a;
+    }
+    return -1;
+}
+static const char *power_command(int a,SDL_Keycode k){
+    Bus *b=bus+a;
+    if(k==SDLK_s){
+        b->one_pulse=0;
+        b->standby=!b->standby;
+        return b->standby?"SOSPENSIONE DAL PROSSIMO IMPULSO":"RIPRESA DAL PROSSIMO IMPULSO";
+    }
+    if(!b->standby)return "PREMI S PER SOSPENDERE I CIRCUITI";
+    b->one_pulse=!b->one_pulse;
+    return b->one_pulse?"UN SOLO IMPULSO IN CODA":"IMPULSO SINGOLO ANNULLATO";
+}
+static int field_power_key(const SDL_KeyboardEvent *key){
+    int mod=key->keysym.mod;
+    SDL_Keycode k=key->keysym.sym;
+    if(key->type!=SDL_KEYDOWN || (k!=SDLK_F1 && k!=SDLK_F2 && k!=SDLK_F3) ||
+       !(mod&KMOD_SHIFT) || (mod&(KMOD_CTRL|KMOD_ALT|KMOD_GUI|KMOD_MODE)) ||
+       !execute_commands || !(ingame.Flags&TngF_ProgressAction) ||
+       !arc_active() || ingame.DisplayMode!=DpM_ENGINEPLY)return 0;
+    // Never redirect a command to the current agent when the pin disappears.
+    int a=k==SDLK_F1?controlled_agent():monitored_agent();
+    if(a<0 || (k==SDLK_F3 && !bus[a].standby))return 0;
+    if(!key->repeat){
+        if(k==SDLK_F1)pin_monitor(a);
+        else power_command(a,k==SDLK_F2?SDLK_s:SDLK_u);
+    }
+    return 1;
+}
 static void clinic_key(SDL_Keycode k){
     if(k==SDLK_m){
         if(!arc_person(arc_agent))return;
-        int pin=!bus[arc_agent].monitor;
-        for(int a=0;a<4;a++)bus[a].monitor=pin && a==arc_agent;
+        int pin=pin_monitor(arc_agent);
         arc_msg=pin?"MONITOR INNESTI SUL CAMPO - M PER NASCONDERE":"MONITOR INNESTI NASCOSTO";
         return;
     }
     int enter=k==SDLK_RETURN || k==SDLK_KP_ENTER;
+    if(k==SDLK_p && arc_active() && ingame.DisplayMode==DpM_PURPLEMNU &&
+       screentype==SCRT_CRYO && arc_roster(arc_agent)){
+        int cancel=clinic_confirm==PLAN_OP;
+        clinic_confirm=clinic_compare=0;arc_msg="";
+        if(cancel)return;
+        care_plan=care_start(arc_agent,clinic_zone);
+        if(!care_plan.grade && !care_plan.left){arc_msg="NESSUNA TERAPIA NECESSARIA";return;}
+        clinic_confirm=PLAN_OP;
+        return;
+    }
+    if(clinic_confirm==PLAN_OP){
+        if(k==SDLK_1 || k==SDLK_KP_1){care_adjust(0,0);return;}
+        if(k==SDLK_2 || k==SDLK_KP_2){care_adjust(1,0);return;}
+        if(enter && arc_roster(arc_agent) && care_matches(arc_agent,clinic_zone)){
+            int cost=clinic_cost(PLAN_OP);
+            if(!cost || cost>ingame.Credits)return;
+        }
+    }
     if(k==SDLK_q && arc_roster(arc_agent) && ingame.DisplayMode==DpM_PURPLEMNU && screentype==SCRT_CRYO){
         clinic_compare=!clinic_compare;clinic_confirm=0;arc_msg="";return;
     }
@@ -288,18 +356,8 @@ static void clinic_key(SDL_Keycode k){
         arc_msg=bus[arc_agent].plain_view?"VISTA BASE - CONSUMO INVARIATO":"VISORE ABILITATO - RICHIEDE ENERGIA NEURALE";
         return;
     }
-    if(k==SDLK_s && arc_person(arc_agent)){
-        Bus *b=bus+arc_agent;
-        b->one_pulse=0;
-        b->standby=!b->standby;
-        arc_msg=b->standby?"SOSPENSIONE DAL PROSSIMO IMPULSO":"RIPRESA DAL PROSSIMO IMPULSO";
-        return;
-    }
-    if(k==SDLK_u && arc_person(arc_agent)){
-        Bus *b=bus+arc_agent;
-        if(!b->standby){arc_msg="PREMI S PER SOSPENDERE I CIRCUITI";return;}
-        b->one_pulse=!b->one_pulse;
-        arc_msg=b->one_pulse?"UN SOLO IMPULSO IN CODA":"IMPULSO SINGOLO ANNULLATO";
+    if((k==SDLK_s || k==SDLK_u) && arc_person(arc_agent)){
+        arc_msg=power_command(arc_agent,k);
         return;
     }
     if(k==SDLK_b && arc_person(arc_agent)){

@@ -55,18 +55,48 @@ static void arc_panel(int w,int h){
     arc_draw();
     arc_present(w,h,1);
 }
-// A single optional, read-only forecast follows the pinned squad slot.
-// Weapon timers and any medal already occupy the rows above it.
+// Independent of the pinned implant forecast. Always follow direct control.
+static int draw_weapon_monitor(int y,int occupied){
+    if(!weapon_monitor)return 0;
+    int a=controlled_agent();
+    if(a<0)return 0;
+    int j=bench_in_hand(a);
+    if(j<0)return 0;
+    const GunCycle *s=&cycle_gun[a][j];
+    int cap=mag_size(j,*tuning(a,j)),left=SDL_clamp(cap-s->used,0,cap);
+    int color=s->heat>=850?222:s->heat>=VENT_MIN_HEAT?254:142;
+    if(!occupied){arc_prepare();memset(arc_buf,0,sizeof arc_buf);}
+    ink(399,y,234,36,17);ink(399,y,2,36,color);
+    label(405,y+3,1,15,"%02d %s",a+1,gun_titles[j]);
+    label(502,y+3,1,15,"%2d/%2d",left,cap);
+    label(563,y+3,1,color,"CAL. %3d%%",s->heat/10);
+    for(int i=0;i<cap;i++){
+        int x=405+135*i/cap;
+        ink(x,y+14,405+135*(i+1)/cap-x-1,5,i<left?142:36);
+    }
+    ink(546,y+14,80,5,36);ink(546,y+14,80*s->heat/1000,5,color);
+    int mark=546+80*VENT_MIN_HEAT/1000;
+    ink(mark,y+12,1,2,15);ink(mark,y+19,1,2,15);
+    int charge=shot_charge(arc_person(a)),queue=can_queue_reload(a,j);
+    if(charge>=0)label(405,y+24,1,254,"CARICA %2d/15",charge);
+    else if(s->delay)label(405,y+24,1,15,"DOPO %2d COLPI",after_service(a,j).burst.shots);
+    else label(405,y+24,1,15,"RAFFICA %2d",burst_estimate(a,j).shots);
+    label(493,y+24,1,service_error(a,j,1)?43:142,"MAIUSC F5");
+    label(557,y+24,1,queue || !service_error(a,j,0)?142:43,"MAIUSC F6%s",
+        queue?(s->feed_after_vent?" -":" +"):"");
+    return 1;
+}
+// Stack timers, implant forecast and weapon below any medal.
 static int field_rows(int toast){
     int rows=bench_rows(toast);
     if(ingame.DisplayMode!=DpM_ENGINEPLY || !execute_commands)return rows;
-    for(int a=0;a<4;a++){
+    int y=(toast?82:32)+18*rows;
+    int a=monitored_agent();
+    if(a>=0){
         const Bus *b=bus+a;
-        if(!b->monitor)continue;
         const struct Thing *t=arc_person(a);
-        if(!t || t->Health<=0)continue;
         if(!rows && !toast){arc_prepare();memset(arc_buf,0,sizeof arc_buf);}
-        int ticks=ticks_to_pulse(a),y=(toast?82:32)+18*rows;
+        int ticks=ticks_to_pulse(a);
         PulsePlan p=plan_after_ticks(a,t,ticks);
         int color=!p.demand?43:!p.cost?222:p.cost<p.demand?254:142;
         ink(399,y,234,28,17);ink(399,y,2,28,color);
@@ -82,9 +112,9 @@ static int field_rows(int toast){
             label(x+6,y+15,1,live?142:requested?222:43,"%s %s",live?"+":requested?"-":" ",names[z]);
         }
         ink(402,y+26,229*(17-ticks)/16,1,color);
-        return rows+1;
+        y+=30;rows++;
     }
-    return rows;
+    return rows+draw_weapon_monitor(y,toast || rows);
 }
 static void arc_toast(int w,int h,int id,unsigned elapsed){
     memset(arc_buf,0,sizeof arc_buf);arc_tick=elapsed/40;
@@ -120,15 +150,33 @@ static void arc_capture(int w,int h){
         fprintf(stderr,"GL dossier entries=%d count=%d role=%d\n",BADGES,arc_count(0,BADGES),kit_edit()->plan.role);
     }
     if(frames<110){
-        // Show both phases of combined service without altering play.
+        // Replay the two live shortcuts on a disposable standard Uzi.
+        // One displayed frame represents one service step in this drill.
         struct Thing *agent=arc_person(0);
-        if(agent && frames>=68 && frames<106){
+        if(agent && frames>=64 && frames<106){
+            int was_monitor=weapon_monitor;
+            weapon_monitor=1;
             int weapon=agent->U.UPerson.CurrentWeapon;
+            unsigned carried=agent->U.UPerson.WeaponsCarried;
+            PlayerInfo *player=players+local_player_no;
+            int direct=player->DirectControl[0];
             GunCycle saved=cycle_gun[0][0];
+            Tuning original=*tuning(0,0);
+            *tuning(0,0)=(Tuning){0};
+            player->DirectControl[0]=agent->ThingOffset;
             agent->U.UPerson.CurrentWeapon=bench_types[0];
-            cycle_gun[0][0]=frames<88?
-                (GunCycle){.reason=VENT_GUN,.period=20,.delay=88-frames,.feed_after_vent=1}:
-                (GunCycle){.reason=FEED_GUN,.period=18,.delay=106-frames};
+            agent->U.UPerson.WeaponsCarried|=GUN(bench_types[0]);
+            GunCycle *gun=cycle_gun[0];
+            *gun=(GunCycle){.heat=690,.used=2};
+            SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F5,.mod=KMOD_LSHIFT}};
+            if(frames>=68)field_service_key(&key);
+            for(int step=1;step<=frames-68;step++){
+                service_step(gun,0,*tuning(0,0),cooling_rate(0,0,*tuning(0,0)));
+                if(step==6){key.keysym.sym=SDLK_F6;field_service_key(&key);}
+            }
+            if(frames==68 || frames==74 || frames==88)
+                fprintf(stderr,"GL workshop shortcut frame=%d phase=%d queued=%d total=%d\n",
+                    frames,gun->reason,gun->feed_after_vent,burst_estimate(0,0).steps);
             // Show the same emergency pair as the clinic example, only in this capture.
             union Mod mods=agent->U.UPerson.UMod;
             int energy=agent->U.UPerson.Energy,capacity=agent->U.UPerson.MaxEnergy;
@@ -140,12 +188,23 @@ static void arc_capture(int w,int h){
             *body_of(0)=(Anatomy){0};
             body_of(0)->fitted[CORE]=2;body_of(0)->fitted[EYES]=2;
             aug[staff_id(0)]=(Augment){.enabled=31};
-            bus[0]=(Bus){.clock=frames-68,.monitor=1,.priority=3,.secondary=4};
+            bus[0]=(Bus){.clock=SDL_max(0,frames-68),.monitor=1,.priority=3,.secondary=4};
+            // Reconstruct the same command sequence on a disposable bus.
+            // At frame 100 the HUD shows one step left before the pulse.
+            if(frames>=85){key.keysym.sym=SDLK_F2;field_power_key(&key);}
+            if(frames>=91){key.keysym.sym=SDLK_F3;field_power_key(&key);}
+            if(frames>=101)drive_pulse(0,agent);
+            if(frames==85 || frames==91 || frames==101)
+                fprintf(stderr,"GL cyber remote frame=%d standby=%d queued=%d mask=%d energy=%d\n",
+                    frames,bus[0].standby,bus[0].one_pulse,bus[0].online,agent->U.UPerson.Energy);
             arc_toast(w,h,60,(frames-60)*64);
+            weapon_monitor=was_monitor;
             bus[0]=previous;aug[staff_id(0)]=requests;*body_of(0)=body;
             agent->U.UPerson.UMod=mods;
             agent->U.UPerson.Energy=energy;agent->U.UPerson.MaxEnergy=capacity;
             cycle_gun[0][0]=saved;agent->U.UPerson.CurrentWeapon=weapon;
+            agent->U.UPerson.WeaponsCarried=carried;*tuning(0,0)=original;
+            player->DirectControl[0]=direct;
         }else arc_toast(w,h,60,(frames-60)*64);
     }
     else {
@@ -257,7 +316,8 @@ extern int __real_SDL_PollEvent(SDL_Event *);
 int __wrap_SDL_PollEvent(SDL_Event *event){
     int ok=__real_SDL_PollEvent(event);
     while(ok && event && context && window && frames && event->type==SDL_KEYDOWN &&
-          (field_visor_key(&event->key) || guide_key(&event->key)))
+          (field_visor_key(&event->key) || guide_key(&event->key) ||
+           field_power_key(&event->key) || field_service_key(&event->key)))
         ok=__real_SDL_PollEvent(event);
     if(!ok || !event || !context || !window || !frames || event->type!=SDL_KEYDOWN ||
        event->key.keysym.sym!=SDLK_F9 || !(event->key.keysym.mod&KMOD_SHIFT) || event->key.repeat || !arc_active())return ok;

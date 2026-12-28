@@ -12,6 +12,7 @@ static struct ColVectList links[3];
 struct ColVect *game_col_vects=obstacles;
 struct ColVectList *game_col_vects_list=links;
 ushort next_col_vect=3,next_vects_list=3;
+ushort current_map;
 __typeof__(render_anim_turn) render_anim_turn;
 int alt_at_point(short x,short z){return 0;}
 TbBool floor_texture_is_fluid(ushort t){return 0;}
@@ -250,4 +251,5 @@ int main(void){
     test_street_falls();
     test_street_fire();
     test_street_burnout();
+    test_street_smoke();
 }

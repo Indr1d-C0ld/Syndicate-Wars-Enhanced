@@ -297,6 +297,60 @@
         CHECK(!memcmp(&bus[0],&pinned,sizeof pinned) && agent->U.UPerson.Energy==119);
         arc_key(SDLK_m);CHECK(!field_rows(0));
         arc_key(SDLK_m);
+        {
+            PlayerInfo *player=players+local_player_no;
+            int direct=player->DirectControl[0],selected=arc_agent;
+            struct Thing *peer=arc_person(1);
+            Bus other=bus[1];
+            SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F1,.mod=KMOD_LSHIFT}};
+            player->DirectControl[0]=agent->ThingOffset;
+            CHECK(field_power_key(&key) && monitored_agent()<0);
+            key.keysym.sym=SDLK_F2;CHECK(!field_power_key(&key) && !bus[0].standby);
+            key.keysym.sym=SDLK_F3;CHECK(!field_power_key(&key));
+            key.keysym.sym=SDLK_F1;
+            CHECK(field_power_key(&key) && monitored_agent()==0);
+            key.repeat=1;CHECK(field_power_key(&key) && monitored_agent()==0);key.repeat=0;
+            CHECK(peer && peer->Health>0);
+            if(peer){
+                player->DirectControl[0]=peer->ThingOffset;
+                CHECK(controlled_agent()==1 && monitored_agent()==0);
+                CHECK(field_power_key(&key) && monitored_agent()==1 && !bus[0].monitor);
+                player->DirectControl[0]=agent->ThingOffset;
+                CHECK(field_power_key(&key) && monitored_agent()==0 && !bus[1].monitor);
+                player->DirectControl[0]=peer->ThingOffset;
+            }
+            arc_agent=1;
+            key.keysym.sym=SDLK_F3;CHECK(!field_power_key(&key) && !bus[0].one_pulse);
+            key.keysym.sym=SDLK_F2;
+            int mods[]={0,KMOD_CTRL,KMOD_SHIFT|KMOD_CTRL,KMOD_SHIFT|KMOD_ALT,KMOD_SHIFT|KMOD_GUI,KMOD_SHIFT|KMOD_MODE};
+            for(unsigned k=0;k<SDL_arraysize(mods);k++){
+                key.keysym.mod=mods[k];CHECK(!field_power_key(&key));
+            }
+            key.keysym.mod=KMOD_RSHIFT|KMOD_NUM;
+            key.type=SDL_KEYUP;CHECK(!field_power_key(&key));key.type=SDL_KEYDOWN;
+            in_network_game=1;CHECK(!field_power_key(&key));in_network_game=0;
+            pktrec_mode=PktR_PLAYBACK;CHECK(!field_power_key(&key));pktrec_mode=PktR_NONE;
+            ingame.Flags&=~TngF_ProgressAction;CHECK(!field_power_key(&key));ingame.Flags|=TngF_ProgressAction;
+            agent->Health=0;CHECK(!field_power_key(&key) && monitored_agent()<0);agent->Health=hp;
+            CHECK(!memcmp(&bus[0],&pinned,sizeof pinned));
+            CHECK(field_power_key(&key) && bus[0].standby && !pulse_plan(0,agent).cost);
+            key.repeat=1;CHECK(field_power_key(&key) && bus[0].standby);key.repeat=0;
+            key.keysym.sym=SDLK_F3;
+            CHECK(field_power_key(&key) && bus[0].one_pulse && pulse_plan(0,agent).cost==19);
+            key.repeat=1;CHECK(field_power_key(&key) && bus[0].one_pulse);key.repeat=0;
+            CHECK(field_power_key(&key) && !bus[0].one_pulse && !pulse_plan(0,agent).cost);
+            CHECK(field_power_key(&key) && bus[0].one_pulse && agent->U.UPerson.Energy==119);
+            key.keysym.sym=SDLK_F2;
+            CHECK(field_power_key(&key) && !bus[0].standby && !bus[0].one_pulse);
+            CHECK(arc_agent==1 && !memcmp(&bus[1],&other,sizeof other) && !memcmp(&bus[0],&pinned,sizeof pinned));
+            CHECK(field_power_key(&key));key.keysym.sym=SDLK_F3;CHECK(field_power_key(&key));
+            drive_pulse(0,agent);
+            CHECK(bus[0].online==12 && agent->U.UPerson.Energy==100 && !bus[0].one_pulse && bus[0].standby);
+            agent->U.UPerson.Energy=119;drive_pulse(0,agent);
+            CHECK(!bus[0].online && agent->U.UPerson.Energy==119);
+            bus[0]=pinned;arc_agent=selected;player->DirectControl[0]=direct;
+            fprintf(stderr,"GL cyber remote control, pin, transfer, standby, single pulse and cancellation checked\n");
+        }
         fprintf(stderr,"GL cyber field monitor, input bounds, transfer, pulse states and overlay order checked\n");
         arc_draw();
         CHECK(arc_buf[134][349]==arc_rgb[254] && arc_buf[161][349]==arc_rgb[142]);

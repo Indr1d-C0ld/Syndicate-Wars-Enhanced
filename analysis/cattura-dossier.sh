@@ -13,7 +13,7 @@ grep -Eq '^GL dossier checks=[0-9]+ failures=0$' "$log"
 grep -q '^GL dossier modal=1$' "$log"
 grep -q '^GL dossier entries=88 count=30 role=1$' "$log"
 grep -q '^GL VGA frame=240 .*outside=0 HUD mismatches=0' "$log"
-grep -E '^GL bionics|^GL workshop|^GL cyber|^GL career|^GL dossier|^GL VGA |^GL compare frame=240' "$log" >opengl/prove/dossier.txt
+grep -E '^GL bionics|^GL care plan |^GL workshop|^GL cyber|^GL career|^GL dossier|^GL VGA |^GL compare frame=240' "$log" >opengl/prove/dossier.txt
 python3 verifica-clinica.py | tee -a opengl/prove/dossier.txt
 for pair in 114:traguardi 125:riservato 142:squadra 083:notifica 175:carriera 205:danni; do
     ffmpeg -y -loglevel error -i "$dir/dossier-${pair%:*}.bmp" -vf vflip -frames:v 1 "grafica/dossier-${pair#*:}.png"
@@ -25,10 +25,24 @@ ffmpeg -y -loglevel error -framerate 125/6 -start_number 150 -i "$dir/dossier-%0
 ffmpeg -y -loglevel error -start_number 143 -i "$dir/dossier-%03d.bmp" -vf 'vflip,crop=416:480:24:128,tile=4x1' -frames:v 1 grafica/dossier-ritratti.png
 grep -q '^GL cyber clinic' "$log"
 grep -q '^GL cyber field monitor,' "$log"
-ffmpeg -y -loglevel error -i "$dir/dossier-083.bmp" -vf 'vflip,crop=500:220:780:46' -frames:v 1 grafica/dossier-monitor.png
+ffmpeg -y -loglevel error -i "$dir/dossier-083.bmp" -vf 'vflip,crop=500:296:780:46' -frames:v 1 grafica/dossier-monitor.png
+grep -q '^GL cyber remote frame=101 standby=1 queued=0 mask=12 energy=100$' "$log"
+ffmpeg -y -loglevel error -i "$dir/dossier-083.bmp" -i "$dir/dossier-085.bmp" -i "$dir/dossier-091.bmp" -i "$dir/dossier-101.bmp" \
+    -filter_complex '[0:v]vflip,crop=468:56:798:200[a];[1:v]vflip,crop=468:56:798:200[b];[2:v]vflip,crop=468:56:798:200[c];[3:v]vflip,crop=468:56:798:200[d];[a][b][c][d]xstack=inputs=4:layout=0_0|0_60|0_120|0_180:fill=0x070714,format=rgb24' \
+    -frames:v 1 grafica/dossier-impulso.png
+grep -q '^GL workshop shortcut frame=74 phase=2 queued=1 total=32$' "$log"
+ffmpeg -y -loglevel error -i "$dir/dossier-068.bmp" -i "$dir/dossier-074.bmp" -i "$dir/dossier-088.bmp" \
+    -filter_complex '[0:v]vflip,crop=468:32:798:164[a];[1:v]vflip,crop=468:32:798:164[b];[2:v]vflip,crop=468:32:798:164[c];[a][b][c]xstack=inputs=3:layout=0_0|0_36|0_72:fill=0x070714,format=rgb24' \
+    -frames:v 1 grafica/dossier-manutenzione.png
+grep -q '^GL workshop gauge, six weapons,' "$log"
+ffmpeg -y -loglevel error -i "$dir/dossier-066.bmp" -i "$dir/dossier-074.bmp" -i "$dir/dossier-088.bmp" \
+    -filter_complex '[0:v]vflip,crop=468:72:798:224[a];[1:v]vflip,crop=468:72:798:260[b];[2:v]vflip,crop=468:72:798:260[c];[a][b][c]xstack=inputs=3:layout=0_0|0_76|0_152:fill=0x070714,format=rgb24' \
+    -frames:v 1 grafica/dossier-arma.png
 grep -q '^GL dossier agent picker,' "$log"
 ffmpeg -y -loglevel error -i "$dir/confronto-cure.bmp" -vf 'crop=216:22:8:45,scale=864:88:flags=neighbor' -frames:v 1 grafica/dossier-agenti.png
 ffmpeg -y -loglevel error -i "$dir/confronto-cure.bmp" -frames:v 1 grafica/dossier-confronto-cure.png
+grep -q '^GL care plan quotes=600 ' "$log"
+ffmpeg -y -loglevel error -i "$dir/piano-cure.bmp" -frames:v 1 grafica/dossier-piano-cure.png
 ffmpeg -y -loglevel error -i "$dir/fisioterapia.bmp" -frames:v 1 grafica/dossier-fisioterapia.png
 ffmpeg -y -loglevel error -i "$dir/clinica-riserva.bmp" -frames:v 1 grafica/dossier-riserva.png
 ffmpeg -y -loglevel error -i "$dir/clinica-priorita.bmp" -frames:v 1 grafica/dossier-priorita.png

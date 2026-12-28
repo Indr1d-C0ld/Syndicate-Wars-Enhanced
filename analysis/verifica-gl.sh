@@ -273,6 +273,16 @@ if [[ $profile == ambiente ]]; then
     grep -Eq 'GL city frame=240 .*spread=[1-9][0-9]* bursts=[1-9][0-9]* steps=[1-9][0-9]* slow=[1-9]' "$log"
     grep -Eq 'GL street frame=120 fires=[1-9][0-9]* piles=[1-9]' "$log"
     grep -Eq 'GL street .*blasts=[1-9]' "$log"
+    if [[ -n ${SWFX_SMOKE_TEST:-} ]]; then
+        # The final four cells ignite at turn 32 and stop burning at 124.
+        grep -Eq '^GL smoke tick=90 fires=7 active=[1-9][0-9]* residual=0 ' "$log"
+        grep -Eq '^GL smoke tick=100 fires=6 active=[1-9][0-9]* residual=[1-9][0-9]* ' "$log"
+        grep -Eq '^GL smoke tick=124 fires=0 active=0 residual=[1-9][0-9]* ' "$log"
+        grep -Eq '^GL smoke tick=151 fires=0 active=0 residual=0 ' "$log"
+        for turn in 090 100 107 108 116 124 130 151; do
+            test -s "analysis/work/gl/$mode/fumo-$turn.bmp"
+        done
+    fi
     grep -Eq 'GL FX frame=120 .*changed=[1-9][0-9]* HUD mismatches=0' "$log"
 fi
 

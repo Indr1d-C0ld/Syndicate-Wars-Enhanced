@@ -133,3 +133,44 @@ static void test_street_burnout(void){
         printf("PASS street reopens at %d, rubble remains, reignition blocked for 50 turns\n",duration[i]);
     }
 }
+static void test_street_smoke(void){
+    const int weather[]={MWeathr_Sunny,MWeathr_Rainy,MWeathr_Snowy};
+    float peak=0;
+    int bends=0;
+    memset(test_map,0,sizeof test_map);
+    for(int m=0;m<3;m++)for(int map=1;map<=12;map++){
+        current_map=map;
+        env_weather=weather[m];
+        int k=city_index(4096,4096)+map;
+        unsigned duration=burn_time();
+        StreetPuff prev[128]={0};
+        int remaining=SMOKE_PUFFS;
+        for(unsigned age=0;age<=duration+SMOKE_LIFE;age++){
+            env_tick=80+age;
+            int count=0;
+            for(int j=0;j<SMOKE_PUFFS;j++){
+                StreetPuff p;
+                if(!street_puff(k,age,j,&p))continue;
+                int elapsed=lrintf(SMOKE_LIFE*p.t);
+                unsigned born=age-elapsed;
+                assert(born<duration && p.t>=0 && p.t<1 && p.opacity>0 && p.opacity<=.72f);
+                if(elapsed){
+                    StreetPuff q=prev[born];
+                    assert(q.opacity>0 && q.pos.y<p.pos.y);
+                    float step=hypotf(p.pos.x-q.pos.x,p.pos.z-q.pos.z);
+                    assert(step<17);
+                    peak=SDL_max(step,peak);
+                    if(!(env_tick%36))bends++;
+                    if(age>=duration+3)assert(p.opacity<q.opacity);
+                }
+                prev[born]=p;
+                count++;
+            }
+            if(age==duration)assert(count>=7);
+            if(age>=duration){assert(count<=remaining);remaining=count;}
+        }
+        assert(!remaining);
+    }
+    assert(bends);
+    printf("PASS drifting smoke, dry/rain/snow, 12 maps, %d gust boundary samples, peak step %.2f, no new puffs after burnout\n",bends,peak);
+}

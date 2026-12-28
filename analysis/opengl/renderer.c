@@ -620,7 +620,10 @@ int __wrap_SDL_UpdateWindowSurface(SDL_Window *w)
     GLenum e=glGetError();
     if(e) fprintf(stderr,"GL frame error %x\n",e);
     SDL_GL_SwapWindow(w);indexed=NULL;frames++;
-    if(verify && frames==(wing_test?761:burn_clip?481:241) && getenv("SWFX_GL_HIDDEN")){
+    if(verify && getenv("SWFX_GL_HIDDEN") &&
+       (env_test && getenv("SWFX_SMOKE_TEST") ?
+        (frames>=241 && (smoke_trails.tick>=151 || frames>=481)) :
+        frames==(wing_test?761:burn_clip?481:241))){
         SDL_Event quit={.type=SDL_QUIT};
         SDL_PushEvent(&quit);
     }

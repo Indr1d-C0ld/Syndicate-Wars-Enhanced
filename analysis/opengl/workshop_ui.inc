@@ -268,7 +268,8 @@ static int bench_rows(int toast){
         int remaining=burst_estimate(a,j).steps;
         ink(399,y,234,16,17);ink(399,y,2,16,c);
         label(405,y+3,1,15,"%02d %s",a+1,gun_titles[j]);
-        label(501,y+3,1,c,"%s",reasons_gun[s->reason]);
+        int queued=s->reason==VENT_GUN && needs_followup(s,mag_size(j,*tuning(a,j)));
+        label(501,y+3,1,c,"%s",queued?"RAFFR. + RIC.":reasons_gun[s->reason]);
         label(592,y+3,1,15,"%3d T",remaining);
         ink(402,y+13,229*(s->period-s->delay)/s->period,1,c);
     }

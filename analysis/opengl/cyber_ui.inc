@@ -157,6 +157,10 @@ static void draw_power_controls(int a,int z){
 }
 static const SDL_Rect energy_button={479,46,144,24};
 static const SDL_Rect visor_button={382,47,92,20};
+static const SDL_Rect care_button={236,290,97,16};
+static SDL_Rect care_step_button(int row,int plus){
+    return (SDL_Rect){356+plus*54,242+row*18,24,16};
+}
 static void clinic_click(int button,int x,int y){
     if(!arc_roster(arc_agent))return;
     SDL_Point mouse={x,y};
@@ -181,6 +185,15 @@ static void clinic_click(int button,int x,int y){
     int field=arc_person(arc_agent)!=NULL;
     if(right && !field && (ingame.DisplayMode!=DpM_PURPLEMNU || screentype!=SCRT_CRYO))return;
     if(!right && button!=SDL_BUTTON_LEFT)return;
+    if(!right && clinic_compare && SDL_PointInRect(&mouse,&care_button)){
+        clinic_key(SDLK_p);return;
+    }
+    if(!right && clinic_confirm==PLAN_OP){
+        for(int i=0;i<2;i++)for(int plus=0;plus<2;plus++){
+            SDL_Rect r=care_step_button(i,plus);
+            if(SDL_PointInRect(&mouse,&r)){care_adjust(i,plus?1:-1);return;}
+        }
+    }
     if(!clinic_lab && y>=74 && y<209){
         if((y-74)%27>=24)return;
         clinic_zone=(y-74)/27;
@@ -215,7 +228,37 @@ static void draw_care_quotes(int z){
         label(325,y,1,142,"%4d CR   +%d%%      +%d%%",q.cost,q.stride,q.damage);
         label(499,y,1,q.balance<0?222:142,"%s %ld CR",q.balance<0?"MANCANO":"RESTANO",labs(q.balance));
     }
-    label(241,294,1,254,"CLIC O T F H  PREVENTIVO    Q  INDIETRO    INVIO DISABILITATO");
+    SDL_Rect r=care_button;
+    ink(r.x,r.y,r.w,r.h,20);edge(r.x,r.y,r.w,r.h,43);
+    label(r.x+7,r.y+4,1,142,"P  PIANO CURE");
+    label(342,294,1,254,"T F H  PREVENTIVO  Q  INDIETRO  INVIO BLOCCATO");
+}
+static void draw_care_plan(int z){
+    CareQuote q=care_quote(PLAN_OP);
+    int current=care_matches(arc_agent,z);
+    ink(236,217,385,91,33);
+    label(241,220,1,15,"PIANO CURE  /  %s",zones_ui[z]);
+    label(431,220,1,142,"PASSO +%d%%    DANNO +%d%%",q.stride,q.damage);
+    label(241,232,1,45,"TRATTAMENTO          QUANTITA      PRIMA > DOPO       COSTO");
+    for(int i=0;i<2;i++){
+        int n=i?care_plan.physio:care_plan.local,limit=i?care_plan.left:care_plan.grade;
+        int y=246+18*i;
+        label(241,y,1,limit?15:45,"%s",i?"2 FISIOTERAPIA":"1 TRAUMA LOCALE");
+        for(int plus=0;plus<2;plus++){
+            SDL_Rect r=care_step_button(i,plus);
+            int enabled=plus?n<limit:n>0;
+            ink(r.x,r.y,r.w,r.h,enabled?20:33);edge(r.x,r.y,r.w,r.h,enabled?43:36);
+            label(r.x+9,r.y+4,1,enabled?142:45,"%s",plus?"+":"-");
+        }
+        label(392,y,1,n?254:45,"%d",n);
+        label(451,y,1,n?142:45,"%d > %d %s",limit,limit-n,i?"VITT.":"GRADI");
+        label(554,y,1,n?15:45,"%4d CR",i?care_price(0,n):care_price(n,0));
+    }
+    label(241,281,1,254,"TOTALE %d CR",q.cost);
+    label(432,281,1,q.balance<0?222:142,"%s %ld CR",q.balance<0?"MANCANO":"RESTANO",labs(q.balance));
+    const char *action=!current?"DIAGNOSI CAMBIATA":!q.cost?"SCEGLI LE QUANTITA":
+        q.balance<0?"RIDUCI IL TOTALE":"INVIO  CONFERMA";
+    label(241,296,1,15,"1 2  MODIFICA    P  ANNULLA    %s",action);
 }
 static void draw_clinic(void){
     int a=arc_agent,z=clinic_zone;
@@ -324,6 +367,7 @@ static void draw_clinic(void){
     }else label(241,259,1,45,"%s",err?err:"INVIO PER PREPARARE L'INTERVENTO");
     }
     if(clinic_compare){draw_care_quotes(z);return;}
+    if(clinic_confirm==PLAN_OP){draw_care_plan(z);return;}
     ink(240,273,370,1,39);
     if(t){
         int priority=bus[a].priority;

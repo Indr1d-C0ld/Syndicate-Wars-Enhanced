@@ -11,7 +11,23 @@ Avvia `./avvia-gl.sh --vga --ambiente 1280x720` dalla radice. In partita singola
 - **R** prepara la revisione dell’arma selezionata. **T** include tutte le armi usurate in dotazione all’agente corrente, anche se il cursore si trova su un’arma da acquistare. Le righe marcate **REV** sono incluse nel preventivo. Il costo è di 2 crediti per ogni punto di usura su 1000.
 - Controlla il numero di armi e il totale, poi premi **Invio** per confermare oppure una freccia per annullare. Se i crediti non bastano, nessuna arma viene riparata e il saldo rimane invariato. Accessori e cariche restano installati.
 - Salva la campagna per conservare le modifiche. Configurazione e usura seguono la coppia agente e tipo di arma, anche in riserva e dopo una vendita. Il file complementare SWID005 accetta le versioni da SWID001 a SWID004. I vecchi profili partono con armi standard e senza usura.
-- Durante un'interruzione compare un indicatore con numero dell'agente, arma, motivo e tempo residuo. Se si sblocca un traguardo, gli indicatori delle armi si dispongono sotto la notifica. La barra segue la fase in corso. Il conto alla rovescia in **T** comprende anche l’eventuale ricarica successiva. Nella [dimostrazione](grafica/dossier-notifica.mp4) la Uzi simulata impiega 20 passi per raffreddarsi e 18 per ricaricarsi. Il contatore parte da 38 T e scende a 18 T quando la barra riparte per la ricarica.
+- Durante un'interruzione compare un indicatore con numero dell'agente, arma, motivo e tempo residuo. Se si sblocca un traguardo, gli indicatori delle armi si dispongono sotto la notifica. La barra segue la fase in corso. Il conto alla rovescia in **T** comprende anche l’eventuale ricarica successiva. Nella [dimostrazione](grafica/dossier-notifica.mp4) la Uzi simulata impiega 20 passi per raffreddarsi e 18 per ricaricarsi. La ricarica entra in coda dopo sei passi di raffreddamento. Quando comincia, la barra riparte da 18 T.
+
+**Quanti colpi restano prima di una pausa?** In missione singola premi **Maiusc + F4** per mostrare o nascondere il riquadro dell’arma. Segue l’agente che controlli anche se il monitor degli innesti è fissato su un compagno. Ogni segmento vale un colpo o una carica. La tacca bianca sulla barra del calore indica il 60%. I comandi disponibili si accendono in azzurro. Durante il raffreddamento **+** permette di accodare la ricarica e **−** di annullarla.
+
+Con 14 colpi su 16 e il 69% di calore, l’Uzi indica **RAFFICA 4**. Il quarto colpo porta al blocco se spari senza lasciare raffreddare l’arma. **DOPO 11 COLPI** è la raffica prevista alla fine della manutenzione in coda, a parità di bonus di raffreddamento. Durante un tiro in carica appare invece **CARICA** su 15. Il riquadro si nasconde se impugni un’arma che l’Officina non gestisce e riparte spento a ogni missione.
+
+![Uzi con 14 colpi, raffica prevista di quattro e previsione di undici dopo la manutenzione](grafica/dossier-arma.png)
+
+La previsione usa copie dell’arma e dei suoi accessori. Considera anche usura, inceppamento e caricatore esteso. Il numero dei colpi rimane quello effettivo fino a ricarica conclusa. Nel riquadro **Maiusc + F6** in grigio durante il raffreddamento di un’arma vuota ricorda che la ricarica è obbligatoria. La preferenza non viene salvata. **Ctrl + F4** continua a gestire le luci avanzate.
+
+**Manutenzione senza pausa.** In missione singola **Maiusc + F5** avvia il raffreddamento anticipato dal 60% di calore. **Maiusc + F6** ricarica un caricatore o una cella parzialmente consumati. Durante il raffreddamento premi **Maiusc + F6** per accodare la ricarica e ripeti il comando per annullarla se ti serve l’arma prima. A caricatore vuoto la ricarica resta automatica. I comandi seguono l’agente che controlli anche se nel Dossier hai selezionato un compagno.
+
+Il contatore indica l’attesa totale. Nell’esercitazione di Londra l’Uzi comincia a raffreddarsi per 20 passi. Dopo sei passi, aggiungendo i 18 della ricarica, l’attesa residua sale a 32. **RAFFR. + RIC.** indica che seguirà la ricarica. La barra segue la fase in corso.
+
+![Contatore dell’Uzi a inizio raffreddamento, dopo aver accodato la ricarica e durante la ricarica](grafica/dossier-manutenzione.png)
+
+Le scorciatoie usano le stesse regole dei comandi V, F e Q dell’Officina per Uzi, minigun, fucile di precisione, laser, elettrolaser e fascio. Sono disponibili durante l’azione, a piedi e con l’arma impugnata. Un agente privo di sensi o fuori mappa non può avviare un intervento. Un colpo in carica e un inceppamento mantengono il proprio corso. Tenere premuto il tasto non aggiunge o rimuove interventi ripetutamente. **Ctrl + F6** rimane al radar di profondità. La selezione del Dossier e il monitor degli innesti non cambiano.
 
 **Manutenzione con il mouse.** In missione fai clic su **IN MANO** e confronta i tempi sui pulsanti sotto il pannello dell’arma. **F** avvia la ricarica, **V** il raffreddamento e **C** entrambi in sequenza. Il tempo in **T** indica la durata totale dell’operazione in passi di simulazione. La seconda riga di ogni pulsante mostra i colpi stimati della prossima raffica (**RAFFICA**) e il calore residuo (**CAL.**) alla ripresa. Confronta i valori prima di impegnare l’arma per capire se una sosta più lunga permette di sparare più colpi. Appaiono solo le azioni disponibili. Un clic sinistro avvia subito l’operazione e i pulsanti scompaiono fino alla fine del blocco.
 
@@ -84,6 +100,10 @@ Le varianti speciali aggiungono 2,3 punti di calore e un punto di usura a colpo.
 I vantaggi da [Veterano](DOSSIER.md#convalescenza-e-veterani) modificano il raffreddamento delle automatiche, la soglia del fucile o il costo in usura delle cariche speciali secondo il ruolo scelto.
 
 ## Disegno e verifiche
+
+Per ripetere l’[esercitazione con l’Uzi](opengl/prove/dossier.txt) esegui `./analysis/cattura-dossier.sh` dalla radice. La scena nascosta usa una configurazione temporanea, con il 69% di calore e due colpi già consumati. Il gioco riceve gli eventi di tastiera simulati e calcola i tempi con la stessa routine dell’Officina. Un fotogramma della dimostrazione corrisponde a un passo di manutenzione. Alla fine di ogni fotogramma vengono ripristinati arma, accessori, controllo e contatori della partita.
+
+Il [confronto alle tre risoluzioni](opengl/prove/scala-clinica.txt) si ripete con `./analysis/verifica-clinica.sh all` dopo la compilazione. Oltre al controllo delle sei armi, verifica i pixel del contatore quando inizia il raffreddamento, quando si accoda la ricarica e quando la ricarica comincia. La velocità del filmato serve a mostrare le fasi. I numeri indicano passi di simulazione.
 
 I traccianti balistici usano gli estremi restituiti dal gioco. Le cariche speciali distinguono scie, lampi e dispersione dei frammenti. Il materiale visibile guida la risposta grafica, mentre i danni usano i dati della simulazione. La maschera delle armi in combattimento mostra accenti metallici, calore e usura. A riposo il ciclo di servizio riusa le pose di manipolazione e, per Uzi e fucile, il caricatore espulso. Le configurazioni illustrate nei filmati sono dimostrative.
 

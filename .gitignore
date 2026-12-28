@@ -39,6 +39,7 @@
 !/analysis/opengl/prove/coperture.txt
 !/analysis/opengl/prove/cyber.txt
 !/analysis/opengl/prove/deviazione-incendio.txt
+!/analysis/opengl/prove/fumo-stradale.txt
 !/analysis/opengl/prove/percorso-tattico.txt
 !/analysis/opengl/prove/dossier.txt
 !/analysis/opengl/prove/incendi.txt
@@ -65,6 +66,7 @@
 !/analysis/grafica/vga-fuoco-veicolo.png
 !/analysis/grafica/vga-incendio-strada.png
 !/analysis/grafica/vga-riapertura.png
+!/analysis/grafica/vga-fumo-stradale.png
 !/analysis/grafica/vga-ruin-130.png
 !/analysis/grafica/vga-folla-dopo.png
 !/analysis/grafica/vga-tiro-062.png

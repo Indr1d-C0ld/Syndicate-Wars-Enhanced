@@ -1,46 +1,77 @@
 GL clinic mode=960x540
-GL dossier checks=10397 failures=0
+GL dossier checks=12466 failures=0
 GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
+GL bionics development, installation, cancellation, service, therapy and persistence checked
+GL bionics checked 64 research masks, invalid sidecars and valid reload
+GL cyber clinic, recovery, five faults, energy, stride, hit, persuasion and migration checked
 GL cyber field monitor, input bounds, transfer, pulse states and overlay order checked
+GL cyber remote control, pin, transfer, standby, single pulse and cancellation checked
 GL cyber quick visor, direct control, modifiers, repeat, standby and energy checked
 GL workshop budget, 304 balances, 64 subsets, row prices, controls and veteran threshold checked
+GL workshop gauge, six weapons, control, empty hand and read-only drawing checked
+GL workshop quick service, six weapons, direct control, modifiers, repeat, restrictions and queue checked
+GL care plan quotes=600 mixed payment, budget, controls, cancellation and diagnosis checked
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
+GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked
+GL dossier modal=1
 GL thermal frame=60 native=590 mercenary=590 police=0 missed=0 outside=0 hud=0 normal=0
-GL scope frame=180 scene=31550 reticle=1388 hud=74397 blocked=528 mismatches=0
+GL scope frame=180 scene=31105 reticle=1388 hud=74486 blocked=884 mismatches=0
 GL VGA frame=60 changed=431881 colors=83 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL VGA frame=120 changed=443904 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL VGA frame=180 changed=435497 colors=143 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=120 changed=443927 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL VGA frame=180 changed=435395 colors=145 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=116 outside=0
 GL workshop frames=80 colours=60 outside=0
 GL clinic mode=1280x720
-GL dossier checks=10397 failures=0
+GL dossier checks=12466 failures=0
 GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
+GL bionics development, installation, cancellation, service, therapy and persistence checked
+GL bionics checked 64 research masks, invalid sidecars and valid reload
+GL cyber clinic, recovery, five faults, energy, stride, hit, persuasion and migration checked
 GL cyber field monitor, input bounds, transfer, pulse states and overlay order checked
+GL cyber remote control, pin, transfer, standby, single pulse and cancellation checked
 GL cyber quick visor, direct control, modifiers, repeat, standby and energy checked
 GL workshop budget, 304 balances, 64 subsets, row prices, controls and veteran threshold checked
+GL workshop gauge, six weapons, control, empty hand and read-only drawing checked
+GL workshop quick service, six weapons, direct control, modifiers, repeat, restrictions and queue checked
+GL care plan quotes=600 mixed payment, budget, controls, cancellation and diagnosis checked
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
-GL thermal frame=60 native=1906 mercenary=1906 police=0 missed=0 outside=0 hud=0 normal=0
+GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked
+GL dossier modal=1
+GL thermal frame=60 native=1907 mercenary=1907 police=0 missed=0 outside=0 hud=0 normal=0
 GL scope frame=180 scene=55645 reticle=1796 hud=114734 blocked=1553 mismatches=0
 GL VGA frame=60 changed=793919 colors=90 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL VGA frame=120 changed=806824 colors=32 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL VGA frame=180 changed=788120 colors=148 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=180 changed=788117 colors=148 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=115 outside=0
 GL workshop frames=80 colours=59 outside=0
 GL clinic mode=1920x1080
-GL dossier checks=10397 failures=0
+GL dossier checks=12466 failures=0
 GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
+GL bionics development, installation, cancellation, service, therapy and persistence checked
+GL bionics checked 64 research masks, invalid sidecars and valid reload
+GL cyber clinic, recovery, five faults, energy, stride, hit, persuasion and migration checked
 GL cyber field monitor, input bounds, transfer, pulse states and overlay order checked
+GL cyber remote control, pin, transfer, standby, single pulse and cancellation checked
 GL cyber quick visor, direct control, modifiers, repeat, standby and energy checked
 GL workshop budget, 304 balances, 64 subsets, row prices, controls and veteran threshold checked
+GL workshop gauge, six weapons, control, empty hand and read-only drawing checked
+GL workshop quick service, six weapons, direct control, modifiers, repeat, restrictions and queue checked
+GL care plan quotes=600 mixed payment, budget, controls, cancellation and diagnosis checked
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
-GL thermal frame=60 native=4630 mercenary=4630 police=0 missed=0 outside=0 hud=0 normal=0
+GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked
+GL dossier modal=1
+GL thermal frame=60 native=4618 mercenary=4618 police=0 missed=0 outside=0 hud=0 normal=0
 GL scope frame=180 scene=126464 reticle=2648 hud=224460 blocked=3108 mismatches=0
-GL VGA frame=60 changed=1813315 colors=92 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=60 changed=1813314 colors=92 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL VGA frame=120 changed=1849038 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL VGA frame=180 changed=1802311 colors=152 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=180 changed=1802306 colors=154 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=115 outside=0
 GL workshop frames=80 colours=59 outside=0
 GL clinica captures=80 scales=1,2,3 pixel_mismatches=0
 GL officina captures=80 scales=1,2,3 pixel_mismatches=0
 GL dossier captures=5 scales=1,2,3 pixel_mismatches=0
-GL monitor captures=7 scales=1,2,3 pixel_mismatches=0
+GL remote monitor states=4 standby_after_pulse=1
+GL monitor captures=11 scales=1,2,3 pixel_mismatches=0
+GL weapon timer phases=3 scales=1,2,3 pixel_mismatches=0
+GL weapon gauge captures=6 scales=1,2,3 pixel_mismatches=0
+GL care panels=2 native=640x360 modes=3 controls=4 overflow=0 pixel_mismatches=0

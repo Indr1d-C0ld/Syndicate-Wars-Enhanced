@@ -104,6 +104,14 @@ Da `analysis` esegui `./verifica-macerie.sh` per simulare una parete con un impi
 
 Il tempo si conta dall’accensione di ciascuna cella. Con la pioggia il primo turno libero dal fuoco è il 48°, con la neve il 60° e all’asciutto il 92°. Da quel turno A*, la scelta di un fianco e il passo di ritirata accettano la cella se non ci sono altri ostacoli. Rimangono il rallentamento delle macerie e la collisione con le lastre. Gli ordini già terminati non ripartono da soli. Per altri 50 turni la traccia a terra impedisce una nuova accensione. Da sola non riscalda più automobili, detriti o edifici.
 
+### Fumo dopo lo spegnimento
+
+La [prova del fumo](opengl/prove/fumo-stradale.txt) segue gli stessi sette incendi. Al turno 100 il primo tratto è percorribile e restano in aria nove volute del focolaio spento. Tra 107 e 108 cambia la direzione della raffica. Al 124 tutti gli incendi sono spenti, ma si vedono ancora 44 particelle di fumo. Al 151 sono scomparse. Le catture usano il turno in cui il motore prepara la strada, perché la simulazione può avanzare prima della presentazione del fotogramma.
+
+![Fiamme, fumo residuo e strada libera dalle fiamme](grafica/vga-fumo-stradale.png)
+
+Il [disegno delle volute](opengl/street_fx.inc) ricostruisce la deriva dal vento di ogni turno trascorso dopo l’emissione. Una cella adiacente chiusa attenua il movimento in quella direzione. La pioggia riduce la salita al 68%. Ogni cella produce al massimo una voluta ogni tre turni, fino a nove contemporanee. La coda di fumo usa gli spazi liberi dopo gli effetti attivi e riserva 64 posti per la guida. Non emette luce, non infligge danni e non blocca un ordine di movimento.
+
 Nella [sequenza di Londra](grafica/vga-riapertura.png) il focolaio iniziale nasce al turno 8. Al turno 99 brucia ancora, al 100 il terreno è percorribile con le macerie presenti. Al turno 120 restano quattro incendi sui sette della prima immagine. Le registrazioni a parità di fotogramma possono raggiungere turni diversi. Il log riporta il tempo di simulazione nel campo `tick`.
 
 Da `analysis` puoi ripetere la prova a 1280 × 720 con `SWFX_VGA_TEST=1 SWFX_PANEL_CLIP=1 ./verifica-gl.sh 1280x720 ambiente`. Le immagini del confronto sono ritagli dei fotogrammi 180 e 240, salvati come `city-060.bmp` e `city-090.bmp` in `work/gl/1280x720`. Le prove isolate `./verifica-tattica.sh` e `./verifica-macerie.sh` controllano anche la ritirata con le altre due vie in fiamme e il limite di riaccensione nei tre climi.

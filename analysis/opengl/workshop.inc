@@ -240,12 +240,45 @@ static int bench_in_hand(int a){
     int j=bench_index(t->U.UPerson.CurrentWeapon);
     return j>=0 && arm_amount(a,bench_types[j])?j:-1;
 }
-static void bench_key(SDL_Keycode k){
-    if(k==SDLK_q){
-        if(can_queue_reload(arc_agent,bench_cursor)){
-            GunCycle *s=cycle_gun[arc_agent]+bench_cursor;
+// The paused workshop and the live shortcuts use the same eligibility
+// checks, timers and optional follow-up. Neither path switches weapons.
+static const char *request_service(int a,int j,SDL_Keycode key){
+    if(key==SDLK_q){
+        if(can_queue_reload(a,j)){
+            GunCycle *s=cycle_gun[a]+j;
             s->feed_after_vent=!s->feed_after_vent;
         }
+        return NULL;
+    }
+    const char *err=service_error(a,j,key!=SDLK_f);
+    if(!err && key==SDLK_c)err=service_error(a,j,0);
+    if(!err)start_field_service(cycle_gun[a]+j,j,*tuning(a,j),key);
+    return err;
+}
+static int controlled_agent(void);
+static int field_service_key(const SDL_KeyboardEvent *key){
+    int mod=key->keysym.mod;
+    SDL_Keycode sym=key->keysym.sym;
+    if(key->type!=SDL_KEYDOWN || (sym!=SDLK_F4 && sym!=SDLK_F5 && sym!=SDLK_F6) ||
+       !(mod&KMOD_SHIFT) || (mod&(KMOD_CTRL|KMOD_ALT|KMOD_GUI|KMOD_MODE)) ||
+       !execute_commands || !(ingame.Flags&TngF_ProgressAction))return 0;
+    int a=controlled_agent();
+    if(a<0)return 0;
+    if(sym==SDLK_F4){
+        if(!key->repeat)weapon_monitor=!weapon_monitor;
+        return 1;
+    }
+    int j=bench_in_hand(a);
+    if(j<0)return 0;
+    if(!key->repeat){
+        int cooling=cycle_gun[a][j].reason==VENT_GUN;
+        request_service(a,j,sym==SDLK_F5?SDLK_v:cooling?SDLK_q:SDLK_f);
+    }
+    return 1;
+}
+static void bench_key(SDL_Keycode k){
+    if(k==SDLK_q){
+        request_service(arc_agent,bench_cursor,k);
         return;
     }
     // Inspection only. Never change weapons or disturb a repair quote.
@@ -263,11 +296,8 @@ static void bench_key(SDL_Keycode k){
     int j=bench_cursor,a=arc_agent;
     if(!arc_roster(a)){arc_msg="POSTO VACANTE";return;}
     if((k==SDLK_f || k==SDLK_v || k==SDLK_c) && ingame.DisplayMode==DpM_ENGINEPLY){
-        int vent=k!=SDLK_f;
-        const char *err=service_error(a,j,vent);
-        if(!err && k==SDLK_c)err=service_error(a,j,0);
-        if(err){arc_msg=err;return;}
-        start_field_service(cycle_gun[a]+j,j,*tuning(a,j),k);
+        const char *err=request_service(a,j,k);
+        if(err)arc_msg=err;
         return;
     }
     if(!arc_shop()){arc_msg="MODIFICHE SOLO IN EQUIPAGGIAMENTO";return;}
