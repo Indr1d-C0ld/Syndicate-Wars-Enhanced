@@ -20,15 +20,17 @@ typedef struct {unsigned clock,online,injured;int priority,reserve_mode,solo,sta
 static Augment aug[256];
 static Bus bus[4];
 static Sortie duty[4];
-static int staff_fault,staff_edit;
+enum { STAFF_READ_FAILED=1, STAFF_WRITE_FAILED=2 };
+static int staff_fault,staff_fault_slot,staff_edit;
 static char staff_text[13];
 static const char *grades[]={"RECLUTA","OPERATIVO","SPECIALISTA","VETERANO","ELITE","LEGGENDA"};
 static const Uint32 levels[]={0,100,300,650,1100,1800};
-static int grade(const Career *p){
+static int grade_for_xp(Uint32 xp){
     int i=0;
-    while(i<5 && p->xp>=levels[i+1])i++;
+    while(i<5 && xp>=levels[i+1])i++;
     return i;
 }
+static int grade(const Career *p){return grade_for_xp(p->xp);}
 // The original game moves RandomName with the agent, including bench swaps.
 // Standalone missions and old saves can lack a generated name table.
 static int staff_id(int a){
@@ -92,14 +94,29 @@ typedef struct {
     Laboratory lab;
     Anatomy bodies[32];
 } StaffFile;
+// Keep track of failed reads independently of the currently loaded team.
+// Saving another slot must not discard protection for a rejected sidecar.
+static Uint8 staff_rejected[256];
+static int preserve_sidecar(const char *path){
+    char copy[1120];
+    for(unsigned i=1;i<=999;i++){
+        snprintf(copy,sizeof copy,"%s.rejected-%u",path,i);
+        // The atomic replacement below leaves this link to the old bytes intact.
+        if(!link(path,copy) || errno==ENOENT)return 1;
+        if(errno!=EEXIST)break;
+    }
+    return 0;
+}
 static void career_file(int slot,int write_mode){
     if(!write_mode)career_clear();
-    if(!arc_file[0] || cryo_agents.NumAgents>32)return;
+    if(!arc_file[0])return;
+    staff_fault_slot=slot;
+    staff_fault=write_mode?STAFF_WRITE_FAILED:STAFF_READ_FAILED;
+    if(cryo_agents.NumAgents>32 || (unsigned)slot>=SDL_arraysize(staff_rejected))return;
     StaffFile f={.tag="SWID005",.faction=background_type,.count=cryo_agents.NumAgents};
     memcpy(f.names,cryo_agents.RandomName,32);
     char path[1080],tmp[1120];
     snprintf(path,sizeof path,"%s.agents-%d",arc_file,slot);
-    staff_fault=1;
     if(write_mode){
         f.lab=laboratory;
         for(int i=0;i<f.count;i++){f.bodies[i]=*body_of(i);f.recovery[i]=wounds[staff_id(i)];f.team[i]=*member(i);f.drives[i]=aug[staff_id(i)];memcpy(f.guns[i],bench[staff_id(i)],sizeof f.guns[i]);}
@@ -107,10 +124,16 @@ static void career_file(int slot,int write_mode){
         FILE *out=fopen(tmp,"wb");
         if(!out)return;
         int ok=fwrite(&f,sizeof f,1,out)==1 && !fflush(out) && !fsync(fileno(out));
-        if(fclose(out) || !ok || rename(tmp,path)){remove(tmp);return;}
+        if(fclose(out) || !ok || (staff_rejected[slot] && !preserve_sidecar(path)) ||
+           rename(tmp,path)){remove(tmp);return;}
     }else{
         FILE *in=fopen(path,"rb");
-        if(!in){staff_fault=errno!=ENOENT;return;}
+        if(!in){
+            if(errno==ENOENT)staff_fault=0;
+            staff_rejected[slot]=staff_fault!=0;
+            return;
+        }
+        staff_rejected[slot]=1;
         StaffFile data={0};
         size_t bytes=fread(&data,1,sizeof data,in);
         int ok=fgetc(in)==EOF && !ferror(in);
@@ -135,7 +158,7 @@ static void career_file(int slot,int write_mode){
         laboratory=data.lab;
         for(int i=0;i<f.count;i++){*body_of(i)=data.bodies[i];wounds[staff_id(i)]=data.recovery[i];*member(i)=data.team[i];aug[staff_id(i)]=data.drives[i];memcpy(bench[staff_id(i)],data.guns[i],sizeof data.guns[i]);}
     }
-    staff_fault=0;
+    staff_rejected[slot]=staff_fault=0;
 }
 extern int __real_save_game_write(ubyte,char *);
 extern ubyte __real_load_game(int,char *);
@@ -185,6 +208,9 @@ static unsigned duty_parts(int a){
 static int duty_xp(int a){
     return 100+SDL_min(duty[a].kills,5u)*8+SDL_min(duty[a].voices,5u)*10;
 }
+static Uint32 victory_xp(int a){
+    return SDL_min(10000000u,member(a)->xp+duty_xp(a));
+}
 // Resolve recovery before native roster compaction. New wounds never heal
 // in the sortie that caused them. Reserve agents also get rest.
 static int squad_care(const PlayerInfo *pl){
@@ -231,7 +257,7 @@ static void career_finish(PlayerInfo *pl,int won){
         if(t->Flag&TngF_Destroyed){*body_of(a)=(Anatomy){0};wounds[staff_id(a)]=0;*p=(Career){0};aug[staff_id(a)]=(Augment){0};memset(bench[staff_id(a)],0,sizeof bench[0]);continue;}
         if(!won)continue;
         p->wins++;p->kills+=duty[a].kills;p->voices+=duty[a].voices;
-        p->xp=SDL_min(10000000u,p->xp+duty_xp(a));
+        p->xp=victory_xp(a);
     }
     memset(duty,0,sizeof duty);
 }

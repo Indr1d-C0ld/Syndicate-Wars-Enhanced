@@ -165,6 +165,35 @@
     CHECK(bus[0].online==31 && agent->U.UPerson.Energy==500);
     arc_key(SDLK_b);CHECK(!bus[0].reserve_mode && drive_margin(0,agent)==400);
     clinic_zone=MODGRP_LEGS;
+    {
+        int tab=arc_tab,slot=staff_fault_slot,dirty=arc_dirty;
+        Uint32 footer[17][AW],alert[13][AW];
+        CHECK(!staff_fault && !arc_fault);
+        for(arc_tab=0;arc_tab<5;arc_tab++){
+            staff_fault=arc_fault=arc_dirty=0;
+            arc_draw();
+            memcpy(footer,arc_buf[312],sizeof footer);
+            staff_fault=STAFF_READ_FAILED;staff_fault_slot=6;arc_fault=1;
+            arc_draw();
+            CHECK(!memcmp(footer,arc_buf[312],sizeof footer));
+            if(!arc_tab)memcpy(alert,arc_buf[32],sizeof alert);
+            else CHECK(!memcmp(alert,arc_buf[32],sizeof alert));
+            if(arc_tab==3){
+                SDL_Surface *warning=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+                CHECK(warning && !SDL_SaveBMP(warning,"avviso-carriera.bmp"));
+                SDL_FreeSurface(warning);
+            }
+            staff_fault=STAFF_WRITE_FAILED;staff_fault_slot=0;arc_fault=0;arc_dirty=1;
+            arc_draw();
+            CHECK(memcmp(alert,arc_buf[32],sizeof alert) && !memcmp(footer,arc_buf[312],sizeof footer));
+        }
+        arc_tab=tab;
+        CHECK(power_controls(0));
+        clinic_click(SDL_BUTTON_LEFT,467,312);CHECK(bus[0].standby);
+        clinic_click(SDL_BUTTON_LEFT,467,312);CHECK(!bus[0].standby);
+        staff_fault=0;staff_fault_slot=slot;arc_dirty=dirty;
+        fprintf(stderr,"GL dossier save alerts across five tabs, independent profile state and field controls checked\n");
+    }
     CHECK(power_controls(0));
     clinic_click(SDL_BUTTON_LEFT,230,312);CHECK(bus[0].priority==1);
     clinic_zone=MODGRP_BRAIN;

@@ -119,12 +119,42 @@ static void portrait_large(int a){
 static const char *perks[]={"","AUTOMATICHE  RAFFREDDAMENTO +0.4% A PASSO",
     "FERITE  PENALITA AL PASSO DIMEZZATA","CURE DI SQUADRA  RECUPERO DOPPIO",
     "PRECISIONE  RISCHIO INCEPPAMENTO OLTRE 70%","CARICHE SPECIALI  NESSUNA USURA EXTRA"};
+// Keep both fills on the current rank's scale, even across a promotion.
+static int career_bar(int rank,Uint32 xp){
+    if(rank==5 || xp>=levels[rank+1])return 392;
+    return 392*(xp-levels[rank])/(levels[rank+1]-levels[rank]);
+}
+static int staff_damage;
+// One representative per group with identical role and module modifiers.
+static const struct {const char *name;int type;} damage_columns[]={
+    {"AUTOM.",DMG_UZI},{"FUCILE",DMG_LONGRANGE},{"LASER",DMG_LASER},
+    {"RAP",DMG_RAP},{"ALTRO",DMG_ELSTRAND}
+};
+static void draw_career_damage(int a){
+    ink(230,134,392,45,33);
+    label(237,139,1,44,"RUOLO+MODULO");
+    label(237,152,1,15,"INFLITTI");
+    label(237,165,1,15,"SUBITI");
+    for(unsigned i=0;i<SDL_arraysize(damage_columns);i++){
+        int x=322+61*i;
+        ink(x-6,137,1,38,38);
+        label(x,139,1,44,"%s",damage_columns[i].name);
+        for(int incoming=0;incoming<2;incoming++){
+            int pct=career_power(a,damage_columns[i].type,incoming);
+            int gain=incoming?-pct:pct;
+            int y=152+13*incoming;
+            if(pct)label(x,y,1,gain>0?142:222,"%+d%%",pct);
+            else label(x,y,1,43,"0%%");
+        }
+    }
+}
 static void draw_career(void){
     int a=arc_agent,h=trim(a);
     Career *p=member(a);
     int r=grade(p);
     label(19,52,1,142,"< >   AGENTE %02d    /    04",a+1);
-    label(18,338,1,143,"TAB  INNESTI      < >  AGENTE    N  NOME    V  VOLTO    T  COLORE    ESC  CHIUDI");
+    label(18,338,1,143,"TAB  INNESTI   < >  AGENTE   N  NOME   V  VOLTO   T  COLORE   D  %-11s   ESC  CHIUDI",
+        staff_damage?"STATISTICHE":"DANNI");
     if(!arc_roster(a)){label(223,160,2,28,"POSTO VACANTE");return;}
     portrait_large(a);
     label(230,52,1,h+14,"IDENTITA'  /  %03d",staff_id(a)+1);
@@ -134,12 +164,23 @@ static void draw_career(void){
     if(staff_edit && arc_tick%16<8)ink(230+strlen(staff_text)*12,84,10,2,h+14);
     label(478,76,1,254,"GRADO %d   %s",r,grades[r]);
     ink(230,98,392,6,36);
-    int len=r==5?392:392*(p->xp-levels[r])/(levels[r+1]-levels[r]);
+    int len=career_bar(r,p->xp);
     ink(230,98,len,6,h+9);
     if(len)ink(230+(arc_tick*3)%len,98,1,6,15);
     label(230,113,1,46,"%u XP",p->xp);
-    if(r<5)label(345,113,1,142,"PROSSIMO  %s  /  %d XP",grades[r+1],levels[r+1]);
-    for(int i=0;i<3;i++){
+    if(r<5)label(345,113,1,142,"PROSSIMO  %s  /  %u XP",grades[r+1],levels[r+1]);
+    struct Thing *field=arc_person(a);
+    int deployed=field && field->Health>0 && a<playable_agents;
+    if(deployed){
+        Uint32 total=victory_xp(a);
+        int next=grade_for_xp(total),end=career_bar(r,total);
+        for(int x=len;x<end;x+=4)ink(230+x,98,SDL_min(2,end-x),6,254);
+        if(next>r)label(230,124,1,254,"SE VINCI ORA  %u XP   /   PROMOZIONE A %s",total,grades[next]);
+        else if(r<5)label(230,124,1,254,"SE VINCI ORA  %u XP   /   MANCANO %u XP PER %s",total,levels[r+1]-total,grades[r+1]);
+        else label(230,124,1,254,"SE VINCI ORA  %u XP   /   GRADO MASSIMO",total);
+    }
+    if(staff_damage)draw_career_damage(a);
+    else for(int i=0;i<3;i++){
         int x=230+i*132;
         ink(x,134,127,45,33);
         label(x+7,141,1,44,"%s",i==0?"VITTORIE":i==1?"NEMICI ELIMINATI":"PERSUASIONI");
@@ -152,13 +193,12 @@ static void draw_career(void){
     label(241,253,1,142,"%s%s",part_info[p->module],p->module?" %":"");
     if(p->role)label(241,266,1,r>=3?254:43,"%s  %s",r>=3?"VETERANO":"DAL GRADO 3",perks[p->role]);
     if(staff_free())label(230,287,1,29,"SALVA LA CAMPAGNA PER CONSERVARE LE MODIFICHE");
-    else label(230,287,1,254,"SE SOPRAVVIVI E VINCI  +%d XP   /   %u NEMICI   %u PERSUASI",duty_xp(a),duty[a].kills,duty[a].voices);
+    else if(deployed)label(230,287,1,254,"SE SOPRAVVIVI E VINCI  +%u XP   /   %u NEMICI   %u PERSUASI",victory_xp(a)-p->xp,duty[a].kills,duty[a].voices);
     if(staff_edit)label(24,307,1,254,"A-Z  0-9  SPAZIO  TRATTINO     INVIO  CONFERMA    ESC  ANNULLA    VUOTO  NOME ORIGINALE");
     else if(!staff_free() && !*arc_msg)
         label(230,306,1,142,"COMPONENTI SE VINCI  +%u / 4   RECLUTE DI FAZIONE %u",duty_parts(a),duty[a].recruits);
     else label(24,307,1,46,"%.80s",arc_msg);
-    struct Thing *field=arc_person(a);
-    if(field && field->Health>0 && field->U.UPerson.MaxHealth>0 && a<playable_agents){
+    if(deployed && field->U.UPerson.MaxHealth>0){
         const PlayerInfo *pl=players+local_player_no;
         int care=squad_care(pl),after=projected_wounds(pl,a,care);
         label(18,350,1,after?222:142,"SALUTE %d/%d   SE VINCI ORA   RECUPERO %d > %d VITT.   %s",
@@ -182,6 +222,7 @@ static void career_key(SDL_Keycode k){
     }
     if(k==SDLK_LEFT || k==SDLK_RIGHT){arc_agent=(arc_agent+(k==SDLK_RIGHT?1:3))%4;arc_select();return;}
     if(!arc_roster(arc_agent))return;
+    if(k==SDLK_d)staff_damage=!staff_damage;
     if(k==SDLK_n){staff_edit=1;strcpy(staff_text,p->alias);}
     if(k==SDLK_v)p->face=(p->face+1)%8;
     if(k==SDLK_t)p->tint=(p->tint+1)%6;

@@ -29,11 +29,14 @@ static void arc_present(int width,int height,int menu){
     glPixelStorei(GL_UNPACK_ROW_LENGTH,pitch);glBindTexture(GL_TEXTURE_2D,old);glActiveTexture(unit);
     glViewport(0,0,width,height);
 }
+static void arc_draw(void){
+    arc_frame();
+    if(arc_tab==4)draw_workshop();else if(arc_tab==3)draw_clinic();else if(arc_tab==2)draw_career();else if(arc_tab)draw_squad();else draw_awards();
+}
 static void arc_panel(int w,int h){
     // Synchronise the squad portrait scan line across verification resolutions.
     arc_tick=verify && frames>=134?(frames>=150?frames-150:frames-134):(int)(SDL_GetTicks()/48);
-    arc_frame();
-    if(arc_tab==4)draw_workshop();else if(arc_tab==3)draw_clinic();else if(arc_tab==2)draw_career();else if(arc_tab)draw_squad();else draw_awards();
+    arc_draw();
     arc_present(w,h,1);
 }
 static void arc_toast(int w,int h,int id,unsigned elapsed){
@@ -92,8 +95,9 @@ static void arc_capture(int w,int h){
         if(frames==147)arc_agent=0;
         if(frames==150){
             duty[0]=(Sortie){.kills=2,.voices=1,.recruits=1};
-            *member(0)=(Career){.alias="VESPERO",.role=4,.module=2,.xp=866,.wins=7,.kills=16,.voices=9};
+            *member(0)=(Career){.alias="VESPERO",.role=4,.module=2,.xp=974,.wins=7,.kills=16,.voices=9};
         }
+        if(frames==190)arc_key(SDLK_d);
         if(frames==122)arc_choice=0;
         arc_panel(w,h);
     }
@@ -183,7 +187,7 @@ int __wrap_SDL_PollEvent(SDL_Event *event){
     int ok=__real_SDL_PollEvent(event);
     if(!ok || !event || !context || !window || !frames || event->type!=SDL_KEYDOWN ||
        event->key.keysym.sym!=SDLK_F9 || !(event->key.keysym.mod&KMOD_SHIFT) || event->key.repeat || !arc_active())return ok;
-    bench_confirm=0;staff_edit=0;kit_source=0;arc_load();arc_prepare();arc_select();clinic_select();
+    bench_confirm=0;staff_edit=staff_damage=0;kit_source=0;arc_load();arc_prepare();arc_select();clinic_select();
     if(!arc_program)return ok;
     if(arc_read<arc_write){arc_tab=0;arc_group=arc_queue[arc_read]/8;arc_choice=arc_queue[arc_read]%8;}
     int open=1;
@@ -216,7 +220,7 @@ int __wrap_SDL_PollEvent(SDL_Event *event){
                 if(arc_tab==4)bench_click(event->button.button,x,y);
                 if(arc_tab==3)clinic_click(event->button.button,x,y);
                 if(event->button.button!=SDL_BUTTON_LEFT)continue;
-                if(y>7 && y<35 && x>=150 && x<635){arc_tab=(x-150)/97;bench_confirm=0;clinic_select();arc_confirm=0;arc_msg="";}
+                if(y>7 && y<32 && x>=150 && x<635){arc_tab=(x-150)/97;bench_confirm=0;clinic_select();arc_confirm=0;arc_msg="";}
                 if(!arc_tab && y>=87 && x>=16 && x<170 && y<307)arc_group=(y-87)/20;
                 if(!arc_tab && y>=87 && y<232 && x>=184 && x<618)arc_choice=(y-87)/75*4+(x-184)/110;
                 if(arc_tab==1 && y>=84 && y<106 && x>=16 && x<348)arc_key(SDLK_1+(x-16)/112);

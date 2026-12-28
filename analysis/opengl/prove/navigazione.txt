@@ -1,6 +1,8 @@
 PASS native collision scan preserves a second wall in either order
 PASS selective movement, width, floor, delayed entry, exit, network exclusion
+PASS inactive guards skip breach reaction, retreat and fire until recovery
 PASS hostile only, retreat, flank, unique turn, targeting, obstruction, destruction and restart
+PASS knocked-out and off-map agents consume no route search or retry delay
 PASS doorway yield resumes after twelve waits, ignores other floors and inactive peers, times out at thirteen
 PASS squad splits between breaches, shares sole crossing, releases changed orders and passed openings
 PASS changed destinations bypass retry delay, unchanged failed orders stay throttled

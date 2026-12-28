@@ -14,6 +14,12 @@ Per distribuire la squadra, apri due brecce vicine e manda due agenti verso punt
 
 I compagni possono preferire varchi diversi. Un combattente vicino all'imbocco ha precedenza su chi sta arrivando. Il controllo considera i compagni a piedi entro 52 unità di quota dal varco ed esclude quelli privi di sensi o fuori mappa. Chi cede il passo può aspettare fino a 12 tentativi senza perdere il percorso. Quando il passaggio si libera, può ripartire prima che il gioco verifichi se è rimasto fisicamente bloccato. Alla tredicesima attesa consecutiva il pianificatore abbandona il percorso e può cercarne un altro. Il contraccolpo e la ritirata per la perdita di una copertura hanno priorità. Il gioco conserva la verifica finale di ogni passo, compresi gli urti con altri personaggi. I combattenti si orientano verso il bersaglio passando per le direzioni intermedie, lasciando al motore il controllo della posa di sparo. Le pose di camminata, frenata e rotazione seguono lo spostamento effettivo. Il terreno conserva per pochi istanti impronte alternate, granelli e sbuffi di polvere.
 
+### Perdita di sensi e rientro
+
+Con `--ambiente` una guardia che perde conoscenza durante una ritirata interrompe il movimento tattico e il tiro attraverso la breccia. Se il varco si apre mentre è già priva di sensi, la guardia non avvia la reazione. Le stesse regole valgono per i personaggi temporaneamente fuori mappa.
+
+Il pianificatore esclude questi personaggi prima di assegnare le due ricerche disponibili per turno. Un agente con un ordine di movimento non accumula quindi un nuovo ritardo di 18 turni mentre è incosciente. Al rientro il gioco ricontrolla identità, gruppo, destinazione e durata del percorso. Un ordine cambiato, un percorso scaduto o un ostacolo possono comunque richiedere un nuovo calcolo.
+
 ## Portata e limiti
 
 Il pianificatore A* lavora su una griglia locale di 25 × 25 punti distanti 192 unità, con due punti aggiuntivi ai lati di ciascuna apertura vicina. Valuta larghezza e quota, scarta incendi e ingombri solidi degli arredi e aumenta il costo delle macerie. Per ogni turno vengono valutati al massimo due personaggi. Ogni ricerca verso una posizione candidata ha un limite di 320 espansioni. Il movimento ricontrolla il tratto immediato. Un incendio, un blocco prolungato o un bersaglio spostato di almeno 240 unità possono richiedere un nuovo calcolo.

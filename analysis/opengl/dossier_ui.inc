@@ -20,8 +20,15 @@ static void arc_frame(void){
         if(i==arc_tab)ink(x,30,94,2,174);
     }
     ink(0,329,640,31,19);ink(0,329,640,1,166);
-    if(staff_fault)label(14,318,1,222,"DATI CARRIERA NON DISPONIBILI - CONTROLLA IL FILE");
-    else if(arc_fault || arc_dirty)label(14,318,1,222,"PROFILO NON SCRITTO - CONTROLLA IL FILE");
+    // Reserve a strip under the tabs so alerts never displace field controls.
+    if(staff_fault || arc_fault || arc_dirty){
+        ink(0,32,AW,12,19);ink(0,44,AW,1,staff_fault || arc_fault?222:254);
+        if(staff_fault)label(14,35,1,222,"SLOT %d   %s",staff_fault_slot,
+            staff_fault==STAFF_WRITE_FAILED?"CARRIERA NON SALVATA":"DATI CARRIERA NON DISPONIBILI");
+        int x=staff_fault?344:14;
+        if(arc_fault)label(x,35,1,222,"PROFILO NON LETTO - SCRITTURA BLOCCATA");
+        else if(arc_dirty)label(x,35,1,254,"PROFILO IN ATTESA DI SALVATAGGIO");
+    }
 }
 // Compare by unlock time, then by badge number for simultaneous awards.
 static int award_before(int a,int b){
@@ -134,7 +141,7 @@ static void draw_squad(void){
     label(374,261,1,arc_confirm?254:175,"%s",arc_confirm?"INVIO PER CONFERMARE LA SPESA":status?status:"INVIO PER ACQUISTARE LE MANCANZE");
     label(374,278,1,kit_balance<0?222:142,"EXTRA %d   %s %lld CR",kit_slots-j,
         kit_balance<0?"MANCANO":"RESIDUO",kit_balance<0?-kit_balance:kit_balance);
-    if(!arc_fault && !arc_dirty)label(20,312,1,254,"%s",arc_msg);
+    label(20,312,1,254,"%s",arc_msg);
     label(16,337,1,143,"1 2 3  PROFILO   SU GIU  ARMA   + -  QUANTITA   S  SALVA    C  COPIA DOTAZIONE   P  SUGGERISCI");
     label(16,349,1,29,"B COPIA  V INCOLLA  Z ANNULLA  Y RIPETI  F ADATTA  R PIANO  INVIO ACQUISTO  TAB CARRIERA  ESC");
     if(kit_source)label(480,312,1,142,"BOZZA DA AGENTE %02d",kit_source);

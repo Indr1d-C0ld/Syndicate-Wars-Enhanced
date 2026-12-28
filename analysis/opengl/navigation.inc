@@ -146,7 +146,7 @@ static int plan_path(struct Thing *t,NavPoint goal,Route *out,int busy){
     return 0;
 }
 static int combat_target(struct Thing *t){
-    if(t->Type!=TT_PERSON || (t->Flag2&TgF2_KnockedOut) || !t->PTarget || t->U.UPerson.Within || !defender(t) ||
+    if(t->Type!=TT_PERSON || !t->PTarget || t->U.UPerson.Within || !defender(t) ||
        (t->State!=PerSt_KILL_PERSON && t->State!=PerSt_AGENT_DEFENSIVE &&
         t->State!=PerSt_NONE && t->State!=PerSt_BLOCK_PERSON))return 0;
     struct Thing *dst=t->PTarget;
@@ -164,9 +164,8 @@ static int needs_distance(struct Thing *t){
     return t->U.UPerson.MaxHealth>0 && t->Health*3<=t->U.UPerson.MaxHealth;
 }
 static int route_valid(struct Thing *t,Route *r){
-    if(!r->count || env_tick>=r->until || t->Type!=TT_PERSON || t->Health<=0 ||
-       (t->Flag&(TngF_Destroyed|TngF_InVehicle|TngF_StandOnVehicle|TngF_Unkn4000)) || t->U.UPerson.OnFace ||
-       (t->Flag2&(TgF2_KnockedOut|TgF2_ExistsOffMap)) || r->uid!=t->U.UPerson.UniqueID || r->group!=t->U.UPerson.EffectiveGroup)return 0;
+    if(!r->count || env_tick>=r->until || !tactical_walker(t) ||
+       r->uid!=t->U.UPerson.UniqueID || r->group!=t->U.UPerson.EffectiveGroup)return 0;
     if(!r->target)return point_order(t) && nav_dist(ordered_point(t),r->goal)<1;
     return r->withdraw==needs_distance(t) && combat_target(t)==r->target && t->PTarget->U.UPerson.UniqueID==r->target_uid &&
            nav_dist(nav_pos(t->PTarget),r->focus)<240;
@@ -298,8 +297,7 @@ static void navigation_step(void){
         if(nav_cursor>=THINGS_LIMIT)nav_cursor=1;
         struct Thing *t=things+id;
         Route *r=routes+id;
-        if(t->Type!=TT_PERSON || t->Health<=0 || t->U.UPerson.OnFace ||
-           (t->Flag&(TngF_Destroyed|TngF_InVehicle|TngF_StandOnVehicle|TngF_Unkn4000)) || active_retreat(t))continue;
+        if(!tactical_walker(t) || active_retreat(t))continue;
         if(route_valid(t,r))continue;
         // A new player destination supersedes the old search cooldown.
         if(env_tick<r->retry && r->uid==t->U.UPerson.UniqueID &&

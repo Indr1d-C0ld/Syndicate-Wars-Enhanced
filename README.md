@@ -42,6 +42,8 @@ A local A* planner compares street routes with paths through breaches. It checks
 
 **Squad movement.** Give two agents movement orders beyond a breached wall and the second can take a nearby opening to avoid queuing. They can still share a single passable breach. Agents waiting their turn resume when the opening clears. An unconscious teammate or one on another floor no longer holds the queue. If you change the destination, the planner can look for another crossing on its next available turn, even if the previous search failed.
 
+**Incapacitated combatants.** An unconscious or off-map guard cannot react to a breach, retreat or fire through the opening. Agents in either state leave both of the planner’s route searches per turn available to active units. When an agent recovers, the planner can consider a standing order without a retry delay caused by a search while unconscious.
+
 **Opening a route.** You can issue a move order before a breach is ready. If the order is still active and the first search failed, a nearby opening wide enough for the agent prompts another search. Agents already following a valid route stay on it.
 
 Up to four armed enemies in the same faction can coordinate around an agent they have already acquired. One holds the front while the others look for positions on the two flanks and behind the target. A moving target, an obstruction or loss of allegiance can invalidate a route. Existing mission logic still governs target acquisition.
@@ -70,7 +72,7 @@ Press **Shift + F9** at the base or in a single-player mission. Use **Tab** to c
 
 | Career | Cybernetic clinic |
 | --- | --- |
-| ![Career page with portrait, experience and specialization](analysis/grafica/dossier-carriera.png) | ![Implant diagnostics and body diagram](analysis/grafica/dossier-innesti.png) |
+| ![Vespero’s projected promotion to Elite at 1,100 XP](analysis/grafica/dossier-carriera.png) | ![Implant diagnostics and body diagram](analysis/grafica/dossier-innesti.png) |
 | Track identity, experience and specialisation. | Review costs, compatibility, recovery time and active modules. |
 | **Weapon workshop** | **Achievements** |
 | ![Weapon workshop showing a detailed pixel-art minigun](analysis/grafica/dossier-officina.png) | ![Achievements grid with locked and unlocked icons](analysis/grafica/dossier-traguardi.png) |
@@ -83,6 +85,12 @@ Press **Shift + F9** at the base or in a single-player mission. Use **Tab** to c
 **Achievement history.** In Traguardi, press **U** to find the latest medal after a notification. **J** selects the previous unlock and **K** the next, even across categories. Both start at the latest unlock if you select a locked tile. SBLOCCO shows the medal’s position among earned medals, oldest first. Medals earned in the same second are ordered by number. Navigation stops at either end and uses the dates already stored in your local profile.
 
 The career page shows recovery time and each role’s veteran perk. After a successful mission, agents at or below half health need one more victory to recover, or two at or below a quarter. Reserve agents recover as well. The SWID005 sidecar reads SWID001–004. Keep a backup before saving a campaign with this build, since previous builds cannot read SWID005.
+
+**Promotion forecast.** During a mission, open **Carriera** and select an agent with ← or →. The striped section of the bar shows the XP at stake. **SE VINCI ORA** shows the total the agent would keep if they survived a victory, along with the new rank or the XP still needed to reach it. In the screenshot, Vespero starts at 974 XP. Two qualifying kills and one persuasion would earn 126 XP, just enough to reach Elite. The new rank’s bonuses take effect after victory.
+
+**Damage by weapon type.** In Carriera press **D** to see how the active role and module at the agent’s current rank affect damage dealt (**INFLITTI**) and taken (**SUBITI**). Use ← or → to compare agents. At the base, change roles with **R** and modules with **M**. A veteran marksman with Optics deals 25% more damage with a long-range rifle but takes 5% more from Uzis and miniguns. The table excludes implants, trauma and workshop tuning. Press **D** again to return to the career counters.
+
+![Damage dealt and taken by Vespero with the Optics module](analysis/grafica/dossier-danni.png)
 
 **Recovery forecast.** During a mission, Carriera shows the selected agent’s health and the number of victories still needed for recovery if you win now. A surviving veteran in Support removes two steps of existing recovery instead of one. New wounds are applied afterwards. For example, finishing at 25% health still leaves two steps even with veteran care. The preview does not change the agent’s condition.
 
@@ -157,7 +165,7 @@ Designs are shared across the campaign. Research stages cost 1, 3 and 5 componen
 
 **Emergency power.** During a mission, select an enabled circuit in Innesti and press P. If the whole bank would drain the selected reserve, only that circuit and its attached modules can draw power. The energy margin and the cost of the selected circuit are shown separately. A damaged or unaffordable circuit stays off. In group mode, the full bank resumes automatically when there is enough energy. Press P again to clear the priority. Each agent starts a new mission with no priority.
 
-**Power controls with the mouse.** In a mission, left-click a zone in Innesti or a branch in Moduli, then use the buttons below the diagnostic panel. **P** sets priority, **I** isolates the circuit, **B** cycles the reserve, and **S** suspends or resumes power. **U** becomes available on standby. Highlighted buttons show the current settings. If a profile warning occupies this row, use the keyboard shortcuts.
+**Power controls with the mouse.** In a mission, left-click a zone in Innesti or a branch in Moduli, then use the buttons below the diagnostic panel. **P** sets priority, **I** isolates the circuit, **B** cycles the reserve, and **S** suspends or resumes power. **U** becomes available on standby. Highlighted buttons show the current settings. These buttons remain available when a save alert appears.
 
 **Switch a circuit directly.** During a mission, right-click a row in Innesti or Moduli to select it and toggle its circuit, just like pressing **Space**. Branches that share a circuit switch together. For example, turning off Eyes also cuts power to the neural branch. Switching off takes effect immediately and clears priority and isolation for that circuit. Switching on requests power at the next eligible pulse. Right-clicking the body diagram only selects a zone. In the cryo lab, right-clicking a row still opens the treatment comparison.
 
@@ -310,7 +318,13 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 
 Back up existing profiles and campaign saves before testing. The launcher sets `XDG_CONFIG_HOME` to `analysis/work/profiles-gl` for the GL build. The Dossier uses SDL's preference directory, typically `~/.local/share/Melchior/SyndWars/` on Linux. Keep `dossier.dat` and its agent sidecars together with the corresponding campaign saves.
 
+**Save alerts.** The strip below the five tabs identifies the affected career slot. `DATI CARRIERA NON DISPONIBILI` means the companion file could not be loaded. `CARRIERA NON SALVATA` means it could not be written. Slot 0 is for mortal mode. A separate message distinguishes a pending profile save from an unreadable profile with writes blocked. Both alerts can appear at the same time.
+
+![Simulated career and profile alerts with power controls still available](analysis/grafica/dossier-avviso-carriera.png)
+
 If the Dossier shows `DATI CARRIERA NON DISPONIBILI` after loading, keep the affected slot intact. The game can load the base campaign even when the companion file fails validation. Research that skips a prerequisite, unknown projects or more than 9,999 components invalidate that file. The Dossier then starts with neutral career data. Restore a matching backup of the campaign and its `.agents-<slot>` file before saving over that slot.
+
+**Career recovery.** If you save to a slot whose companion file was rejected during this session, the Dossier preserves that file with a suffix such as `.rejected-1` before replacing it. Saving to a different slot keeps the protection in place. Earlier copies remain intact. If the file system prevents hard links, the original stays in place and the Dossier reports an error. The native campaign is saved separately and may already have changed. Recovery still requires a matching campaign backup.
 
 - **Missing pack** — run `./analysis/genera-materiali.sh` from the repository root.
 - **Missing maps or language** — check the target of `analysis/work/port` and confirm that the original port can load your installation.
@@ -329,7 +343,7 @@ Run the following from the repository root after building.
 ./analysis/verifica-clinica.sh 1280x720
 ```
 
-The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also checks the Squadra panel with the portrait scan line at the same animation step in all three captures.
+The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also compares the Squadra portrait, the promotion forecast in Carriera and the damage table at matching animation steps.
 
 Run `./analysis/verifica-meteo.sh all` for the [weather checks at three resolutions](analysis/opengl/prove/meteo.txt). The weather test requires X11, OpenGL, installed game data and FFmpeg. It forces rain and snow for the preview and saves PNGs in `analysis/work`. It also runs the Dossier checks with a temporary profile.
 
@@ -384,6 +398,8 @@ La ricerca locale A* considera brecce, pendenze, fuoco, arredi caduti e lastre a
 
 **Movimento di squadra.** Se ordini a due agenti di superare un muro, il secondo può scegliere una breccia vicina per evitare la coda. Se resta un solo varco praticabile possono condividerlo. Chi aspetta riparte appena si libera il passaggio. Un compagno privo di sensi o su un altro piano non trattiene la fila. Se cambi destinazione, il pianificatore può cercare un altro passaggio al primo turno disponibile anche dopo una ricerca fallita.
 
+**Combattenti fuori gioco.** Una guardia priva di sensi o fuori mappa non reagisce a una breccia, non arretra e non spara attraverso il varco. Un agente in queste condizioni lascia liberi entrambi i posti disponibili per la ricerca dei percorsi a ogni turno. Quando torna operativo, il pianificatore può valutare l’ordine ancora valido senza il ritardo di un tentativo fallito durante l’incoscienza.
+
 **Apertura di un passaggio.** Puoi dare un ordine di movimento mentre si apre una breccia. Se la prima ricerca fallisce e l’ordine resta attivo, il pianificatore riprova appena si apre un varco vicino abbastanza largo per l’agente. Chi ha già un percorso valido lo mantiene.
 
 Fino a quattro avversari della stessa fazione possono attaccare dai fianchi e alle spalle un bersaglio già acquisito. Un difensore a un terzo della salute o meno confronta tre direzioni di ritirata. Preferisce una diagonale sgombra alle macerie alle sue spalle. A parità di terreno arretra in linea retta. I compagni con armi automatiche possono coprire lo spostamento con raffiche brevi se il bersaglio è in gittata e la linea di tiro è libera.
@@ -408,7 +424,7 @@ Premi **Maiusc + F9** alla base o durante una missione in singolo. Tab cambia pa
 
 | Carriera | Officina |
 | --- | --- |
-| ![Carriera e specializzazione dell’agente](analysis/grafica/dossier-carriera.png) | ![Preventivo per due armi dello stesso agente](analysis/grafica/dossier-revisione.png) |
+| ![Promozione prevista di Vespero a Elite con 1100 XP](analysis/grafica/dossier-carriera.png) | ![Preventivo per due armi dello stesso agente](analysis/grafica/dossier-revisione.png) |
 
 **Traguardi** raccoglie 88 obiettivi in 11 categorie. **Squadra** conserva tre piani per ciascuna delle quattro posizioni. Le configurazioni del posto restano disponibili quando cambi agente. Acquisti e interventi consumano crediti della campagna.
 
@@ -431,6 +447,12 @@ Premi **Maiusc + F9** alla base o durante una missione in singolo. Tab cambia pa
 **Carriera** segue invece la persona. A fine missione vinta, chi torna con il 50% di salute o meno necessita di una vittoria per guarire. Al 25% o meno ne servono due. È possibile schierare comunque l’agente, con una penalità al passo del 6% per vittoria residua. Il recupero avanza anche in riserva.
 
 A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle automatiche, Infiltrazione dimezza la penalità da convalescenza e Supporto raddoppia il recupero della squadra se lo specialista sopravvive. Tiratore porta al 70% la soglia d’usura per il rischio di inceppamento del fucile. Sabotaggio elimina l’usura aggiuntiva delle cariche speciali.
+
+**Promozione prevista.** In missione apri **Carriera** e scegli un agente con ← o →. La parte tratteggiata della barra indica gli XP in gioco. **SE VINCI ORA** mostra il totale che l’agente conserverebbe se sopravvivesse, con il nuovo grado o gli XP ancora necessari per raggiungerlo. Nell’immagine Vespero parte da 974 XP. Con due eliminazioni valide e una persuasione guadagnerebbe 126 XP, esattamente quanto serve per raggiungere Elite. I bonus del nuovo grado si attivano dopo la vittoria.
+
+**Danni per tipo di arma.** In Carriera premi **D** per vedere come il ruolo e il modulo attivi al grado attuale modificano i danni inflitti e subiti. Cambia agente con ← o →. Alla base puoi anche provare altri ruoli con **R** e moduli con **M**. Un Tiratore veterano con Ottica infligge il 25% in più col fucile di precisione, ma subisce il 5% in più da Uzi e minigun. La tabella esclude innesti, traumi e regolazioni dell’Officina. Premi di nuovo **D** per tornare alle statistiche.
+
+![Danni inflitti e subiti da Vespero con il modulo Ottica](analysis/grafica/dossier-danni.png)
 
 **Previsione di convalescenza.** In missione, Carriera mostra la salute dell’agente e quante vittorie servirebbero ancora per recuperare se vincessi adesso. Un veterano di Supporto superstite riduce di due passi anziché uno la convalescenza già in corso. Le nuove ferite vengono considerate dopo le cure. Concludere al 25% di salute lascia quindi due passi di recupero anche con il veterano. La previsione non modifica le condizioni dell’agente.
 
@@ -474,7 +496,7 @@ Apri il criolaboratorio e seleziona **04 Innesti**. I cinque circuiti nativi ali
 
 **Riserva regolabile.** In missione premi **B** in Innesti per passare dal 10% al 25%, poi al 50% e di nuovo al 10%. La scelta vale per il singolo agente e si azzera a fine missione. Alza la soglia per conservare energia per le armi. Anche il circuito prioritario rispetta la soglia. Con capacità 1.000, energia 270 e riserva al 25%, restano 20 unità per gli innesti. Il margine cambia subito, il consumo dal prossimo impulso. La riserva limita solo gli innesti.
 
-**Alimentazione con il mouse.** In missione seleziona con un clic sinistro una zona in Innesti o un ramo in Moduli, poi usa i pulsanti sotto il pannello diagnostico. **P** assegna la priorità, **I** isola il circuito, **B** cambia la riserva e **S** sospende o riattiva l’alimentazione. **U** diventa disponibile durante la sospensione. I pulsanti evidenziati indicano le impostazioni attive. Se la riga ospita un avviso sul profilo, usa i tasti corrispondenti.
+**Alimentazione con il mouse.** In missione seleziona con un clic sinistro una zona in Innesti o un ramo in Moduli, poi usa i pulsanti sotto il pannello diagnostico. **P** assegna la priorità, **I** isola il circuito, **B** cambia la riserva e **S** sospende o riattiva l’alimentazione. **U** diventa disponibile durante la sospensione. I pulsanti evidenziati indicano le impostazioni attive. I pulsanti rimangono utilizzabili anche quando compare un avviso di salvataggio.
 
 **Commutazione diretta.** In missione fai clic destro su una riga di Innesti o Moduli per selezionarla e commutare il circuito, come con **Spazio**. I rami che condividono il circuito cambiano insieme. Per esempio, spegnere Occhi toglie corrente anche al ramo neurale. Lo spegnimento è immediato e annulla priorità e isolamento della zona. La riaccensione richiede corrente al prossimo impulso utile. Il clic destro sulla figura anatomica seleziona soltanto la zona. Nel criolaboratorio il clic destro sulla riga continua ad aprire il confronto delle cure.
 
@@ -588,7 +610,13 @@ Prima di usare una nuova build, conserva una copia del profilo e della campagna.
 
 Il formato del gioco rimane invariato. Il file complementare SWID005 conserva laboratorio, moduli, traumi, cicatrici e usura. Legge SWID001–004. I dati mancanti partono da valori neutri. Le build precedenti non leggono SWID005. Salva la campagna dopo acquisti e modifiche.
 
+**Avvisi di salvataggio.** La fascia sotto le cinque schede indica lo slot della carriera interessata. `DATI CARRIERA NON DISPONIBILI` indica un problema di lettura. `CARRIERA NON SALVATA` indica che la scrittura del file complementare è fallita. Lo slot 0 è quello della modalità mortale. Un messaggio separato distingue il profilo in attesa di salvataggio da un profilo illeggibile con scrittura bloccata. Entrambi gli avvisi possono comparire insieme.
+
+![Simulazione di due avvisi con i pulsanti di alimentazione ancora disponibili](analysis/grafica/dossier-avviso-carriera.png)
+
 Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conserva lo slot originale. La campagna base può caricarsi anche quando il file complementare non supera i controlli. Progetti sconosciuti, ricerche prive di prerequisiti o più di 9.999 componenti invalidano il file. In questo caso il Dossier parte con i dati di carriera azzerati. Prima di sovrascrivere lo slot, ripristina la campagna e il relativo file `.agents-<slot>` dalla stessa copia di sicurezza.
+
+**Protezione della carriera.** Se salvi di nuovo nello slot di un file rifiutato durante la sessione, il Dossier conserva il vecchio file con un suffisso come `.rejected-1` prima di sostituirlo. Un salvataggio in un altro slot lascia attiva la protezione. Le copie esistenti restano intatte. Se il disco impedisce di creare il collegamento fisico, il vecchio file resta al suo posto e il Dossier segnala l’errore. La campagna nativa viene salvata separatamente e può essere già cambiata. Per recuperare i dati serve ancora una copia della campagna corrispondente.
 
 ### Verifiche e limiti
 
@@ -596,7 +624,7 @@ Dopo una modifica ai sorgenti chiudi il gioco ed esegui `./analysis/compila-gl.s
 
 Con `./analysis/verifica-meteo.sh all` puoi ripetere le [prove di pioggia e neve](analysis/opengl/prove/meteo.txt) alle tre risoluzioni.
 
-Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Verifica anche il pannello Squadra con la linea di scansione del ritratto allo stesso passo di animazione nelle tre catture.
+Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Confronta anche il ritratto in Squadra, la previsione di promozione in Carriera e la tabella dei danni allo stesso passo di animazione.
 
 Gli [script di prova](#verification) controllano balistica, tattica, macerie, salvataggi e resa grafica. Le prove OpenGL richiedono dati installati, X11, driver compatibile e FFmpeg. Le immagini di esempio usano squadre e condizioni controllate. I test coprono singole meccaniche e scene. La campagna completa resta da verificare. Per percorsi lunghi, quote elevate e veicoli rimane il comportamento del port. La simulazione urbana aggiuntiva esclude multigiocatore e replay.
 

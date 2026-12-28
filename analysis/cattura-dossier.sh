@@ -15,7 +15,7 @@ grep -q '^GL dossier entries=88 count=30 role=1$' "$log"
 grep -q '^GL VGA frame=240 .*outside=0 HUD mismatches=0' "$log"
 grep -E '^GL bionics|^GL workshop|^GL cyber|^GL career|^GL dossier|^GL VGA |^GL compare frame=240' "$log" >opengl/prove/dossier.txt
 python3 verifica-clinica.py | tee -a opengl/prove/dossier.txt
-for pair in 114:traguardi 125:riservato 142:squadra 083:notifica 175:carriera; do
+for pair in 114:traguardi 125:riservato 142:squadra 083:notifica 175:carriera 205:danni; do
     ffmpeg -y -loglevel error -i "$dir/dossier-${pair%:*}.bmp" -vf vflip -frames:v 1 "grafica/dossier-${pair#*:}.png"
 done
 ffmpeg -y -loglevel error -framerate 125/8 -start_number 60 -i "$dir/dossier-%03d.bmp" -frames:v 50 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 10 -movflags +faststart grafica/dossier-notifica.mp4
@@ -26,6 +26,7 @@ ffmpeg -y -loglevel error -start_number 143 -i "$dir/dossier-%03d.bmp" -vf 'vfli
 grep -q '^GL cyber clinic' "$log"
 ffmpeg -y -loglevel error -i "$dir/confronto-cure.bmp" -frames:v 1 grafica/dossier-confronto-cure.png
 ffmpeg -y -loglevel error -i "$dir/fisioterapia.bmp" -frames:v 1 grafica/dossier-fisioterapia.png
+ffmpeg -y -loglevel error -i "$dir/avviso-carriera.bmp" -frames:v 1 grafica/dossier-avviso-carriera.png
 ffmpeg -y -loglevel error -i "$dir/clinica-016.bmp" -vf vflip -frames:v 1 grafica/dossier-sospensione.png
 ffmpeg -y -loglevel error -i "$dir/clinica-037.bmp" -vf vflip -frames:v 1 grafica/dossier-innesti.png
 ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/clinica-%03d.bmp" -frames:v 80 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 9 -movflags +faststart grafica/dossier-innesti.mp4

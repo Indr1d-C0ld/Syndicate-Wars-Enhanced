@@ -61,6 +61,8 @@ Premi due volte Tab da Traguardi. Le frecce orizzontali cambiano agente. **N** m
 
 Ogni missione vinta dà 100 XP ai superstiti presenti. Ciascuno riceve anche 8 XP per ogni nemico delle fazioni principali eliminato direttamente e 10 per ogni persuasione riuscita, fino a cinque di ciascun tipo. Le statistiche registrano anche le azioni oltre il limite. Le eliminazioni di civili non danno XP. Il Dossier in missione mostra una stima condizionata alla vittoria. Una sconfitta non consolida le azioni. La morte rimuove la carriera dell'agente. I traguardi globali già ottenuti restano.
 
+**Promozione prevista.** In Carriera la barra piena indica gli XP acquisiti nel grado attuale. Le strisce gialle mostrano quanto avanzerebbe l’agente in caso di vittoria, fino al bordo della barra. La riga **SE VINCI ORA** riporta il totale previsto anche se supera la soglia, il grado che raggiungeresti o quanti XP mancherebbero ancora. A Leggenda resta visibile il totale, fino al limite di 10.000.000 XP. La previsione usa lo stesso calcolo del rientro e lascia invariati i bonus della missione in corso. Per esempio, un agente di Supporto che diventa Veterano al rientro potrà raddoppiare le cure dalla missione successiva.
+
 Ogni vittoria assegna un componente alla squadra. Ogni agente schierato può ottenerne fino a quattro in più con eliminazioni valide o persuadendo membri di fazioni provenienti da altri gruppi. Contano agenti, zeloti, alti sacerdoti e punk. I civili non forniscono componenti. La pagina **Carriera** mostra la quota prevista per ciascun agente. Per esempio, se persuadi tre bersagli validi senza sparare e gli altri agenti non contribuiscono, alla vittoria ottieni quattro componenti. La scorta del laboratorio arriva a 9.999 componenti.
 
 | Grado | XP | Effetto |
@@ -82,6 +84,10 @@ Ogni vittoria assegna un componente alla squadra. Ogni agente schierato può ott
 | Sabotaggio | RAP +15%, altre armi −3%, danni subiti da RAP −12% |
 
 I moduli sono regolazioni personali applicate ai tipi di colpo. Alimentatore dà +8% a Uzi e minigun, Ottica +10% al fucile di precisione, Condensatore +9% a laser, elettrolaser e fascio. Ogni modulo specializzato penalizza gli altri colpi del 4%. Standard è neutro. I modificatori si sommano dopo le resistenze native e prima dello scudo, con arrotondamento agli interi. Si applicano ai colpi contro persone attribuiti dal motore, esclusi i colpi fra membri della squadra. Veicoli, edifici e danni ambientali senza autore conservano le regole originali. La soglia energetica per iniziare una persuasione rimane invariata.
+
+**Danni per tipo di arma.** In Carriera premi **D** per alternare i contatori e la [tabella dei danni](grafica/dossier-danni.png). Ogni colonna somma gli effetti attivi di ruolo e modulo al grado attuale. AUTOM. comprende Uzi e minigun, FUCILE indica il fucile di precisione, LASER comprende anche elettrolaser e fascio. RAP ha una colonna dedicata. ALTRO raggruppa i restanti tipi di colpo. Per INFLITTI conviene un valore positivo, per SUBITI uno negativo. Le due righe isolano gli effetti di Carriera ed escludono innesti, traumi e regolazioni dell’Officina.
+
+Usa ← e → per passare da un agente all’altro mantenendo la tabella aperta. Alla base i valori si aggiornano con **R** e **M**. Un Tiratore di grado 3 con Ottica riceve +15% dal ruolo e +10% dal modulo sul fucile, per un totale di +25%. Le altre armi infliggono il 4% in meno. Chiudi e riapri il Dossier per ripartire dai contatori.
 
 ### Convalescenza e veterani
 
@@ -105,6 +111,12 @@ SWID004 aggiunge 32 valori di recupero in coda ai dati delle armi. SWID005 esten
 
 
 Salva la campagna per conservare la carriera. Ogni slot ha un file complementare nella stessa directory del Dossier, denominato `dossier.dat.agents-N`. Lo slot zero corrisponde alla modalità mortale. Trasferisci anche questo file se copi una partita. Al caricamento vengono controllati firma, fazione, numero di agenti e tabella dei nomi. Un vecchio salvataggio senza carriera parte da zero. L'archivio SWAR001 è migrato alla prima nuova scrittura, mantenendo le date e i dodici kit.
+
+**Avvisi sotto le schede.** La [fascia di stato](grafica/dossier-avviso-carriera.png) distingue gli errori sul file di carriera da quelli sul profilo generale. Il numero di slot identifica il file complementare. Dopo un errore di lettura compare `DATI CARRIERA NON DISPONIBILI`, dopo un errore di scrittura `CARRIERA NON SALVATA`. Se il profilo generale è illeggibile il Dossier blocca la scrittura di traguardi e kit. Il testo giallo indica invece modifiche ancora da scrivere. I due messaggi possono coesistere senza coprire lo scanner o i comandi e senza impedire l’uso dei pulsanti nella clinica.
+
+**Recupero dei file rifiutati.** Quando il Dossier trova un file complementare incompatibile, protegge quel numero di slot per la sessione in corso. Puoi salvare altrove senza perdere la protezione. Se poi salvi nello slot interessato, il Dossier prepara il nuovo file, crea un collegamento fisico al precedente con il primo suffisso libero da `.rejected-1` a `.rejected-999` e sostituisce il file attivo. Un errore di conservazione interrompe la sostituzione. Un caricamento valido o un salvataggio riuscito nello slot rimuove la protezione. I salvataggi ordinari non generano copie aggiuntive.
+
+La campagna nativa viene scritta prima del file complementare. Conserva una copia abbinata dei due file. A gioco chiuso, ripristina la campagna corrispondente e copia il file recuperabile nel nome originale, per esempio da `dossier.dat.agents-6.rejected-1` a `dossier.dat.agents-6`. La copia mantiene esattamente i dati precedenti, anche se danneggiati. Il gioco li verifica di nuovo al caricamento.
 
 [La gestione del criolaboratorio](https://github.com/swfans/syndwarsfx/blob/bb499d836c8b0ed463a8df9eb1e047033b2c9f43/src/fecryo.c#L1160) scambia RandomName con l'agente. La [routine di inizializzazione](https://github.com/swfans/syndwarsfx/blob/bb499d836c8b0ed463a8df9eb1e047033b2c9f43/src/player.c#L66) genera nomi distinti. La carriera usa questi valori anche quando un membro passa in riserva. Se la tabella manca o contiene duplicati, come nel lancio diretto di una missione, il sistema ripiega sul posto per le identità ambigue. La versione GL corregge anche il secondo indice di rimozione in caso di perdite multiple, mediante [generazione della copia locale](opengl/movement.py). Il gioco DOS e il codice del port di riferimento restano invariati.
 

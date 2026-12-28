@@ -29,7 +29,8 @@ def enlarged(source, factor):
         yield row * factor
 
 
-for scene, numbers in (("clinica", range(80)), ("officina", range(80)), ("dossier", (142,))):
+# Squadra, Carriera with the promotion forecast, then the damage table.
+for scene, numbers in (("clinica", range(80)), ("officina", range(80)), ("dossier", (142, 175, 205))):
     for n in numbers:
         name = f"{scene}-{n:03}.bmp"
         source = panel(name, 960, 540)

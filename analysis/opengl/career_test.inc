@@ -10,6 +10,13 @@
     CHECK(!strcmp(callsign(0),"A7"));
     arc_key(SDLK_r);arc_key(SDLK_m);arc_key(SDLK_v);arc_key(SDLK_t);
     CHECK(member(0)->role==1 && member(0)->module==1 && !career_power(0,DMG_UZI,0));
+    arc_key(SDLK_d);CHECK(staff_damage);
+    arc_key(SDLK_n);arc_key(SDLK_d);
+    CHECK(staff_damage && staff_edit && !strcmp(staff_text,"A7D"));
+    arc_key(SDLK_ESCAPE);arc_key(SDLK_RIGHT);
+    CHECK(arc_agent==1 && staff_damage);
+    arc_key(SDLK_LEFT);arc_key(SDLK_d);
+    CHECK(!arc_agent && !staff_damage && !strcmp(callsign(0),"A7"));
     int face=visage(0);
     cryo_agents.RandomName[0]=2;cryo_agents.RandomName[1]=1;
     CHECK(!strcmp(callsign(1),"A7") && visage(1)==face && !*member(0)->alias);
@@ -37,17 +44,64 @@
     CHECK(duty[0].kills==1 && duty[0].voices==1);
     career_finish(&pl,0);
     CHECK(!member(0)->xp && !duty[0].kills && !duty_parts(0) && !laboratory.parts);
+    {
+        Career original=*member(0);
+        for(int rank=1;rank<=5;rank++){
+            member(0)->xp=levels[rank]-100;
+            CHECK(grade(member(0))==rank-1 && victory_xp(0)==levels[rank]);
+            CHECK(grade_for_xp(victory_xp(0))==rank && career_bar(rank-1,victory_xp(0))==392);
+            if(rank>1){
+                member(0)->xp--;
+                CHECK(grade_for_xp(victory_xp(0))==rank-1 && career_bar(rank-1,victory_xp(0))<392);
+            }
+        }
+        duty[0]=(Sortie){.kills=7,.voices=9};
+        member(0)->xp=974;
+        CHECK(victory_xp(0)==1164 && grade_for_xp(victory_xp(0))==4 && career_bar(3,1164)==392);
+        CHECK(member(0)->xp==974 && grade(member(0))==3 && duty[0].kills==7 && duty[0].voices==9);
+        member(0)->xp=9999999;
+        CHECK(victory_xp(0)==10000000 && career_bar(5,victory_xp(0))==392);
+        *member(0)=original;duty[0]=(Sortie){0};
+    }
     laboratory.parts=9994;
     for(int i=0;i<3;i++){
         career_action(agent,&target,0);career_action(agent,&target,1);
+        Uint32 forecast=victory_xp(0);
         career_finish(&pl,1);
+        CHECK(member(0)->xp==forecast);
         CHECK(laboratory.parts==(i?9999u:9997u) && !duty_parts(0));
     }
+    fprintf(stderr,"GL career victory XP forecast, five promotions, action and XP caps checked\n");
     laboratory.parts=0;
     fprintf(stderr,"GL career faction persuasion, civilian exclusion, shared salvage cap and reset checked\n");
     CHECK(member(0)->xp==354 && grade(member(0))==2 && member(1)->xp==300);
     CHECK(career_hit(agent,&target,100,DMG_UZI)==118 && career_hit(&target,agent,100,DMG_UZI)==104);
     CHECK(career_hit(agent,agent,100,DMG_UZI)==100);
+    {
+        Career original=*member(0);
+        arc_key(SDLK_d);
+        CHECK(staff_damage && !memcmp(&original,member(0),sizeof original));
+        // In the absence of powered implants and trauma the panel should
+        // match both directions of an actual 100-point hit.
+        for(int r=0;r<6;r++)for(int role=0;role<6;role++)for(int m=0;m<4;m++){
+            member(0)->xp=levels[r];member(0)->role=role;member(0)->module=m;
+            for(unsigned c=0;c<SDL_arraysize(damage_columns);c++){
+                int type=damage_columns[c].type;
+                CHECK(100+career_power(0,type,0)==career_hit(agent,&target,100,type));
+                CHECK(100+career_power(0,type,1)==career_hit(&target,agent,100,type));
+            }
+            for(int in=0;in<2;in++){
+                CHECK(career_power(0,DMG_MINIGUN,in)==career_power(0,damage_columns[0].type,in));
+                CHECK(career_power(0,DMG_BEAM,in)==career_power(0,damage_columns[2].type,in));
+                CHECK(career_power(0,DMG_ELLASER,in)==career_power(0,damage_columns[2].type,in));
+            }
+        }
+        member(0)->xp=974;member(0)->role=4;member(0)->module=2;
+        CHECK(career_power(0,damage_columns[1].type,0)==25 && career_power(0,damage_columns[0].type,1)==5);
+        CHECK(career_power(0,damage_columns[3].type,0)==-4 && career_power(0,damage_columns[4].type,1)==0);
+        *member(0)=original;arc_key(SDLK_d);CHECK(!staff_damage);
+        fprintf(stderr,"GL career damage table, 144 rank, role and module combinations checked against hits\n");
+    }
     arc_key(SDLK_r);CHECK(member(0)->role==1);
     member(0)->role=2;CHECK(career_persuasion(agent,100)==85);
     member(0)->role=1;CHECK(career_persuasion(agent,100)==100);
@@ -101,8 +155,38 @@
     career_file(6,1);career_clear();career_file(6,0);
     CHECK(!staff_fault && member(0)->xp==354 && !strcmp(member(0)->alias,"A7"));
     cryo_agents.RandomName[1]=77;career_file(6,0);
-    CHECK(staff_fault && !member(0)->xp);
+    CHECK(staff_fault==STAFF_READ_FAILED && staff_fault_slot==6 && !member(0)->xp);
+    {
+        size_t length=strlen(arc_file);
+        // arc_file is a regular file, so a save beneath it cannot succeed.
+        strcat(arc_file,"/nested");
+        career_file(0,1);
+        CHECK(staff_fault==STAFF_WRITE_FAILED && !staff_fault_slot && staff_rejected[6]);
+        arc_file[length]=0;
+        char path[1100],backup[1120],prior[1120],other[1100];
+        snprintf(path,sizeof path,"%s.agents-6",arc_file);
+        snprintf(other,sizeof other,"%s.agents-0",arc_file);
+        snprintf(prior,sizeof prior,"%s.rejected-1",path);
+        snprintf(backup,sizeof backup,"%s.rejected-2",path);
+        CHECK(staff_rejected[6] && access(prior,F_OK)!=0);
+        FILE *old=fopen(prior,"wb");
+        CHECK(old!=NULL);
+        if(old){fputc(42,old);fclose(old);}
+        career_file(0,1);
+        CHECK(!staff_fault && staff_rejected[6] && !staff_rejected[0]);
+        career_file(6,1);
+        CHECK(!staff_fault && !staff_rejected[6]);
+        career_file(6,0);
+        CHECK(!staff_fault && !member(0)->xp);
+        old=fopen(prior,"rb");
+        CHECK(old && fgetc(old)==42 && fgetc(old)==EOF);
+        if(old)fclose(old);
+        CHECK(!rename(backup,path));
+        remove(prior);remove(other);
+    }
     cryo_agents.RandomName[1]=2;career_file(6,0);
+    CHECK(!staff_fault && member(0)->xp==354 && !strcmp(member(0)->alias,"A7"));
+    fprintf(stderr,"GL career rejected sidecar preserved across slot changes, previous backup intact, recovery checked\n");
     char side[1100];snprintf(side,sizeof side,"%s.agents-6",arc_file);remove(side);
     struct Thing sample[4]={0};
     PlayerInfo testplayer=pl;

@@ -104,10 +104,16 @@ static int gap_pair(Gap *g,const WeakSpot *s,const WeakSpot *b,struct ColVect c,
     g->half=SDL_min(94+dist*.5f,SDL_min(u,len-u));
     return g->half>=100;
 }
+// Planning, following a route and reacting to a breach require the same
+// ground-level actor. A stunned person can still have health and a weapon.
+static int tactical_walker(const struct Thing *t){
+    return t->Type==TT_PERSON && t->Health>0 && !t->U.UPerson.OnFace &&
+        !(t->Flag&(TngF_Destroyed|TngF_InVehicle|TngF_StandOnVehicle|TngF_Unkn4000)) &&
+        !(t->Flag2&(TgF2_KnockedOut|TgF2_ExistsOffMap));
+}
 static int defender(struct Thing *t){
-    if(t->Type!=TT_PERSON || t->Health<=0 || t->U.UPerson.OnFace || !t->U.UPerson.CurrentWeapon ||
-       (t->Flag&(TngF_Destroyed|TngF_InVehicle|TngF_PlayerAgent|TngF_Persuaded|TngF_StandOnVehicle|TngF_Unkn4000)) ||
-       (t->Flag2&TgF2_ExistsOffMap) || t->State==PerSt_PERSON_BURNING)return 0;
+    if(!tactical_walker(t) || !t->U.UPerson.CurrentWeapon ||
+       (t->Flag&(TngF_PlayerAgent|TngF_Persuaded)) || t->State==PerSt_PERSON_BURNING)return 0;
     int group=t->U.UPerson.EffectiveGroup,ours=ingame.MyGroup;
     if(group>=32 || ours<0 || ours>=32 || group==ours || groups_have_truce(group,ours) ||
        groups_have_truce(ours,group) || person_is_dead_or_dying(t->ThingOffset))return 0;

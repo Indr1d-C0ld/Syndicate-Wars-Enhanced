@@ -139,9 +139,8 @@ static void trauma_marker(int y,int grade){
     ink(240,y+19,5,1,color);ink(242,y+17,1,5,color);
     for(int i=0;i<grade;i++)ink(248+12*i,y+18,10,3,color);
 }
-// Keep the warning strip free when the profile cannot be saved.
 static int power_controls(int a){
-    return !staff_fault && !arc_fault && !arc_dirty && arc_person(a);
+    return arc_person(a)!=NULL;
 }
 static const SDL_Keycode power_keys[]={SDLK_p,SDLK_i,SDLK_b,SDLK_s,SDLK_u};
 static void draw_power_controls(int a,int z){
