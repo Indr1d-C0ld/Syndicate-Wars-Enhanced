@@ -20,6 +20,7 @@ for frame in 120 180; do
     grep -E "^GL VGA frame=$frame .*outside=0 HUD mismatches=0" "$log"
 done
 grep -E '^GL optics frame=120 layer=10 count=[1-9][0-9]* changed=[1-9][0-9]* outside=0$' "$log"
+grep -Em1 '^GL rain landings=[1-9][0-9]* frame=1(1[6-9]|20)$' "$log"
 grep -Em1 '^GL snow tracks=[1-9][0-9]* settled=[1-9][0-9]* frame=1(7[6-9]|80)$' "$log"
 for scene in pioggia neve; do
     ffmpeg -y -loglevel error -i "work/gl/$mode/meteo-$scene.bmp" -vf vflip -frames:v 1 "work/$scene-$mode.png"

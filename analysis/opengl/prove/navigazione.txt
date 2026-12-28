@@ -17,7 +17,12 @@ PASS spatial stride spacing, split moves, side alternation and cornering
 PASS rain rings retain road gradients in both directions and ignore ledges
 PASS terrain contacts follow ramps in both directions and reject ledges and elevated surfaces
 PASS snow powder lift, wind reversal, drag and settled footprint independence
+PASS all 32 splash heights share gravity and land in increasing flight time
+PASS projected splash length, stationary droplets and rain landing on sloped roads
+PASS highest splash droplet emits one projected ring at landing, fading over four steps
 PASS delayed toe ripple grows and fades on the projected road plane
+PASS rain exposure follows projected speed and depth without clipping tilted ends
+PASS individual snow flutter fits cell margins and stays continuous on pause and phase wrap
 PASS continuous precipitation across animation clock and lattice wraps
 PASS precipitation drift, pause, reversal and weather reset
 PASS rain ripple projection, camera rotation, tilt and degenerate view

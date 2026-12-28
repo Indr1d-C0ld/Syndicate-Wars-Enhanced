@@ -14,7 +14,7 @@ static int copy_w,copy_h,action_test,weather_test;
 static const char *optic_fragment=
 "#version 330 core\n"
 "uniform usampler2D overlay,geometry,visibility,people,outlines;"
-"uniform sampler2D image;uniform bool dressed,shaped;uniform vec2 screenSize;uniform float clockTime;uniform vec2 weatherMotion;uniform vec4 weatherLayers;"
+"uniform sampler2D image;uniform bool dressed,shaped;uniform vec2 screenSize;uniform float clockTime;uniform vec4 weatherMotion;uniform vec4 weatherLayers;"
 "in vec2 uv;flat in vec4 paint,params;out vec4 color;"
 "float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.103,.111,.097));a+=dot(a,a.yzx+17.33);return fract((a.x+a.y)*a.z);}"
 "float noise2(vec2 p){vec2 b=floor(p),f=smoothstep(vec2(0),vec2(1),fract(p));"
@@ -37,12 +37,15 @@ static const char *optic_fragment=
 "for(int i=0;i<2;i++){"
 "float layer=float(i);float scale=1.+layer*.55;"
 "vec2 q=st/scale;"
-"if(snow)q.x+=5.*sin(q.y*.026+weatherMotion.y+layer);"
+"if(snow)q.x+=2.*sin(q.y*.026+weatherMotion.y+layer);"
 "q-=(i==0?weatherLayers.xy:weatherLayers.zw);"
 "vec2 cell=snow?vec2(23.,23.):vec2(18.,39.);"
 "vec2 id=mod(floor(q/cell),256.);vec2 offset=vec2(hash(id),hash(id+17.));"
-"vec2 delta=mod(q,cell)-cell*(.23+.54*offset);"
-"if(!snow){delta.x-=delta.y*weatherMotion.x;delta.y*=.135;}"
+"vec2 delta=mod(q,cell)-cell*(snow?.23+.54*offset:.25+.50*offset);"
+// Integer harmonics keep individual flakes continuous across the sway wrap.
+"if(snow){float phase=6.2831853*hash(id+41.)+weatherMotion.y*(1.+step(.65,offset.y));"
+"delta-=vec2(weatherMotion.z*sin(phase),weatherMotion.w*cos(phase));}"
+"else{delta.x-=delta.y*weatherMotion.x;delta.y*=i==0?weatherMotion.z:weatherMotion.w;}"
 "amount+=max(0.,1.-length(delta)*.79)*(.45+.55*offset.x);}"
 "alpha*=amount;}"
 "else if(kind==10){if(!floorTile)discard;"
@@ -153,8 +156,10 @@ static int visual_weather(void){
     if(m<0 || m>=MISSIONS_MAX_COUNT || (mission_list[m].Atmosphere&15)!=MAtmsph_Earth)return MWeathr_None;
     return mission_list[m].Atmosphere>>4;
 }
-typedef struct {double x,y,fall,sway;float slope;int weather;} WeatherFlow;
+typedef struct {double x,y,fall,sway;float slope,rain_rate;int weather;} WeatherFlow;
 static WeatherFlow weather_flow;
+// The oscillation and flake radius must fit the 23% snow cell margin.
+static const float snow_swing=3.f,snow_bob=.85f;
 // Integrate displacement rather than multiplying a changing wind by mission time.
 static void advance_weather(WeatherFlow *flow,int weather,Uint32 elapsed,float wx,float wy,int reset){
     if(reset || flow->weather!=weather){
@@ -168,7 +173,14 @@ static void advance_weather(WeatherFlow *flow,int weather,Uint32 elapsed,float w
     flow->sway=fmod(flow->sway+1.6*dt,6.283185307179586);
     flow->x+=wx*speed*dt;
     flow->y+=wy*speed*dt;
-    flow->slope=SDL_clamp(wx*speed/(238.f+wy*speed),-.32f,.32f);
+    flow->rain_rate=SDL_max(1.f,238.f+wy*speed);
+    flow->slope=SDL_clamp(wx*speed/flow->rain_rate,-.32f,.32f);
+}
+// A 30 ms exposure in layer space. Leave room for the tilted ends inside
+// the 18 x 39 rain cell, even at the maximum projected slope.
+static float rain_stretch(const WeatherFlow *flow,int layer){
+    float radius=SDL_clamp(flow->rain_rate*(layer?1.33f:1.f)*.030f,4.f,9.4f);
+    return 1.f/(.79f*radius);
 }
 // Wrap each layer at the shader's 256-cell repeat, before rounding to float.
 static void weather_offsets(const WeatherFlow *flow,float out[4]){
@@ -258,7 +270,9 @@ static void optics_draw(int w,int h,int check){
     if(optical_count[PRECIPITATION]){
         float offsets[4];weather_offsets(&weather_flow,offsets);
         glUniform4fv(glGetUniformLocation(optic_program,"weatherLayers"),1,offsets);
-        glUniform2f(glGetUniformLocation(optic_program,"weatherMotion"),weather_flow.slope,weather_flow.sway);
+        glUniform4f(glGetUniformLocation(optic_program,"weatherMotion"),weather_flow.slope,weather_flow.sway,
+                    weather_flow.weather==MWeathr_Snowy?snow_swing:rain_stretch(&weather_flow,0),
+                    weather_flow.weather==MWeathr_Snowy?snow_bob:rain_stretch(&weather_flow,1));
     }
     sampler(optic_program,"dressed",actors_active);
     sampler(optic_program,"shaped",actors_active && shape_on && (shape_count || civil_count || car_count));

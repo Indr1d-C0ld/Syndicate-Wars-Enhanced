@@ -265,6 +265,33 @@ static void test_navigation(void){
     snow.weather=MWeathr_Rainy;
     assert(step_particle(snow,0,1,west).x==snow.p.x-18 && tracks[0].p.x==launch.x);
     puts("PASS snow powder lift, wind reversal, drag and settled footprint independence");
+    snow.rise_x=snow.rise_z=0;
+    float last_flight=0;
+    for(unsigned n=0;n<32;n++){
+        unsigned seed=n<<27;
+        float flight=splash_duration(seed);
+        assert(flight>last_flight && flight>4.5f && flight<=7.f);
+        PanelPoint a=step_particle(snow,seed,1.f/flight,calm);
+        PanelPoint b=step_particle(snow,seed,2.f/flight,calm);
+        PanelPoint c=step_particle(snow,seed,3.f/flight,calm);
+        assert(fabsf(c.y-2*b.y+a.y+110.f/49.f)<.001f);
+        assert(step_particle(snow,seed,1,calm).y==snow.p.y);
+        last_flight=flight;
+    }
+    assert(last_flight==7.f);
+    puts("PASS all 32 splash heights share gravity and land in increasing flight time");
+    assert(splash_length(2,0,0)==2 && splash_length(2,3,-4)==4.5f);
+    assert(splash_length(2,-40,30)==5);
+    for(int dir=-1;dir<=1;dir+=2){
+        snow.rise_x=dir*16;snow.rise_z=-dir*8;
+        for(int i=0;i<=7;i++){
+            PanelPoint drop=step_particle(snow,157u<<8,i/7.f,calm);
+            float ground=snow.p.y+(drop.x-snow.p.x)*dir*.25f-(drop.z-snow.p.z)*dir*.125f;
+            if(i==0 || i==7)assert(fabsf(drop.y-ground)<.001f);
+            else assert(drop.y>ground);
+        }
+    }
+    puts("PASS projected splash length, stationary droplets and rain landing on sloped roads");
     clear_tracks();
     assert(track_strength(MWeathr_Rainy,24)==0 && track_strength(MWeathr_None,24)==0);
     assert(track_strength(MWeathr_Snowy,24)==.5f && track_strength(MWeathr_Snowy,48)==0);
@@ -281,10 +308,35 @@ static void test_navigation(void){
     float opacity=toe_ripple(3.5f,tilt,&front);
     assert(opacity>0 && opacity<.375f && front.width>0 && front.width<tilt.width);
     assert(fabsf(front.shear/front.width-.25f)<.001f && fabsf(front.height/front.width-.75f)<.001f);
+    RippleAxes ring={0};
+    assert(!landing_ripple(-.01f,tilt,&ring) && !landing_ripple(4,tilt,&ring));
+    assert(!landing_ripple(1,(RippleAxes){0},&ring));
+    float hit_alpha=landing_ripple(0,tilt,&ring),hit_width=ring.width;
+    assert(hit_alpha>0 && hit_width>0 && hit_width<tilt.width);
+    assert(landing_ripple(3,tilt,&ring)<hit_alpha && ring.width>hit_width);
+    assert(fabsf(ring.shear/ring.width-.25f)<.001f);
+    for(unsigned seed=0;seed<64;seed++){
+        unsigned drop=highest_drop(seed);
+        for(int j=0;j<4;j++)assert(splash_duration(drop)>=splash_duration(mix_citizen(seed+19*j)));
+    }
+    puts("PASS highest splash droplet emits one projected ring at landing, fading over four steps");
     float first_width=front.width;
     assert(toe_ripple(6,ripple_axes(64,16,0,48,6.f/7),&front)<opacity && front.width>first_width);
     puts("PASS delayed toe ripple grows and fades on the projected road plane");
     WeatherFlow flow={0};
+    for(int layer=0;layer<2;layer++){
+        float prior=0;
+        for(int i=-10;i<=10;i++){
+            advance_weather(&flow,MWeathr_Rainy,0,1,i*.1f,1);
+            float radius=1.f/(.79f*rain_stretch(&flow,layer));
+            assert(radius>=prior && radius<39.f*.25f);
+            assert(1.f/.79f+radius*fabsf(flow.slope)<18.f*.25f);
+            prior=radius;
+        }
+    }
+    advance_weather(&flow,MWeathr_Rainy,0,0,-.5f,1);
+    assert(fabsf(rain_stretch(&flow,0)/rain_stretch(&flow,1)-1.33f)<.001f);
+    puts("PASS rain exposure follows projected speed and depth without clipping tilted ends");
     advance_weather(&flow,MWeathr_Rainy,4096,.5f,.25f,1);
     assert(flow.x==0 && flow.y==0 && flow.slope>0);
     advance_weather(&flow,MWeathr_Rainy,4096,.5f,.25f,0);
@@ -297,6 +349,19 @@ static void test_navigation(void){
     assert(flow.x==0 && flow.y==0);
     advance_weather(&flow,MWeathr_Snowy,2048,1,0,0);
     assert(flow.x==17 && flow.y==0);
+    assert(snow_swing+1.f/.79f<23*.23 && snow_bob+1.f/.79f<23*.23);
+    flow.sway=6.283185307179586-.0001;
+    double phase_before=flow.sway;
+    advance_weather(&flow,MWeathr_Snowy,0,0,0,0);
+    assert(flow.sway==phase_before);
+    advance_weather(&flow,MWeathr_Snowy,1,0,0,0);
+    assert(flow.sway<.001);
+    for(int rate=1;rate<=2;rate++){
+        double prior=phase_before*rate+1.25,next=flow.sway*rate+1.25;
+        assert(fabs(snow_swing*(sin(next)-sin(prior)))<.003);
+        assert(fabs(snow_bob*(cos(next)-cos(prior)))<.001);
+    }
+    puts("PASS individual snow flutter fits cell margins and stays continuous on pause and phase wrap");
     advance_weather(&flow,MWeathr_None,4096,1,0,0);
     assert(!flow.x && !flow.y && !flow.slope);
     for(int snow=0;snow<2;snow++){
