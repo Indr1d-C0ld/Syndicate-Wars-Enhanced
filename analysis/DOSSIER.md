@@ -6,7 +6,9 @@
 
 [Anteprima con catture di prova](grafica/dossier.html) · [Notifica animata](grafica/dossier-notifica.mp4) · [Risultati di verifica](opengl/prove/dossier.txt)
 
-Dalla radice del progetto avvia `./avvia-gl.sh --vga --ambiente 1280x720`. L'opzione ambiente attiva le conseguenze fisiche necessarie per la categoria Metropoli. In partita singola premi **Maiusc + F9** alla base o durante una missione. Il Dossier sospende il ciclo del gioco. **Tab** cambia pagina, **Esc** chiude. Rete e registrazione o riproduzione di pacchetti sono escluse.
+Dalla radice del progetto avvia `./avvia-gl.sh --vga --ambiente 1280x720`. L'opzione ambiente attiva le conseguenze fisiche necessarie per la categoria Metropoli. In partita singola premi **Maiusc + F9** alla base o durante una missione. Il Dossier sospende il ciclo del gioco. **Tab** passa alla pagina successiva, **Maiusc + Tab** alla precedente e **Esc** chiude. Da Traguardi puoi così raggiungere Officina con un solo comando. Rete e registrazione o riproduzione di pacchetti sono escluse.
+
+**Puntamento e conferme.** Fai clic sinistro sulla scheda da aprire. Se è già attiva, il preventivo rimane disponibile. Il passaggio a un’altra scheda annulla le conferme in attesa, conservando le bozze di Squadra. Durante la modifica del nome in codice, prima conferma con Invio o annulla con Esc. Le bande nere, gli intervalli fra i pulsanti e lo scorrimento solo orizzontale non cambiano la selezione.
 
 ## Traguardi
 
@@ -27,6 +29,8 @@ Le medaglie sono composte a 32 × 32 pixel con cornice, motivo di categoria, sim
 | Comando | Funzione |
 |---|---|
 | ← → e 1, 2, 3 | Seleziona uno dei quattro posti della squadra e una delle sue tre configurazioni |
+| Clic sinistro su un profilo | Seleziona la sua bozza senza perdere le altre |
+| L | Ripristina il piano salvato o la dotazione di partenza del profilo libero |
 | R e P | Cambia piano e genera una proposta modificabile per il piano scelto |
 | C | Copia la dotazione attuale nella bozza |
 | Clic sinistro / destro su una riga del catalogo | Aggiunge / rimuove un pezzo nella bozza e annulla una conferma di acquisto in sospeso |
@@ -39,11 +43,15 @@ Le medaglie sono composte a 32 × 32 pixel con cornice, motivo di categoria, sim
 
 La rotellina scorre il catalogo. I clic mantengono ferma la riga selezionata, così puoi impostare più pezzi dello stesso tipo fino al limite consentito. Per acquistare usa Invio due volte.
 
-I profili di equipaggiamento seguono il posto in squadra, anche quando cambi agente o campagna. Cambiare posto o profilo e uscire scarta le modifiche non salvate. La proposta può includere tecnologie future. Il preventivo somma i pezzi mancanti. Peso ed energia sommano i valori di catalogo per tipo di arma e non stimano la durata in combattimento. Gli oggetti in eccesso rimangono in inventario. Per liberare spazio usa le funzioni del gioco. I piani Libero, Assalto, Infiltrazione, Supporto, Tiratore e Sabotaggio guidano la scelta del kit. La specializzazione attiva si sceglie separatamente in Carriera. Gli innesti si installano dal criolaboratorio, anche attraverso la scheda Innesti.
+I profili di equipaggiamento seguono il posto in squadra, anche quando cambi agente o campagna. La proposta può includere tecnologie future. Il preventivo somma i pezzi mancanti. Peso ed energia sommano i valori di catalogo per tipo di arma e non stimano la durata in combattimento. Gli oggetti in eccesso rimangono in inventario. Per liberare spazio usa le funzioni del gioco. I piani Libero, Assalto, Infiltrazione, Supporto, Tiratore e Sabotaggio guidano la scelta del kit. La specializzazione attiva si sceglie separatamente in Carriera. Gli innesti si installano dal criolaboratorio, anche attraverso la scheda Innesti.
+
+**Confrontare dotazioni alternative.** In Squadra scegli l’agente con ← o →. Premi 1, 2 o 3 oppure fai clic sinistro su un profilo. Finché il Dossier resta aperto, ciascuno dei 12 profili conserva la propria bozza e la cronologia delle modifiche, anche se cambi agente da un’altra scheda. **BOZZA** in giallo indica un piano modificato. **BOZZE 01/12** segnala una sola bozza da salvare in tutta la squadra. Cambiare profilo annulla una conferma di acquisto in sospeso. Un clic sul profilo attivo o fra i pulsanti lascia intatta la bozza.
+
+Premi **L** per ripristinare il piano salvato o, per un profilo libero, la dotazione di partenza. Z annulla anche il ripristino. **S** salva solo il profilo attivo. Salva ogni bozza che vuoi conservare prima di chiudere il Dossier. Alla chiusura perdi le modifiche non salvate e le cronologie.
 
 **Condividere una bozza.** In Squadra premi B per copiare il piano e le quantità, comprese le modifiche non salvate. Scegli la destinazione con ← o → e 1, 2 o 3, poi premi V per sostituire la bozza. Puoi incollarla su altri agenti finché il Dossier resta aperto. Il preventivo tiene conto della dotazione del destinatario. Incollare annulla un acquisto in attesa di conferma e lascia invariati profili salvati, armi e crediti. Premi S per salvare il profilo di destinazione. Alla chiusura del Dossier la copia viene cancellata.
 
-**Annullare le modifiche alla bozza.** In Squadra premi Z per annullare fino a 16 modifiche e Y per ripeterle. Puoi recuperare la bozza precedente dopo aver incollato un piano, applicato un suggerimento o cambiato le quantità. Una nuova modifica elimina i passaggi da ripetere. Cambiare agente o profilo oppure chiudere il Dossier azzera la cronologia. Z annulla una conferma in sospeso, ma non revoca un acquisto né sovrascrive un profilo salvato.
+**Annullare le modifiche alla bozza.** In Squadra premi Z per annullare fino a 16 modifiche e Y per ripeterle. Puoi recuperare la bozza precedente dopo aver incollato un piano, applicato un suggerimento o cambiato le quantità. Una nuova modifica elimina i passaggi da ripetere. Z annulla una conferma in sospeso, ma non revoca un acquisto né sovrascrive un profilo salvato.
 
 **Controllare il piano prima dell’acquisto.** In Squadra un + giallo indica che manca almeno un pezzo. Il numero accanto è la quantità desiderata. SLOT conta tutti i tipi di arma che l’agente porterebbe, inclusi quelli conservati fuori dalla bozza (EXTRA). Un 7/6 in rosso avverte che devi prima liberare un posto. RESIDUO indica i crediti che resterebbero dopo l’acquisto delle mancanze. MANCANO indica quanti crediti servono ancora. Restano validi i vincoli di ricerca e i limiti delle scorte.
 
@@ -132,6 +140,8 @@ La campagna nativa viene scritta prima del file complementare. Conserva una copi
 
 ## Riproduzione
 
-Esegui `./analysis/cattura-dossier.sh` dalla radice. Il test usa una missione vera con finestra nascosta, prova il comando di apertura e confronta le icone con il riflesso fuori campo. Gli acquisti sono verificati in uno stato base isolato in memoria. La persistenza usa una cartella temporanea. Le anteprime mostrano 30 sblocchi simulati, un kit e carriere di esempio. Le [prove specifiche](opengl/career_test.inc) coprono scambio di posto, progressione, sconfitta, due perdite, modificatori, migrazione e salvataggio complementare isolato. Nessun progresso di prova è scritto nel profilo personale. Il test non percorre tutta la campagna né verifica manualmente ogni singola condizione.
+Esegui `./analysis/cattura-dossier.sh` dalla radice. Il test usa una missione vera con finestra nascosta, prova il comando di apertura e confronta le icone con il riflesso fuori campo. Gli acquisti sono verificati in uno stato base isolato in memoria. La persistenza usa una cartella temporanea. Le anteprime mostrano 30 sblocchi simulati, [un profilo salvato e una bozza](grafica/dossier-squadra.png) e carriere di esempio. La prova prepara 12 bozze distinte e verifica i bordi dei pulsanti, la cronologia fra schede, il ripristino, il salvataggio singolo e il blocco della scrittura dopo un errore di lettura. Le [prove specifiche](opengl/career_test.inc) coprono scambio di posto, progressione, sconfitta, due perdite, modificatori, migrazione e salvataggio complementare isolato. Nessun progresso di prova è scritto nel profilo personale. Il test non percorre tutta la campagna né verifica manualmente ogni singola condizione.
+
+Per confrontare la grafica esegui `./analysis/verifica-clinica.sh all`. La [verifica di scala](verifica-scala-clinica.py) controlla anche le medaglie ai fotogrammi 114 e 125. Solo nelle catture di prova, gli sblocchi di esempio hanno la stessa data locale e il riflesso si muove in funzione del fotogramma. In partita il Dossier conserva la data effettiva di ogni sblocco.
 
 Il codice è suddiviso tra [profilo e acquisti](opengl/dossier.inc), [condizioni](opengl/distinctions.inc), [pixel art](opengl/dossier_pixels.inc), [comandi](opengl/dossier_ui.inc), [renderer e input](opengl/dossier_gl.inc) e [prove](opengl/dossier_test.inc).

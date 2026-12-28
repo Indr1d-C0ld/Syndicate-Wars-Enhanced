@@ -15,7 +15,8 @@ static ActorPixel *actors;
 static Uint8 *backdrop,vehicle3[65536],vehicle4[65536];
 static unsigned actor_counts[3],actor_pixels[3];
 static int bx,by,bw,bh,left,top,right,bottom;
-static int trace_actors;
+static int trace_actors,native_heat;
+static int prepare_native_heat(void);
 static unsigned angle_mask,walk_mask[8];
 
 #include "shapes.inc"
@@ -89,6 +90,7 @@ static void begin_actors(void)
     actors_active=skin_count && hi_ready && vec_screen==lbDisplay.WScreen &&
         vec_screen_width==lbDisplay.GraphicsScreenWidth;
     if(!actors_active)return;
+    native_heat=prepare_native_heat();
     shape_count=civil_count=car_count=0;
     memset(car_stats,0,sizeof car_stats);car_damaged=0;
     if(shape_on){start_crowd();memset(shapes,0,hi_w*hi_h*sizeof *shapes);}
@@ -164,6 +166,21 @@ static void native_bounds(const struct SortSprite *s)
     }
     if(x1>x0 && y1>y0)snapshot(x0,y0,x1-x0,y1-y0);
 }
+// Unskinned humans still have a native sprite. Reuse the otherwise empty u
+// byte of a layer-zero pixel. Never treat a sprite rectangle as a silhouette.
+static int heat_source(const struct Thing *t){
+    return t && t->Type==TT_PERSON && t->SubType>SubTT_PERS_NONE &&
+        t->SubType<SubTT_PERS_COUNT && t->SubType!=SubTT_PERS_MECH_SPIDER &&
+        t->Health>0 && !(t->Flag&(TngF_Destroyed|TngF_InVehicle)) &&
+        !(t->Flag2&TgF2_ExistsOffMap);
+}
+static void mark_native_heat(int type){
+    for(int y=top;y<bottom;y++)for(int x=left;x<right;x++){
+        int i=y*hi_w+x;
+        Uint8 col=vec_screen[y*vec_screen_width+x];
+        if(col!=backdrop[i])actors[i]=(ActorPixel){col,type,0,0};
+    }
+}
 extern void __real_draw_sort_sprite_frame_pers_v(int);
 void __wrap_draw_sort_sprite_frame_pers_v(int id)
 {
@@ -183,6 +200,7 @@ void __wrap_draw_sort_sprite_frame_pers_v(int id)
         game_sort_sprites[id].Frame=s.Frame;
     }
     person_layer=skin_for(0,type,s.Frame,s.Angle);
+    if(!person_layer && native_heat && heat_source(t))person_layer=-1;
     bw=0;
     if(person_layer && (overall_scale==256 || !overall_scale || overall_scale>=4096))native_bounds(&s);
     __real_draw_sort_sprite_frame_pers_v(id);
@@ -190,6 +208,11 @@ void __wrap_draw_sort_sprite_frame_pers_v(int id)
     int layer=person_layer;person_layer=0;
     if(trace_actors && !layer)fprintf(stderr,"unmapped type=%d frame=%d angle=%d\n",type,s.Frame,s.Angle);
     if(!layer || !bw)return;
+    if(layer<0){
+        if(trace_actors)fprintf(stderr,"GL native person frame=%d id=%d type=%d box=%d,%d,%d,%d\n",
+            frames,t->ThingOffset,type,bx,by,bw,bh);
+        mark_native_heat(type);return;
+    }
     export_shape(type,s);
     if(shape_on && type==SubTT_PERS_AGENT && (skins[layer-1].replace || combat_on))mark_shape(s,t,0,0);
     if(type==SubTT_PERS_AGENT && s.Angle<8 && skins[layer-1].replace)
@@ -305,8 +328,11 @@ static void finish_actors(void)
     if(!actors_active || !hi_ready){actors_active=0;return;}
     for(int y=0;y<hi_h;y++)for(int x=0;x<hi_w;x++){
         ActorPixel *p=&actors[y*hi_w+x];
+        // Later geometry can hide a person. Drop the whole sample so that
+        // a discarded garment coordinate cannot become a heat marker.
+        if(!p->layer && !p->u)continue;
+        if(vec_screen[y*vec_screen_width+x]!=p->index){*p=(ActorPixel){0};continue;}
         if(!p->layer)continue;
-        if(vec_screen[y*vec_screen_width+x]!=p->index){p->layer=0;continue;}
         Skin s=skins[p->layer-1];
         actor_pixels[s.vehicle?2:s.type==SubTT_PERS_AGENT?0:1]++;
         if(coachwork && !shapes[y*hi_w+x].pose && shapes[y*hi_w+x].bg>=2){
@@ -457,6 +483,8 @@ static const char *actor_shader=
 "ink.rgb+=lit*ink.a*(fire*(.23+.46*fold+.63*sheen+.27*rim)*(.76+.52*facing)+vec3(.27)*sheen);}"
 "vec3 bg=a.b>=128u?texelFetch(palette,ivec2(int(a.a),0),0).rgb:base;"
 "return ink.rgb*texelFetch(palette,ivec2(4,0),0).rgb+bg*(1.-ink.a);}}"
+"if(thermal && dress){uvec4 a=texelFetch(actorMap,p,0);"
+"if(a.a==0u && a.g!=0u && a.r==texelFetch(indices,p,0).r)warmth=1.;}"
 "vec3 c=dressAt(p,base);"
 "if(!contour || hud(p) || texelFetch(actorMap,p,0).a==0u)return c;"
 "ivec2 size=textureSize(actorMap,0);vec3 bg=vec3(0);float w=0.;"

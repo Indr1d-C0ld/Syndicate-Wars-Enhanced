@@ -5,6 +5,10 @@
 #include "career_ui.inc"
 #include "cyber_ui.inc"
 #include "workshop_ui.inc"
+// Render and hit-test the same rectangles, leaving the gutters inactive.
+static SDL_Rect arc_tab_rect(int i){return (SDL_Rect){150+97*i,9,94,23};}
+static SDL_Rect arc_group_rect(int i){return (SDL_Rect){16,87+20*i,154,19};}
+static SDL_Rect arc_badge_rect(int i){return (SDL_Rect){184+110*(i%4),87+75*(i/4),104,70};}
 static void arc_frame(void){
     ink(0,0,AW,AH,17);
     for(int y=0;y<AH;y+=4)ink(0,y,AW,1,18);
@@ -14,8 +18,9 @@ static void arc_frame(void){
     label(45,13,2,15,"DOSSIER");
 
     for(int i=0;i<5;i++){
-        int x=150+97*i;
-        ink(x,9,94,23,i==arc_tab?166:20);
+        SDL_Rect r=arc_tab_rect(i);
+        int x=r.x;
+        ink(x,r.y,r.w,r.h,i==arc_tab?166:20);
         label(x+7,17,1,i==arc_tab?15:28,i==4?"05  OFFICINA":i==3?"04  INNESTI":i==2?"03  CARRIERA":i?"02  SQUADRA":"01  TRAGUARDI");
         if(i==arc_tab)ink(x,30,94,2,174);
     }
@@ -62,14 +67,16 @@ static void draw_awards(void){
     label(159,62,1,142,"%02d / %02d",n,BADGES);
     ink(221,62,402,6,36);ink(221,62,402*n/BADGES,6,139);
     for(int j=0;j<11;j++){
-        int y=87+j*20;
-        ink(16,y,154,19,j==g?h+5:19);ink(16,y,3,19,hues[j]*16+10);
+        SDL_Rect r=arc_group_rect(j);
+        int y=r.y;
+        ink(r.x,y,r.w,r.h,j==g?h+5:19);ink(r.x,y,3,r.h,hues[j]*16+10);
         label(25,y+7,1,j==g?15:29,"%02d  %s",j+1,groups[j]);
         label(143,y+7,1,j==g?15:43,"%d/8",arc_count(j*8,8));
     }
     for(int j=0;j<8;j++){
-        int x=184+(j%4)*110,y=87+(j/4)*75,num=g*8+j;
-        ink(x,y,104,70,archive.date[num]?h+2:33);edge(x,y,104,70,j==arc_choice?h+14:37);
+        SDL_Rect r=arc_badge_rect(j);
+        int x=r.x,y=r.y,num=g*8+j;
+        ink(x,y,r.w,r.h,archive.date[num]?h+2:33);edge(x,y,r.w,r.h,j==arc_choice?h+14:37);
         if(j==arc_choice){ink(x,y,14,2,h+15);ink(x+90,y+68,14,2,h+15);}
         label(x+6,y+6,1,archive.date[num]?h+13:40,"%02d",num+1);
         badge(x+20,y+3,2,num,archive.date[num]!=0);
@@ -98,25 +105,29 @@ static const char *gun_label(int w){
 }
 static int kit_first=1;
 static void draw_squad(void){
+    const Kit *plan=&kit_edit()->plan;
     const char *status=kit_plan(0);
     label(16,55,2,15,"AGENTE %02d",arc_agent+1);
     label(161,60,1,143,"< >   CAMBIA AGENTE");
+    int changes=kit_changes();
+    if(changes)label(300,60,1,254,"BOZZE %02d/12",changes);
     label(400,60,1,29,"CREDITI   %ld",ingame.Credits);
     for(int j=0;j<3;j++){
         int x=16+j*112;
         ink(x,84,108,22,j==arc_slot?166:20);
-        label(x+7,92,1,15,"%d  %s",j+1,archive.kits[arc_agent][j].amount[0]?"SALVATO":"LIBERO");
+        int changed=kit_changed(&kit_edits[arc_agent][j]);
+        label(x+7,92,1,changed?254:15,"%d  %s",j+1,changed?"BOZZA":archive.kits[arc_agent][j].amount[0]?"SALVATO":"LIBERO");
     }
     ink(16,111,332,191,19);
-    label(26,121,1,175,"PIANO   %s",roles[draft.role]);
-    label(218,121,1,29,"R  CAMBIA PIANO");
+    label(26,121,1,175,"PIANO   %s",roles[plan->role]);
+    label(199,121,1,29,"R PIANO  L RIPRISTINA");
     label(26,142,1,141,"CATALOGO         ORA   KIT   COSTO   RICERCA");
     label(298,142,1,142,"SX+ DX-");
     for(int i=0;i<9;i++){
         int w=kit_first+i,y=157+i*15;
         if(w==arc_gun)ink(20,y-4,322,14,38);
         label(26,y,1,w==arc_gun?15:30,"%02d %-13.13s %2d   %3d  %6d    %s",w,gun_label(w),
-            arm_amount(arc_agent,w),draft.amount[w],100*weapon_defs[w].Cost,
+            arm_amount(arc_agent,w),plan->amount[w],100*weapon_defs[w].Cost,
             (research.WeaponsCompleted&GUN(w))?"SI":"--");
     }
     ink(357,84,267,218,33);edge(357,84,267,218,39);
@@ -130,9 +141,9 @@ static void draw_squad(void){
         for(int j=0;j<4;j++)ink(370+i*49+j*10,152,8,4,j<n?139:38);
     }
     int j=0;
-    for(int w=1;w<=KIT_LIMIT;w++)if(draft.amount[w]){
-        int missing=draft.amount[w]>arm_amount(arc_agent,w);
-        label(370+(j%2)*120,172+j/2*14,1,missing?254:15,"%s%dx %.14s",missing?"+":" ",draft.amount[w],gun_label(w));j++;
+    for(int w=1;w<=KIT_LIMIT;w++)if(plan->amount[w]){
+        int missing=plan->amount[w]>arm_amount(arc_agent,w);
+        label(370+(j%2)*120,172+j/2*14,1,missing?254:15,"%s%dx %.14s",missing?"+":" ",plan->amount[w],gun_label(w));j++;
     }
     label(370,219,1,kit_slots>WEAPONS_CARRIED_MAX_COUNT?222:142,"SLOT %d/%d   PESO KIT %d   ENERGIA %d",
         kit_slots,WEAPONS_CARRIED_MAX_COUNT,kit_weight,kit_energy);
@@ -146,9 +157,15 @@ static void draw_squad(void){
     label(16,349,1,29,"B COPIA  V INCOLLA  Z ANNULLA  Y RIPETI  F ADATTA  R PIANO  INVIO ACQUISTO  TAB CARRIERA  ESC");
     if(kit_source)label(480,312,1,142,"BOZZA DA AGENTE %02d",kit_source);
 }
+static void arc_switch_tab(int next){
+    if(staff_edit || next==arc_tab)return;
+    arc_tab=next;
+    bench_confirm=arc_confirm=0;
+    clinic_select();
+}
 static void arc_key(SDL_Keycode k){
     if(staff_edit){career_key(k);return;}
-    if(k==SDLK_TAB){arc_tab=(arc_tab+1)%5;bench_confirm=0;clinic_select();arc_confirm=0;arc_msg="";return;}
+    if(k==SDLK_TAB){arc_switch_tab((arc_tab+1)%5);return;}
     if(arc_tab==4){bench_key(k);return;}
     if(arc_tab==3){clinic_key(k);return;}
     if(arc_tab==2){career_key(k);return;}
@@ -167,52 +184,65 @@ static void arc_key(SDL_Keycode k){
         if(k==SDLK_UP || k==SDLK_DOWN)arc_choice^=4;
         return;
     }
+    if(k>=SDLK_1 && k<=SDLK_3){
+        if(arc_slot!=k-SDLK_1){arc_slot=k-SDLK_1;arc_select();}
+        return;
+    }
+    if(k==SDLK_LEFT || k==SDLK_RIGHT){arc_agent=(arc_agent+(k==SDLK_RIGHT?1:3))%4;arc_select();return;}
     int enter=k==SDLK_RETURN || k==SDLK_KP_ENTER;
     if(!enter)arc_confirm=0;
     arc_msg="";
-    if(k==SDLK_LEFT || k==SDLK_RIGHT){arc_agent=(arc_agent+(k==SDLK_RIGHT?1:3))%4;arc_select();}
-    if(k>=SDLK_1 && k<=SDLK_3){arc_slot=k-SDLK_1;arc_select();}
     if(k==SDLK_z || k==SDLK_y){kit_recall(k==SDLK_y);return;}
-    Kit before=draft;
+    KitEditor *ed=kit_edit();
+    Kit *plan=&ed->plan;
+    Kit before=*plan;
+    if(k==SDLK_l){
+        if(!kit_changed(ed)){arc_msg="PIANO GIA RIPRISTINATO";return;}
+        *plan=ed->base;kit_record(before);
+        arc_msg="PIANO RIPRISTINATO - Z ANNULLA";
+        return;
+    }
     if(k==SDLK_b){
-        kit_clip=draft;kit_source=arc_agent+1;
+        kit_clip=*plan;kit_source=arc_agent+1;
         arc_msg="BOZZA COPIATA - CAMBIA AGENTE O PROFILO E PREMI V";
         return;
     }
     if(k==SDLK_v){
         if(!kit_source){arc_msg="PREMI B PER COPIARE UNA BOZZA";return;}
-        draft=kit_clip;draft.amount[0]=0;kit_record(before);
+        *plan=kit_clip;plan->amount[0]=before.amount[0];kit_record(before);
         arc_msg="BOZZA INCOLLATA - S PER SALVARE IL PROFILO";
         return;
     }
     if(k==SDLK_f)kit_fit();
-    if(k==SDLK_r)draft.role=(draft.role+1)%6;
+    if(k==SDLK_r)plan->role=(plan->role+1)%6;
     if(k==SDLK_UP)arc_gun=arc_gun==1?KIT_LIMIT:arc_gun-1;
     if(k==SDLK_DOWN)arc_gun=arc_gun%KIT_LIMIT+1;
     if(k==SDLK_UP || k==SDLK_DOWN)kit_first=SDL_clamp(arc_gun-4,1,KIT_LIMIT-8);
     if(k==SDLK_p){
         static const Uint8 base[][3]={{1,0,0},{1,2,8},{7,11,1},{27,28,1},{15,3,1},{12,13,14}};
-        memset(draft.amount+1,0,KIT_LIMIT);
-        for(int i=0;i<3;i++)if(base[draft.role][i])draft.amount[base[draft.role][i]]=1;
+        memset(plan->amount+1,0,KIT_LIMIT);
+        for(int i=0;i<3;i++)if(base[plan->role][i])plan->amount[base[plan->role][i]]=1;
         arc_msg="PROPOSTA PER IL RUOLO - BOZZA MODIFICABILE";
     }
     if(k==SDLK_c){
-        for(int w=1;w<=KIT_LIMIT;w++)draft.amount[w]=arm_amount(arc_agent,w);
+        for(int w=1;w<=KIT_LIMIT;w++)plan->amount[w]=arm_amount(arc_agent,w);
         arc_msg="DOTAZIONE COPIATA NELLA BOZZA";
     }
     if(arc_gun==WEP_ENERGYSHLD && (k==SDLK_PLUS || k==SDLK_EQUALS || k==SDLK_KP_PLUS)){arc_msg="SCUDO AUTOMATICO IN MISSIONE";return;}
     if(k==SDLK_PLUS || k==SDLK_EQUALS || k==SDLK_KP_PLUS){
         int n=0;
-        for(int w=1;w<=KIT_LIMIT;w++)n+=draft.amount[w]>0;
+        for(int w=1;w<=KIT_LIMIT;w++)n+=plan->amount[w]>0;
         int cap=weapon_fourpack_index(arc_gun)<WFRPK_COUNT?WEAPONS_FOURPACK_MAX_COUNT:1;
-        if(!draft.amount[arc_gun] && n>=6)arc_msg="SEI SLOT OCCUPATI";
-        else if(draft.amount[arc_gun]<cap)draft.amount[arc_gun]++;
+        if(!plan->amount[arc_gun] && n>=6)arc_msg="SEI SLOT OCCUPATI";
+        else if(plan->amount[arc_gun]<cap)plan->amount[arc_gun]++;
         else arc_msg="LIMITE RAGGIUNTO";
     }
-    if((k==SDLK_MINUS || k==SDLK_KP_MINUS) && draft.amount[arc_gun])draft.amount[arc_gun]--;
+    if((k==SDLK_MINUS || k==SDLK_KP_MINUS) && plan->amount[arc_gun])plan->amount[arc_gun]--;
     kit_record(before);
     if(k==SDLK_s){
-        draft.amount[0]=1;archive.kits[arc_agent][arc_slot]=draft;
+        if(arc_fault){arc_msg="PROFILO NON LETTO - SCRITTURA BLOCCATA";return;}
+        plan->amount[0]=1;
+        ed->base=archive.kits[arc_agent][arc_slot]=*plan;
         int agents=0;
         for(int a=0;a<4;a++){
             int n=0;
@@ -232,8 +262,45 @@ static void arc_key(SDL_Keycode k){
 
 // Keep the clicked row stationary for repeated changes to a multi-pack.
 static void kit_click(int button,int x,int y){
+    if(button==SDL_BUTTON_LEFT && y>=84 && y<106 && x>=16 && x<348 && (x-16)%112<108){
+        arc_key(SDLK_1+(x-16)/112);
+        return;
+    }
     if(x<20 || x>=342 || y<153 || y>=288 || (y-153)%15==14)return;
     if(button!=SDL_BUTTON_LEFT && button!=SDL_BUTTON_RIGHT)return;
     arc_gun=kit_first+(y-153)/15;
     arc_key(button==SDL_BUTTON_LEFT?SDLK_PLUS:SDLK_MINUS);
+}
+
+static void arc_keydown(SDL_Keycode key,Uint16 mod){
+    if(key==SDLK_TAB && (mod&KMOD_SHIFT))arc_switch_tab((arc_tab+4)%5);
+    else arc_key(key);
+}
+static void arc_wheel(int dy){
+    if(!dy || staff_edit)return;
+    if(!arc_tab)arc_key(dy>0?SDLK_q:SDLK_e);
+    else arc_key(dy>0?SDLK_UP:SDLK_DOWN);
+}
+static void arc_click(int button,int x,int y){
+    if(staff_edit)return;
+    SDL_Point mouse={x,y};
+    if(button==SDL_BUTTON_LEFT){
+        for(int i=0;i<5;i++){
+            SDL_Rect r=arc_tab_rect(i);
+            if(SDL_PointInRect(&mouse,&r)){arc_switch_tab(i);return;}
+        }
+        if(!arc_tab){
+            for(int i=0;i<11;i++){
+                SDL_Rect r=arc_group_rect(i);
+                if(SDL_PointInRect(&mouse,&r)){arc_group=i;return;}
+            }
+            for(int i=0;i<8;i++){
+                SDL_Rect r=arc_badge_rect(i);
+                if(SDL_PointInRect(&mouse,&r)){arc_choice=i;return;}
+            }
+        }
+    }
+    if(arc_tab==1)kit_click(button,x,y);
+    else if(arc_tab==3)clinic_click(button,x,y);
+    else if(arc_tab==4)bench_click(button,x,y);
 }

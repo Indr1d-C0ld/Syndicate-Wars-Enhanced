@@ -208,6 +208,7 @@ static const char *plume_fragment=
 "color=vec4(c,alpha);}";
 static void fx_at(int,float,float,float,float,unsigned);
 #include "optics.inc"
+#include "ocular_test.inc"
 #include "dynamics.inc"
 #include "fireball.inc"
 // Packed sprite-space lamp. Use the actual registered muzzle for every view.
@@ -863,7 +864,9 @@ static void draw_fx(int w,int h,int check){
         }
         free(before);
     }
-    ocular_pass(w,h,vision);
+    if(vision==3 && check && verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_EYE_TEST"))
+        probe_scope(w,h);
+    else ocular_pass(w,h,vision);
     vga_present(w,h,check);
     if(vision && check && verify && getenv("SWFX_EYE_TEST")){
         SDL_Surface *pic=SDL_CreateRGBSurfaceWithFormat(0,w,h,32,SDL_PIXELFORMAT_RGBA32);

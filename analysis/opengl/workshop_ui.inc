@@ -110,11 +110,11 @@ static void bench_click(int button,int x,int y){
     if(button==SDL_BUTTON_LEFT && x>=460 && x<622 && y>=49 && y<70){
         bench_key(SDLK_u);return;
     }
-    if(x<18 || x>=172 || y<75 || y>=75+36*BENCH_COUNT)return;
+    if(x<18 || x>=172 || y<75 || y>=75+36*BENCH_COUNT || (y-75)%36>=33)return;
     int row=(y-75)/36;
     if(button==SDL_BUTTON_LEFT){
         bench_cursor=row;bench_confirm=0;arc_msg="";
-    }else if(button==SDL_BUTTON_RIGHT && arc_shop() && (y-75)%36<33){
+    }else if(button==SDL_BUTTON_RIGHT && arc_shop()){
         bench_key(SDLK_1+row);
     }
 }

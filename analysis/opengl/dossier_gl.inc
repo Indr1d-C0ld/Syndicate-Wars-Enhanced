@@ -11,10 +11,24 @@ static void arc_prepare(void){
     vga_colors();
     for(int i=0;i<256;i++)arc_rgb[i]=0xff000000u|vga_palette[i][0]|(vga_palette[i][1]<<8)|(vga_palette[i][2]<<16);
 }
-static void arc_present(int width,int height,int menu){
+static SDL_Rect arc_viewport(int width,int height){
     float scale=SDL_min(width/(float)AW,height/(float)AH);
     if(scale>=1)scale=floorf(scale);
-    int w=lrintf(AW*scale),h=lrintf(AH*scale),x=(width-w)/2,y=(height-h)/2;
+    int w=lrintf(AW*scale),h=lrintf(AH*scale);
+    return (SDL_Rect){(width-w)/2,(height-h)/2,w,h};
+}
+// SDL points start at the top. OpenGL leaves the extra pixel above odd viewports.
+static int arc_pointer(SDL_Point *p,int mx,int my,int ww,int wh,int width,int height){
+    if(ww<=0 || wh<=0 || width<=0 || height<=0)return 0;
+    SDL_Rect r=arc_viewport(width,height);
+    double x=(mx+.5)*width/ww-r.x,y=(my+.5)*height/wh-(height-r.y-r.h);
+    if(x<0 || y<0 || x>=r.w || y>=r.h)return 0;
+    p->x=(int)(x*AW/r.w);p->y=(int)(y*AH/r.h);
+    return 1;
+}
+static void arc_present(int width,int height,int menu){
+    SDL_Rect r=arc_viewport(width,height);
+    int w=r.w,h=r.h,x=r.x,y=r.y;
     if(menu){glClearColor(0,0,0,1);glClear(GL_COLOR_BUFFER_BIT);}
     else {x=width-w;y=height-h;}
     glViewport(x,y,w,h);
@@ -34,8 +48,10 @@ static void arc_draw(void){
     if(arc_tab==4)draw_workshop();else if(arc_tab==3)draw_clinic();else if(arc_tab==2)draw_career();else if(arc_tab)draw_squad();else draw_awards();
 }
 static void arc_panel(int w,int h){
-    // Synchronise the squad portrait scan line across verification resolutions.
-    arc_tick=verify && frames>=134?(frames>=150?frames-150:frames-134):(int)(SDL_GetTicks()/48);
+    // Hidden captures need matching badge reflections and portrait animations.
+    arc_tick=(int)(SDL_GetTicks()/48);
+    if(verify && frames>=110 && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_DOSSIER_TEST"))
+        arc_tick=frames-(frames>=150?150:frames>=134?134:110);
     arc_draw();
     arc_present(w,h,1);
 }
@@ -66,7 +82,11 @@ static void arc_capture(int w,int h){
         arc_group=4;arc_choice=1;
         arc_select();
         arc_key(SDLK_TAB);arc_key(SDLK_r);arc_key(SDLK_p);arc_key(SDLK_s);arc_key(SDLK_TAB);
-        fprintf(stderr,"GL dossier entries=%d count=%d role=%d\n",BADGES,arc_count(0,BADGES),draft.role);
+        // The example unlocks share a fixed local date, even across a midnight run.
+        struct tm example={.tm_year=126,.tm_mon=11,.tm_mday=28,.tm_hour=12,.tm_isdst=-1};
+        Uint32 stamp=(Uint32)mktime(&example);
+        for(int i=0;i<BADGES;i++)if(archive.date[i])archive.date[i]=stamp;
+        fprintf(stderr,"GL dossier entries=%d count=%d role=%d\n",BADGES,arc_count(0,BADGES),kit_edit()->plan.role);
     }
     if(frames<110){
         // Show both phases of combined service without altering play.
@@ -99,6 +119,10 @@ static void arc_capture(int w,int h){
         }
         if(frames==190)arc_key(SDLK_d);
         if(frames==122)arc_choice=0;
+        if(frames==134){
+            // Return to the saved plan after leaving an unsaved alternative on profile 2.
+            arc_key(SDLK_2);arc_key(SDLK_r);arc_key(SDLK_r);arc_key(SDLK_p);arc_key(SDLK_1);
+        }
         arc_panel(w,h);
     }
     if(frames<110 || frames==114 || frames==125 || (frames>=142 && frames<=146) || frames>=150){
@@ -115,6 +139,7 @@ static void arc_capture(int w,int h){
                 int tick=frames-150;
                 t->U.UPerson.UMod.Mods=0x46db;
                 *c=(Augment){.enabled=31};bus[0]=(Bus){.clock=4*tick,.online=31,.priority=4,.reserve_mode=tick<28?0:tick<64?1:2,.stress={5,0,9,15,2}};
+                bus[0].plain_view=tick>=24 && tick<32;
                 if(tick>=12 && tick<20){bus[0].standby=1;bus[0].one_pulse=tick>=17;bus[0].online=0;}
                 if(tick>=64){bus[0].solo=4;bus[0].online=1<<MODGRP_BRAIN;}
                 c->recovery[2]=SDL_max(0,100-4*tick);
@@ -187,7 +212,7 @@ int __wrap_SDL_PollEvent(SDL_Event *event){
     int ok=__real_SDL_PollEvent(event);
     if(!ok || !event || !context || !window || !frames || event->type!=SDL_KEYDOWN ||
        event->key.keysym.sym!=SDLK_F9 || !(event->key.keysym.mod&KMOD_SHIFT) || event->key.repeat || !arc_active())return ok;
-    bench_confirm=0;staff_edit=staff_damage=0;kit_source=0;arc_load();arc_prepare();arc_select();clinic_select();
+    bench_confirm=0;staff_edit=staff_damage=0;arc_load();arc_prepare();kit_begin();clinic_select();
     if(!arc_program)return ok;
     if(arc_read<arc_write){arc_tab=0;arc_group=arc_queue[arc_read]/8;arc_choice=arc_queue[arc_read]%8;}
     int open=1;
@@ -206,24 +231,15 @@ int __wrap_SDL_PollEvent(SDL_Event *event){
                 SDL_Keycode key=event->key.keysym.sym;
                 if(event->key.repeat && key!=SDLK_UP && key!=SDLK_DOWN)continue;
                 if(!staff_edit && (key==SDLK_ESCAPE || key==SDLK_F9))open=0;
-                else arc_key(key);
+                else arc_keydown(key,event->key.keysym.mod);
             }
-            if(staff_edit)continue;
-            if(event->type==SDL_MOUSEWHEEL)arc_key(event->wheel.y>0?(arc_tab?SDLK_UP:SDLK_q):(arc_tab?SDLK_DOWN:SDLK_e));
+            if(event->type==SDL_MOUSEWHEEL)arc_wheel(event->wheel.y);
             if(event->type==SDL_MOUSEBUTTONDOWN){
                 int ww,hh;SDL_GetWindowSize(window,&ww,&hh);
-                float s=SDL_min(w/(float)AW,h/(float)AH);
-                if(s>=1)s=floorf(s);
-                if(!ww || !hh || s<=0)continue;
-                int x=(event->button.x*w/(float)ww-w*.5f)/s+320,y=(event->button.y*h/(float)hh-h*.5f)/s+180;
-                if(arc_tab==1)kit_click(event->button.button,x,y);
-                if(arc_tab==4)bench_click(event->button.button,x,y);
-                if(arc_tab==3)clinic_click(event->button.button,x,y);
-                if(event->button.button!=SDL_BUTTON_LEFT)continue;
-                if(y>7 && y<32 && x>=150 && x<635){arc_tab=(x-150)/97;bench_confirm=0;clinic_select();arc_confirm=0;arc_msg="";}
-                if(!arc_tab && y>=87 && x>=16 && x<170 && y<307)arc_group=(y-87)/20;
-                if(!arc_tab && y>=87 && y<232 && x>=184 && x<618)arc_choice=(y-87)/75*4+(x-184)/110;
-                if(arc_tab==1 && y>=84 && y<106 && x>=16 && x<348)arc_key(SDLK_1+(x-16)/112);
+                SDL_GL_GetDrawableSize(window,&w,&h);
+                SDL_Point p;
+                if(arc_pointer(&p,event->button.x,event->button.y,ww,hh,w,h))
+                    arc_click(event->button.button,p.x,p.y);
             }
         }
     }

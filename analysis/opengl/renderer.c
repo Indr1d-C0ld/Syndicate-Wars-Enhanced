@@ -409,6 +409,7 @@ static void probe_implants(int w,int h,Uint8 *reference,Uint8 *trial){
 }
 
 #include "dossier_gl.inc"
+#include "thermal_test.inc"
 int __wrap_SDL_UpdateWindowSurface(SDL_Window *w)
 {
     if(!context || w!=window) return __real_SDL_UpdateWindowSurface(w);
@@ -603,7 +604,9 @@ int __wrap_SDL_UpdateWindowSurface(SDL_Window *w)
         glDrawArrays(GL_TRIANGLES,0,3);
         glUniform1iv(loc,shape_count,identities);
     }
-    if(high && bodies && ocular_mode()==1){
+    if(dressed && ocular_mode()==1){
+        if(check && verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_EYE_TEST") && x==hi_w && y==hi_h)
+            probe_native_heat(x,y,bodies);
         sampler(prog,"thermal",1);
         glDrawArrays(GL_TRIANGLES,0,3);
         sampler(prog,"thermal",0);

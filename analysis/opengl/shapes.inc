@@ -33,6 +33,8 @@ static unsigned citizen_style(const struct Thing *t){
 }
 // A later shadow changes indices without occluding the body.
 static void shape_shadow(int i,Uint8 before,Uint8 after){
+    if(actors_active && native_heat && !actors[i].layer && actors[i].u && actors[i].index==before)
+        actors[i].index=after;
     if(actors_active && shape_count && shapes[i].pose && after_shape[i]==before)
         after_shape[i]=after;
 }

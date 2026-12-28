@@ -92,6 +92,18 @@ Con il **clic destro** vicino a un punto diagnostico selezioni la zona corrispon
 
 La visione segue l’agente controllato direttamente e usa gli effetti OpenGL con `--vga`. La termografia evidenzia le sagome disegnate, senza rivelare unità nascoste. Passo felpato e mimetismo modificano l’aspetto visivo. Non cambiano le regole di percezione dell’IA. Il filtro ionico agisce sulle interferenze elettriche, non sui gas.
 
+**Tornare alla vista normale.** In missione apri Innesti o Moduli, seleziona un agente con un modulo Occhi e premi **O** oppure fai clic sul pulsante accanto al nome. **VISTA BASE** nasconde il filtro termico, la visione notturna o la lente 2×. Premi di nuovo O per ripristinare il visore. **IN ATTESA** indica che hai scelto il visore ma il circuito neurale non è alimentato. **VISORE ON** indica che è pronto. La visuale segue l’agente controllato. Ogni agente ricorda la propria scelta fino alla fine della missione. Il comando lascia invariati i consumi e gli altri effetti neurali.
+
+![Tre stati del visore con il pulsante accanto al nome dell’agente](grafica/dossier-visore.png)
+
+**Termografia e coperture.** Il visore riconosce anche le persone vive a piedi prive di una tenuta personalizzata, fra cui mercenari e poliziotti. Usa la porzione visibile dello sprite originale. Un’ombra può scurire la strada senza cancellare il calore, mentre un muro può nascondere la sagoma. Veicoli, ragni meccanici e occupanti dei mezzi restano esclusi da questo rilevamento. Il visore lascia intatti i comandi e gli indicatori del gioco.
+
+La [prova termografica](opengl/thermal_test.inc) confronta quattro render dello stesso fotogramma prima del retino VGA. La riga `GL thermal` conta i pixel delle persone senza tenuta, compresi quelli di mercenari e polizia. Controlla che il visore li evidenzi, che i pixel esterni e l’interfaccia restino intatti e che a visore spento i segnali non cambino l’immagine.
+
+**Ingranditore 2×.** Installa il terzo progetto del ramo Occhi su un innesto neurale di livello 2 o 3. Con il circuito alimentato, porta il dettaglio da esaminare al centro dello schermo. La [lente circolare](grafica/dossier-scope.png) raddoppia la scena visibile in entrambe le direzioni. Le quattro tacche segnano gli assi della lente. Il cursore e gli indicatori dell’interfaccia restano alla scala originale. Il retino VGA viene applicato dopo l’ingrandimento, quindi i quattro pixel di un blocco possono avere colori diversi.
+
+Per ripetere la prova esegui `./analysis/verifica-clinica.sh all` dalla radice dopo la compilazione. Al fotogramma 180 il test legge la scena prima e dopo il passaggio ottico. In [scala-clinica.txt](opengl/prove/scala-clinica.txt) la riga `GL scope` riporta il numero di pixel ingranditi, quelli della cornice e delle tacche, quelli protetti dell’interfaccia e i campioni esclusi perché avrebbero duplicato l’interfaccia. La prova richiede zero differenze rispetto alla mappatura attesa. La cattura finale a 960 × 540 si trova in `analysis/work/scope-960x540.png`.
+
 ## Manutenzione e riabilitazione
 
 Ogni guasto da stress aggiunge 2 punti di usura più un quarto della gravità del colpo, arrotondato per difetto. A 100 il circuito opzionale resta fuori servizio. La riparazione con **R** costa 12 crediti per punto. La nanoriparazione non riattiva un circuito arrivato a 100. Un nuovo livello nativo acquistato nel Dossier azzera l’usura della zona.
@@ -102,7 +114,7 @@ Un colpo che sottrae almeno il 15% della salute massima, dopo le riduzioni local
 
 **Confronto delle cure.** Nel criolaboratorio apri Innesti e premi **Q** per confrontare un grado di terapia locale (**T**), una seduta di fisioterapia (**F**) e la cura completa della zona selezionata e della convalescenza (**H**). Ogni riga indica il costo, i punti percentuali recuperati sul passo e sui danni e i crediti residui o mancanti. Con un trauma di grado 3 alle gambe e due vittorie di convalescenza, un agente senza specializzazioni può recuperare 2 punti per 600 crediti, 6 per 900 o tutti e 18 per 3.600. Aprire il confronto annulla il preventivo in corso. **Invio** è disabilitato durante il confronto. Scegli una cura per aprire il preventivo o premi di nuovo **Q** per tornare indietro.
 
-**Comandi con il mouse.** Fai clic destro su una zona nell’elenco Innesti o su un ramo in Moduli per confrontare le cure di quella parte del corpo. Un clic sinistro su una riga evidenziata apre il preventivo. Se la cura è superflua o mancano i crediti, il confronto resta aperto. Solo **Invio** sul preventivo autorizza il pagamento.
+**Comandi con il mouse.** Fai clic destro su una zona nell’elenco Innesti o su un ramo in Moduli per confrontare le cure di quella parte del corpo. Un clic sinistro su una riga evidenziata apre il preventivo. Gli spazi fra le righe delle cure, delle zone e dei moduli lasciano invariati la selezione e il preventivo. Se la cura è superflua o mancano i crediti, il confronto resta aperto. Solo **Invio** sul preventivo autorizza il pagamento.
 
 ![Confronto delle cure per un agente con trauma alle gambe](grafica/dossier-confronto-cure.png)
 

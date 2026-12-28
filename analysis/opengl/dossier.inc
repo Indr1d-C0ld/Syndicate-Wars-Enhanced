@@ -16,7 +16,7 @@ static int arc_loaded,arc_fault,arc_dirty,arc_queue[BADGES],arc_read,arc_write;
 static Uint32 arc_start,arc_retry;
 static char arc_file[1024];
 static int arc_tab,arc_group,arc_choice,arc_agent,arc_slot,arc_gun=1,arc_confirm;
-static Kit draft,kit_clip;
+static Kit kit_clip;
 static int kit_source; // One-based squad position, zero while the clipboard is empty.
 static const char *arc_msg="";
 static const char *roles[]={"LIBERO","ASSALTO","INFILTRAZIONE","SUPPORTO","TIRATORE","SABOTAGGIO"};
@@ -108,40 +108,66 @@ static int arm_amount(int a,int w){
 // Entries before the cursor undo edits. Entries after it replay them.
 // Only the draft is exchanged, never the saved profile or a purchase.
 enum { KIT_HISTORY=16 };
-static Kit kit_history[KIT_HISTORY];
-static int kit_cursor,kit_end;
+// These twelve independent drafts live only until the Dossier closes.
+typedef struct {
+    Kit plan,base,history[KIT_HISTORY];
+    int cursor,end;
+} KitEditor;
+static KitEditor kit_edits[4][3];
+static KitEditor *kit_edit(void){
+    return &kit_edits[arc_agent][arc_slot];
+}
+static int kit_changed(const KitEditor *ed){
+    return memcmp(&ed->plan,&ed->base,sizeof ed->plan)!=0;
+}
+static int kit_changes(void){
+    int n=0;
+    for(int a=0;a<4;a++)for(int j=0;j<3;j++)n+=kit_changed(&kit_edits[a][j]);
+    return n;
+}
 static void kit_record(Kit before){
-    before.amount[0]=draft.amount[0];
-    if(!memcmp(&before,&draft,sizeof draft))return;
-    if(kit_cursor==KIT_HISTORY){
-        memmove(kit_history,kit_history+1,(KIT_HISTORY-1)*sizeof(Kit));
-        kit_cursor--;
+    KitEditor *ed=kit_edit();
+    if(!memcmp(&before,&ed->plan,sizeof before))return;
+    if(ed->cursor==KIT_HISTORY){
+        memmove(ed->history,ed->history+1,(KIT_HISTORY-1)*sizeof(Kit));
+        ed->cursor--;
     }
-    kit_history[kit_cursor++]=before;
-    kit_end=kit_cursor;
+    ed->history[ed->cursor++]=before;
+    ed->end=ed->cursor;
 }
 static void kit_recall(int redo){
-    if(redo?kit_cursor==kit_end:!kit_cursor){
+    KitEditor *ed=kit_edit();
+    if(redo?ed->cursor==ed->end:!ed->cursor){
         arc_msg=redo?"NESSUNA MODIFICA DA RIPETERE":"NESSUNA MODIFICA DA ANNULLARE";
         return;
     }
-    int i=redo?kit_cursor++:--kit_cursor;
-    Kit current=draft;
-    draft=kit_history[i];draft.amount[0]=current.amount[0];
-    kit_history[i]=current;
+    int i=redo?ed->cursor++:--ed->cursor;
+    Kit current=ed->plan;
+    ed->plan=ed->history[i];ed->plan.amount[0]=current.amount[0];
+    ed->history[i]=current;
     arc_msg=redo?"MODIFICA BOZZA RIPETUTA":"MODIFICA BOZZA ANNULLATA";
 }
 static void arc_select(void){
-    kit_cursor=kit_end=0;
-    draft=archive.kits[arc_agent][arc_slot];
-    if(!draft.amount[0] && arc_roster(arc_agent))
-        for(int w=1;w<=KIT_LIMIT;w++)draft.amount[w]=arm_amount(arc_agent,w);
+    KitEditor *ed=kit_edit();
+    // Refresh untouched free slots from inventory, preserving even a fully undone edit.
+    if(!ed->end){
+        ed->plan=archive.kits[arc_agent][arc_slot];
+        if(!ed->plan.amount[0] && arc_roster(arc_agent))
+            for(int w=1;w<=KIT_LIMIT;w++)ed->plan.amount[w]=arm_amount(arc_agent,w);
+        ed->base=ed->plan;
+    }
     arc_confirm=0;arc_msg="";
+}
+static void kit_begin(void){
+    memset(kit_edits,0,sizeof kit_edits);
+    kit_source=0;
+    arc_select();
 }
 static int kit_cost,kit_units,kit_weight,kit_energy,kit_slots;
 static long long kit_balance;
 // Trim only the draft. Reserve funds and slots for the highlighted type first.
 static void kit_fit(void){
+    Kit *plan=&kit_edit()->plan;
     if(!arc_shop()){arc_msg="ADATTA SOLO DA EQUIPAGGIAMENTO";return;}
     u32 mask=cryo_agents.Weapons[arc_agent];
     struct WeaponsFourPack packs=cryo_agents.FourPacks[arc_agent];
@@ -150,26 +176,27 @@ static void kit_fit(void){
     for(int i=0;i<=KIT_LIMIT;i++){
         if(i==arc_gun)continue;
         int w=i?i:arc_gun;
-        if(!draft.amount[w])continue;
+        if(!plan->amount[w])continue;
         int count=arm_amount(arc_agent,w),cost=100*weapon_defs[w].Cost;
-        while(count<draft.amount[w] && cost<=balance && weapon_available_for_purchase(w)
+        while(count<plan->amount[w] && cost<=balance && weapon_available_for_purchase(w)
             && weapons_add_one(&mask,&packs,w)){
             balance-=cost;
             count++;
         }
-        if(count<draft.amount[w]){draft.amount[w]=count;changed=1;}
+        if(count<plan->amount[w]){plan->amount[w]=count;changed=1;}
     }
     arc_msg=changed?"BOZZA ADATTATA - Z ANNULLA":"BOZZA GIA COMPATIBILE";
 }
 static const char *kit_plan(int apply){
+    const Kit *plan=&kit_edit()->plan;
     kit_cost=kit_units=kit_weight=kit_energy=0;
     int a=arc_agent,slots=0;
     u32 combined=arc_roster(a)?arc_guns(a):0;
-    for(int w=1;w<=KIT_LIMIT;w++)if(draft.amount[w]){
+    for(int w=1;w<=KIT_LIMIT;w++)if(plan->amount[w]){
         combined|=GUN(w);
         slots++;kit_weight+=weapon_defs[w].Weight;
         kit_energy+=weapon_defs[w].EnergyUsed;
-        int n=(int)draft.amount[w]-arm_amount(a,w);
+        int n=(int)plan->amount[w]-arm_amount(a,w);
         if(n>0){kit_cost+=n*100*weapon_defs[w].Cost;kit_units+=n;}
     }
     kit_slots=weapons_count_used_slots(combined);
@@ -181,14 +208,14 @@ static const char *kit_plan(int apply){
     // Simulate native slot and pack rules first. Never sell surplus gear.
     u32 mask=cryo_agents.Weapons[a];
     struct WeaponsFourPack packs=cryo_agents.FourPacks[a];
-    for(int w=1;w<=KIT_LIMIT;w++)for(int n=arm_amount(a,w);n<draft.amount[w];n++){
+    for(int w=1;w<=KIT_LIMIT;w++)for(int n=arm_amount(a,w);n<plan->amount[w];n++){
         if(!weapon_available_for_purchase(w))return "RICERCA O ACQUISTO NON DISPONIBILE";
         if(!weapons_add_one(&mask,&packs,w))return "SPAZIO ESAURITO O LIMITE SCORTE";
     }
     if(apply){
         struct AgentInfo old=cryo_agents;
         PlayerInfo player=players[local_player_no];
-        for(int w=1;w<=KIT_LIMIT;w++)while(arm_amount(a,w)<draft.amount[w]){
+        for(int w=1;w<=KIT_LIMIT;w++)while(arm_amount(a,w)<plan->amount[w]){
             if(!free_slot(a,w) || !player_cryo_add_weapon_one(a,w)){
                 cryo_agents=old;players[local_player_no]=player;
                 return "ACQUISTO ANNULLATO";

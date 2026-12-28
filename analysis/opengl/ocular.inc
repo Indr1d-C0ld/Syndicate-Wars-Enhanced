@@ -11,9 +11,11 @@ static const char *eye_shader=
 "ivec2 p=ivec2(q.x,sz.y-1-q.y);if(protectedAt(p))discard;"
 "vec3 c=texelFetch(frame,q,0).rgb;float y=dot(c,vec3(.30,.59,.11));"
 "if(vision==2)c=mix(vec3(.03,.13,.09),vec3(.69,1.,.78),sqrt(y));"
-"if(vision==3){ivec2 d=q-sz/2;float r=length(vec2(d))-float(sz.y)*.19;"
-"if(r>1.)discard;ivec2 src=sz/2+d/2;if(protectedAt(ivec2(src.x,sz.y-1-src.y)))discard;"
-"c=texelFetch(frame,src,0).rgb;if(r> -1. || (min(abs(d.x),abs(d.y))==0 && r> -14.))c=vec3(.36,1.,.89);}"
+// Map each destination pixel centre back toward the exact centre of the frame.
+// Positive coordinates avoid truncating negative half-steps toward zero.
+"if(vision==3){vec2 d=gl_FragCoord.xy-vec2(sz)*.5;float r=length(d)-float(sz.y)*.19;"
+"if(r>1.)discard;ivec2 src=(2*q+sz+1)/4;if(protectedAt(ivec2(src.x,sz.y-1-src.y)))discard;"
+"c=texelFetch(frame,src,0).rgb;if(r> -1. || (min(abs(d.x),abs(d.y))<1. && r> -14.))c=vec3(.36,1.,.89);}"
 "color=vec4(c,1.);}";
 static void ocular_pass(int w,int h,int mode){
     if(!eye_program || mode<2)return;

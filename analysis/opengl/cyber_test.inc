@@ -58,6 +58,39 @@
     CHECK(drive_level(0,2)==3 && agent->U.UPerson.Energy==490);
     aug[staff_id(0)].enabled=31;drive_pulse(0,agent);
     CHECK(bus[0].online==31 && agent->U.UPerson.Energy==449);
+    {
+        PlayerInfo *player=&players[local_player_no];
+        int direct=player->DirectControl[0];
+        player->DirectControl[0]=agent->ThingOffset;
+        Bus original=bus[0];
+        int energy=agent->U.UPerson.Energy;
+        arc_key(SDLK_o);CHECK(!bus[0].plain_view && !field_vision());
+        for(int mode=1;mode<=3;mode++){
+            body_of(0)->fitted[EYES]=mode;
+            CHECK(field_vision()==mode);
+            int draw=pulse_plan(0,agent).cost;
+            clinic_click(SDL_BUTTON_RIGHT,382,47);clinic_click(SDL_BUTTON_LEFT,474,66);
+            clinic_click(SDL_BUTTON_LEFT,381,47);clinic_click(SDL_BUTTON_LEFT,382,67);
+            CHECK(field_vision()==mode);
+            arc_key(SDLK_o);
+            CHECK(!field_vision() && bus[0].plain_view && !bus[1].plain_view);
+            CHECK(pulse_plan(0,agent).cost==draw && agent->U.UPerson.Energy==energy);
+            if(mode==1)CHECK(thermal_equipped());
+            clinic_click(SDL_BUTTON_LEFT,473,66);
+            CHECK(field_vision()==mode && !memcmp(&bus[0],&original,sizeof original));
+            bus[0].online=0;CHECK(!field_vision());
+            clinic_click(SDL_BUTTON_LEFT,382,47);
+            bus[0].online=original.online;CHECK(!field_vision());
+            arc_key(SDLK_o);CHECK(field_vision()==mode);
+            player->DirectControl[0]=0;CHECK(!field_vision());
+            if(mode==1)CHECK(thermal_equipped());
+            player->DirectControl[0]=agent->ThingOffset;
+        }
+        body_of(0)->fitted[EYES]=0;
+        player->DirectControl[0]=direct;
+        CHECK(!memcmp(&bus[0],&original,sizeof original));
+        fprintf(stderr,"GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked\n");
+    }
     PulsePlan preview=pulse_plan(0,agent);
     CHECK(preview.mask==31 && preview.cost==41 && preview.demand==41);
     body_of(0)->fitted[CORE]=2;

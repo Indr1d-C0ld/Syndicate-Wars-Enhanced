@@ -74,7 +74,9 @@ The [sprite generator](analysis/opengl/sagome.c) produces the animation sheets l
 
 ![Four agent portraits](analysis/grafica/dossier-ritratti.png)
 
-Press **Shift + F9** at the base or in a single-player mission. Use **Tab** to change pages and **Esc** to return. The interface and the detailed field manuals are in Italian.
+Press **Shift + F9** at the base or in a single-player mission. Use **Tab** for the next page, **Shift + Tab** for the previous one and **Esc** to return. From Traguardi, Shift + Tab takes you straight to Officina. The interface and the detailed field manuals are in Italian.
+
+**Mouse navigation.** Left-click a tab, category or medal to select it. Clicking the current tab leaves a pending purchase, treatment or repair quote open. Switching tabs cancels the confirmation. The gaps between buttons and rows ignore clicks, as do the black margins around the panel. Horizontal scrolling keeps the current selection. While editing a callsign, press Enter to accept it or Esc to cancel before changing tabs.
 
 | Career | Cybernetic clinic |
 | --- | --- |
@@ -102,11 +104,15 @@ The career page shows recovery time and each role’s veteran perk. After a succ
 
 The squad page holds three loadout plans for each of four positions. Buying equipment uses campaign credits and checks availability. Weapon tuning and progression follow the agent. Save the campaign after making changes.
 
-![Squadra showing a missing weapon and the credit shortfall](analysis/grafica/dossier-squadra.png)
+![Squadra with a saved plan, a second draft and a credit shortfall](analysis/grafica/dossier-squadra.png)
+
+**Compare alternative loadouts.** In Squadra, use ← or → to choose an agent. Press 1, 2 or 3 or left-click a profile. Each of the 12 profiles keeps its own draft and undo history while the Dossier is open, even if you change agents in another tab. A yellow **BOZZA** marks an edited plan. **BOZZE 01/12** means one plan has unsaved changes across the squad. Switching profiles cancels a pending purchase. Clicking the selected profile or the gap between buttons leaves the draft alone.
+
+Press **L** to restore the saved plan or, for a free profile, the equipment it started with. Z undoes that reset. **S** saves only the current profile. Save each draft you want to keep before closing the Dossier. Closing clears all unsaved edits and histories.
 
 **Share a loadout draft.** In Squadra press B to copy the current plan and quantities, including unsaved edits. Choose a destination with ← or → and 1, 2 or 3, then press V to replace its draft. Paste again for other agents while the Dossier is open. Each quote uses the recipient’s inventory. Pasting cancels a pending purchase and leaves saved profiles, weapons and credits untouched. Press S to save the destination profile. Closing the Dossier clears the copy.
 
-**Undo a draft edit.** In Squadra press Z to undo up to 16 changes and Y to redo them. This includes pasted plans, role suggestions and quantity changes. A new edit clears the redo history. Switching agents or profiles or closing the Dossier clears both histories. Undo cancels a pending confirmation, but cannot reverse a purchase or overwrite a saved profile.
+**Undo a draft edit.** In Squadra press Z to undo up to 16 changes and Y to redo them. This includes pasted plans, role suggestions and quantity changes. A new edit clears the redo history. Undo cancels a pending confirmation, but cannot reverse a purchase or overwrite a saved profile.
 
 **Check a loadout before buying.** In Squadra a yellow + marks a shortage. The number beside it is the target quantity. SLOT counts all weapon types the agent would carry, including those kept outside the draft (EXTRA). A red 7/6 means you must free a slot first. RESIDUO estimates credits left after buying the missing items. MANCANO shows the shortfall. Research and stock limits still apply.
 
@@ -221,7 +227,11 @@ Designs are shared across the campaign. Research stages cost 1, 3 and 5 componen
 
 ### Optics and weather
 
-The controlled agent’s powered ocular module changes the view. Thermal vision highlights visible character silhouettes. The magnifier samples the centre of the frame. The HUD stays at its original scale. These captures use forced test modes to show all three effects in one mission.
+**Return to normal vision.** During a mission, open Innesti or Moduli and select an agent with an Eyes module. Press **O** or click the button beside the callsign. **VISTA BASE** hides the thermal filter, night vision or 2× lens. Press O again to restore the visor. **IN ATTESA** means the visor is enabled but the neural circuit has no power. **VISORE ON** means it is ready. The display follows the agent under direct control. Each agent keeps their preference until the mission ends. Power use and other neural effects stay the same.
+
+![The three visor states beside the agent’s callsign](analysis/grafica/dossier-visore.png)
+
+The controlled agent’s powered ocular module changes the view. Thermal vision highlights visible character silhouettes. Mercenaries, police, zealots and high priests also register when the game draws them with their original sprites. A building can still conceal a person. The visor follows the pixels left in view and keeps the HUD clear. Fit the third Eyes design to a level 2 or 3 neural implant for a 2× magnifier at the centre of the visible scene. Inside the circular lens each scene pixel fills a 2 × 2 block before VGA dithering. The four ticks line up with the centre of the view. HUD elements stay at their original size and position, even when they cross the lens. These captures use forced test modes to show all three effects in one mission.
 
 | Thermal | Night vision | 2× magnifier |
 | --- | --- | --- |
@@ -292,11 +302,14 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | F8 | Toggle widescreen and 640×480 |
 | Delete / Page Down | Rotate the view |
 | Insert / Page Up | Tilt the camera |
-| Shift + F9, Tab, Esc | Open Dossier, switch page, close |
+| Shift + F9, Esc | Open Dossier, close it |
+| Tab / Shift + Tab | Next / previous Dossier tab |
 | Q / E | Change achievement category |
 | D in Traguardi | Dismiss current and pending medal notifications |
 | N in Traguardi | Cycle through this session’s unlocks |
 | U / J / K in Traguardi | Latest / previous / next unlock |
+| 1, 2, 3 or left-click a profile in Squadra | Switch drafts for the selected agent |
+| L / S in Squadra | Restore the starting or saved plan / save this profile |
 | Left / right click a Squadra catalogue row | Add / remove one unit from the draft. The row stays in place for repeated clicks. |
 | Z / Y in Squadra | Undo / redo a draft edit |
 | F in Squadra at the equipment screen | Fit the draft to the budget, prioritising the highlighted weapon |
@@ -321,6 +334,7 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | F, then Enter in Innesti | Shorten recovery by one victory for 900 credits |
 | T, then Enter in Innesti | Treat one local trauma grade for 600 credits |
 | R or H, then Enter in Innesti | Repair a circuit or treat injuries |
+| O or the visor button in Innesti during a mission | Toggle normal vision for this agent |
 | U while on standby in Innesti | Queue or cancel a single pulse |
 | S during a mission in Innesti | Suspend or resume the selected agent’s optional circuits |
 | I during a mission in Innesti | Isolate one enabled circuit or restore group power |
@@ -357,7 +371,7 @@ Run the following from the repository root after building.
 ./analysis/verifica-clinica.sh 1280x720
 ```
 
-The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also compares the Squadra portrait, the promotion forecast in Carriera and the damage table at matching animation steps.
+The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. It checks all 12 Squadra drafts, undo and redo across tabs, profile button boundaries and single-profile saves. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. At frame 60 the [thermal test](analysis/opengl/thermal_test.inc) compares the same scene with and without the new heat markers, both in normal colour and through the visor. At frame 180 the [magnifier test](analysis/opengl/ocular_test.inc) compares the image before and after the optical pass, including the reticle, the HUD and the area outside the lens. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also compares a locked and an unlocked medal in Traguardi, the Squadra portrait, the promotion forecast in Carriera and the damage table at matching animation steps.
 
 Run `./analysis/verifica-meteo.sh all` for the [weather checks at three resolutions](analysis/opengl/prove/meteo.txt). The weather test requires X11, OpenGL, installed game data and FFmpeg. It forces rain and snow for the preview and saves PNGs in `analysis/work`. It also runs the Dossier checks with a temporary profile.
 
@@ -440,7 +454,9 @@ Nelle missioni terrestri il tempo segue lo scenario. I lampioni illuminano le pr
 
 ### Dossier, carriera e officina
 
-Premi **Maiusc + F9** alla base o durante una missione in singolo. Tab cambia pagina, Esc chiude il Dossier. Le schermate di gestione originali restano disponibili.
+Premi **Maiusc + F9** alla base o durante una missione in singolo. Con **Tab** avanzi di una scheda, con **Maiusc + Tab** torni alla precedente e con **Esc** chiudi il Dossier. Da Traguardi, Maiusc + Tab apre direttamente Officina. Le schermate di gestione originali restano disponibili.
+
+**Navigazione con il mouse.** Fai clic sinistro su una scheda, categoria o medaglia per selezionarla. Un clic sulla scheda attiva conserva il preventivo di acquisto, cura o riparazione. Cambiare scheda annulla la conferma in sospeso. Gli spazi tra i pulsanti e le righe e le bande nere attorno al pannello ignorano i clic. Lo scorrimento orizzontale lascia invariata la selezione. Se stai modificando il nome in codice, premi Invio per confermare o Esc per annullare prima di cambiare scheda.
 
 | Carriera | Officina |
 | --- | --- |
@@ -454,11 +470,15 @@ Premi **Maiusc + F9** alla base o durante una missione in singolo. Tab cambia pa
 
 **Cronologia degli sblocchi.** In Traguardi premi **U** per ritrovare l’ultima medaglia dopo una notifica. **J** torna alla precedente e **K** passa alla successiva, anche tra categorie diverse. Da un riquadro riservato entrambi partono dall’ultimo sblocco. La voce SBLOCCO indica la posizione tra le medaglie ottenute, dalla più vecchia alla più recente. A parità di secondo vale il numero della medaglia. La navigazione si ferma agli estremi e usa le date già registrate nel profilo locale.
 
-![Squadra con un’arma mancante e i crediti necessari](analysis/grafica/dossier-squadra.png)
+![Squadra con un piano salvato, una seconda bozza e i crediti mancanti](analysis/grafica/dossier-squadra.png)
+
+**Confrontare dotazioni alternative.** In Squadra scegli l’agente con ← o →. Premi 1, 2 o 3 oppure fai clic sinistro su un profilo. Finché il Dossier resta aperto, ciascuno dei 12 profili conserva la propria bozza e la cronologia delle modifiche, anche se cambi agente da un’altra scheda. **BOZZA** in giallo indica un piano modificato. **BOZZE 01/12** segnala una sola bozza da salvare in tutta la squadra. Cambiare profilo annulla una conferma di acquisto in sospeso. Un clic sul profilo attivo o fra i pulsanti lascia intatta la bozza.
+
+Premi **L** per ripristinare il piano salvato o, per un profilo libero, la dotazione di partenza. Z annulla anche il ripristino. **S** salva solo il profilo attivo. Salva ogni bozza che vuoi conservare prima di chiudere il Dossier. Alla chiusura perdi le modifiche non salvate e le cronologie.
 
 **Condividere una bozza.** In Squadra premi B per copiare il piano e le quantità, comprese le modifiche non salvate. Scegli la destinazione con ← o → e 1, 2 o 3, poi premi V per sostituire la bozza. Puoi incollarla su altri agenti finché il Dossier resta aperto. Il preventivo tiene conto della dotazione del destinatario. Incollare annulla un acquisto in attesa di conferma e lascia invariati profili salvati, armi e crediti. Premi S per salvare il profilo di destinazione. Alla chiusura del Dossier la copia viene cancellata.
 
-**Annullare le modifiche alla bozza.** In Squadra premi Z per annullare fino a 16 modifiche e Y per ripeterle. Puoi recuperare la bozza precedente dopo aver incollato un piano, applicato un suggerimento o cambiato le quantità. Una nuova modifica elimina i passaggi da ripetere. Cambiare agente o profilo oppure chiudere il Dossier azzera la cronologia. Z annulla una conferma in sospeso, ma non revoca un acquisto né sovrascrive un profilo salvato.
+**Annullare le modifiche alla bozza.** In Squadra premi Z per annullare fino a 16 modifiche e Y per ripeterle. Puoi recuperare la bozza precedente dopo aver incollato un piano, applicato un suggerimento o cambiato le quantità. Una nuova modifica elimina i passaggi da ripetere. Z annulla una conferma in sospeso, ma non revoca un acquisto né sovrascrive un profilo salvato.
 
 **Controllare il piano prima dell’acquisto.** In Squadra un + giallo indica che manca almeno un pezzo. Il numero accanto è la quantità desiderata. SLOT conta tutti i tipi di arma che l’agente porterebbe, inclusi quelli conservati fuori dalla bozza (EXTRA). Un 7/6 in rosso avverte che devi prima liberare un posto. RESIDUO indica i crediti che resterebbero dopo l’acquisto delle mancanze. MANCANO indica quanti crediti servono ancora. Restano validi i vincoli di ricerca e i limiti delle scorte.
 
@@ -563,11 +583,15 @@ I progetti appartengono alla campagna. Gli stadi di ciascun ramo costano 1, 3 e 
 | Colonna | Interfaccia, coordinazione |
 | Sangue | Nanoriparazione, filtro ionico |
 
+**Tornare alla vista normale.** In missione apri Innesti o Moduli, seleziona un agente con un modulo Occhi e premi **O** oppure fai clic sul pulsante accanto al nome. **VISTA BASE** nasconde il filtro termico, la visione notturna o la lente 2×. Premi di nuovo O per ripristinare il visore. **IN ATTESA** indica che hai scelto il visore ma il circuito neurale non è alimentato. **VISORE ON** indica che è pronto. La visuale segue l’agente controllato. Ogni agente ricorda la propria scelta fino alla fine della missione. Il comando lascia invariati i consumi e gli altri effetti neurali.
+
+![Tre stati del visore con il pulsante accanto al nome dell’agente](analysis/grafica/dossier-visore.png)
+
 | Termografia | Visione notturna | Lente centrale |
 | --- | --- | --- |
 | ![Sagome evidenziate](analysis/grafica/dossier-ir.png) | ![Ombre amplificate](analysis/grafica/dossier-night.png) | ![Dettaglio ingrandito al centro](analysis/grafica/dossier-scope.png) |
 
-I visori seguono l’agente controllato. Le catture usano modalità di prova forzate. La termografia evidenzia le sagome visibili. Il mimetismo attenua i riflessi della tuta e il passo felpato elimina le tracce grafiche. Entrambi lasciano invariata la percezione dei nemici.
+I visori seguono l’agente controllato. Le catture usano modalità di prova forzate. La termografia evidenzia le sagome visibili. Rileva anche mercenari, poliziotti, zeloti e alti sacerdoti quando il gioco usa i loro sprite originali. Se un edificio copre una persona, il visore evidenzia solo la parte rimasta in vista e lascia intatta l’interfaccia. Per ingrandire il centro della scena con la lente 2× installa il terzo progetto del ramo Occhi su un innesto neurale di livello 2 o 3. Al suo interno ogni pixel della scena occupa un blocco di 2 × 2 pixel prima del retino VGA. Le quattro tacche sono allineate al centro della visuale. Gli elementi dell’interfaccia mantengono posizione e dimensioni anche quando attraversano la lente. Il mimetismo attenua i riflessi della tuta e il passo felpato elimina le tracce grafiche. Entrambi lasciano invariata la percezione dei nemici.
 
 **Traumi della squadra.** In Innesti premi **G** per scorrere le zone ferite dal grado 3 al grado 1, anche in missione. A parità di grado contano prima il numero dell’agente e poi l’ordine delle zone sullo schermo. Dal pannello Moduli o da una zona sana parti dal trauma più grave. Da una zona ferita passi al trauma successivo e dopo l’ultimo riparti dal primo. Il comando annulla il preventivo aperto senza spendere crediti.
 
@@ -595,7 +619,10 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | F7 / F8 | Ripristina zoom automatico / alterna panoramico e 640 × 480 |
 | Canc / Pagina giù | Rotazione della scena |
 | Ins / Pagina su | Inclinazione della visuale |
-| Maiusc + F9, Tab, Esc | Apri, cambia scheda, chiudi |
+| Maiusc + F9, Esc | Apri e chiudi il Dossier |
+| Tab / Maiusc + Tab | Scheda successiva / precedente del Dossier |
+| 1, 2, 3 o clic sinistro su un profilo in Squadra | Passa a un’altra bozza dell’agente selezionato |
+| L / S in Squadra | Ripristina il piano iniziale o salvato / salva il profilo attivo |
 | Clic sinistro / destro sul catalogo di Squadra | Aggiungi / togli un pezzo dalla bozza. La riga resta ferma per i clic ripetuti. |
 | Z / Y in Squadra | Annulla / ripeti una modifica alla bozza |
 | F in Squadra da Equipaggiamento | Adatta la bozza al budget dando priorità all’arma evidenziata |
@@ -619,6 +646,7 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Clic sinistro / destro sul modello anatomico | Alterna lo zoom 2× / seleziona il punto diagnostico più vicino, anche con lo zoom attivo |
 | L / E nel laboratorio | Cambia pannello / sviluppa progetto |
 | + e − / Invio | Cambia livello o modulo / prepara e conferma |
+| O o pulsante del visore in Innesti durante la missione | Alterna vista normale e visore per il singolo agente |
 | U in Innesti durante la sospensione | Prenota o annulla un singolo impulso |
 | S in Innesti durante la missione | Sospendi o riattiva i circuiti opzionali dell’agente |
 | I in Innesti durante la missione | Isola un circuito ON o ripristina il gruppo |
@@ -652,7 +680,7 @@ Dopo una modifica ai sorgenti chiudi il gioco ed esegui `./analysis/compila-gl.s
 
 Con `./analysis/verifica-meteo.sh all` puoi ripetere le [prove di pioggia e neve](analysis/opengl/prove/meteo.txt) alle tre risoluzioni.
 
-Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Confronta anche il ritratto in Squadra, la previsione di promozione in Carriera e la tabella dei danni allo stesso passo di animazione.
+Il test controlla le 12 bozze di Squadra, la cronologia fra schede, i bordi dei pulsanti e il salvataggio del singolo profilo. Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. Al fotogramma 60 la [prova termografica](analysis/opengl/thermal_test.inc) confronta la stessa scena con e senza i nuovi segnali termici, sia a colori normali sia con il visore. Al fotogramma 180 la [prova della lente](analysis/opengl/ocular_test.inc) confronta la scena prima e dopo l’ingrandimento, comprese le tacche, l’interfaccia e l’area esterna alla lente. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Confronta anche una medaglia sbloccata e una riservata in Traguardi, il ritratto in Squadra, la previsione di promozione in Carriera e la tabella dei danni allo stesso passo di animazione.
 
 Gli [script di prova](#verification) controllano balistica, tattica, macerie, salvataggi e resa grafica. Le prove OpenGL richiedono dati installati, X11, driver compatibile e FFmpeg. Le immagini di esempio usano squadre e condizioni controllate. I test coprono singole meccaniche e scene. La campagna completa resta da verificare. Per percorsi lunghi, quote elevate e veicoli rimane il comportamento del port. La simulazione urbana aggiuntiva esclude multigiocatore e replay.
 

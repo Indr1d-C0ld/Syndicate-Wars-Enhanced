@@ -28,6 +28,7 @@ ffmpeg -y -loglevel error -i "$dir/confronto-cure.bmp" -frames:v 1 grafica/dossi
 ffmpeg -y -loglevel error -i "$dir/fisioterapia.bmp" -frames:v 1 grafica/dossier-fisioterapia.png
 ffmpeg -y -loglevel error -i "$dir/clinica-riserva.bmp" -frames:v 1 grafica/dossier-riserva.png
 ffmpeg -y -loglevel error -i "$dir/avviso-carriera.bmp" -frames:v 1 grafica/dossier-avviso-carriera.png
+ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/clinica-%03d.bmp" -vf "select='eq(n,8)+eq(n,16)+eq(n,26)',vflip,crop=808:56:444:90,tile=1x3" -frames:v 1 grafica/dossier-visore.png
 ffmpeg -y -loglevel error -i "$dir/clinica-016.bmp" -vf vflip -frames:v 1 grafica/dossier-sospensione.png
 ffmpeg -y -loglevel error -i "$dir/clinica-037.bmp" -vf vflip -frames:v 1 grafica/dossier-innesti.png
 ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/clinica-%03d.bmp" -frames:v 80 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 9 -movflags +faststart grafica/dossier-innesti.mp4

@@ -155,7 +155,14 @@ static void draw_power_controls(int a,int z){
         label(x+6,316,1,disabled?39:active[i]?15:142,"%s",names[i]);
     }
 }
+static const SDL_Rect visor_button={382,47,92,20};
 static void clinic_click(int button,int x,int y){
+    if(!arc_roster(arc_agent))return;
+    SDL_Point mouse={x,y};
+    if(button==SDL_BUTTON_LEFT && SDL_PointInRect(&mouse,&visor_button) &&
+       arc_person(arc_agent) && body_of(arc_agent)->fitted[EYES]){
+        clinic_key(SDLK_o);return;
+    }
     scanner_click(button,x,y);
     if(x<230 || x>=623)return;
     if(button==SDL_BUTTON_LEFT && y>=312 && y<327 && power_controls(arc_agent)){
@@ -165,19 +172,19 @@ static void clinic_click(int button,int x,int y){
     }
     int right=button==SDL_BUTTON_RIGHT;
     int field=arc_person(arc_agent)!=NULL;
-    if(right && !field && (ingame.DisplayMode!=DpM_PURPLEMNU || screentype!=SCRT_CRYO || !arc_roster(arc_agent)))return;
+    if(right && !field && (ingame.DisplayMode!=DpM_PURPLEMNU || screentype!=SCRT_CRYO))return;
     if(!right && button!=SDL_BUTTON_LEFT)return;
     if(!clinic_lab && y>=74 && y<209){
-        if(right && (y-74)%27>=24)return;
+        if((y-74)%27>=24)return;
         clinic_zone=(y-74)/27;
     }else if(clinic_lab && y>=84 && y<212){
-        if(right && (y-84)%16>=15)return;
+        if((y-84)%16>=15)return;
         branch=(y-84)/16;
-    }else if(clinic_compare && !right && x>=236 && x<621 && y>=245 && y<287){
+    }else if(clinic_compare && !right && x>=236 && x<621 && y>=246 && y<288 && (y-246)%14<12){
         // A click can only request a quote. Enter remains the only way to pay.
         const SDL_Keycode keys[]={SDLK_t,SDLK_f,SDLK_h};
         const int ops[]={LOCAL_OP,PHYSIO_OP,REHAB_OP};
-        int row=(y-245)/14;
+        int row=(y-246)/14;
         CareQuote q=care_quote(ops[row]);
         if(q.cost && q.balance>=0)clinic_key(keys[row]);
         return;
@@ -221,8 +228,16 @@ static void draw_clinic(void){
     if(!arc_roster(a)){label(224,150,2,28,"POSTO VACANTE");return;}
     scanner(a);
     if(power_controls(a))draw_power_controls(a,z);
-    label(230,49,2,15,"%.19s",callsign(a));
     struct Thing *t=arc_person(a);
+    int visor=t && body_of(a)->fitted[EYES];
+    label(230,49,2,15,visor?"%.12s":"%.19s",callsign(a));
+    if(visor){
+        SDL_Rect r=visor_button;
+        int plain=bus[a].plain_view,live=!plain && drive_level(a,MODGRP_BRAIN);
+        ink(r.x,r.y,r.w,r.h,live?166:20);
+        edge(r.x,r.y,r.w,r.h,live?174:43);
+        label(r.x+5,r.y+7,1,live?15:plain?142:254,"%s",plain?"O  VISTA BASE":live?"O  VISORE ON":"O  IN ATTESA");
+    }
     if(t){
         int minimum=drive_reserve(a,t);
         label(483,49,1,142,"ENERGIA %d / %d",t->U.UPerson.Energy,t->U.UPerson.MaxEnergy);

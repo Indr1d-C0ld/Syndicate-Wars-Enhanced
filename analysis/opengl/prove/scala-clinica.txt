@@ -1,24 +1,30 @@
 GL clinic mode=960x540
-GL dossier checks=7815 failures=0
-GL VGA frame=60 changed=432791 colors=80 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL dossier checks=8038 failures=0
+GL thermal frame=60 native=785 mercenary=785 police=0 missed=0 outside=0 hud=0 normal=0
+GL scope frame=180 scene=31105 reticle=1388 hud=74486 blocked=884 mismatches=0
+GL VGA frame=60 changed=432796 colors=82 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL VGA frame=120 changed=444003 colors=34 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL VGA frame=180 changed=435403 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=115 outside=0
 GL workshop frames=80 colours=55 outside=0
 GL clinic mode=1280x720
-GL dossier checks=7815 failures=0
-GL VGA frame=60 changed=793902 colors=88 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL dossier checks=8038 failures=0
+GL thermal frame=60 native=1906 mercenary=1906 police=0 missed=0 outside=0 hud=0 normal=0
+GL scope frame=180 scene=55645 reticle=1796 hud=114734 blocked=1553 mismatches=0
+GL VGA frame=60 changed=793919 colors=90 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL VGA frame=120 changed=806824 colors=32 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL VGA frame=180 changed=788120 colors=148 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=114 outside=0
 GL workshop frames=80 colours=54 outside=0
 GL clinic mode=1920x1080
-GL dossier checks=7815 failures=0
-GL VGA frame=60 changed=1813263 colors=90 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL dossier checks=8038 failures=0
+GL thermal frame=60 native=4630 mercenary=4630 police=0 missed=0 outside=0 hud=0 normal=0
+GL scope frame=180 scene=126464 reticle=2648 hud=224460 blocked=3108 mismatches=0
+GL VGA frame=60 changed=1813315 colors=92 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL VGA frame=120 changed=1849038 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL VGA frame=180 changed=1802311 colors=152 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=114 outside=0
 GL workshop frames=80 colours=54 outside=0
 GL clinica captures=80 scales=1,2,3 pixel_mismatches=0
 GL officina captures=80 scales=1,2,3 pixel_mismatches=0
-GL dossier captures=3 scales=1,2,3 pixel_mismatches=0
+GL dossier captures=5 scales=1,2,3 pixel_mismatches=0

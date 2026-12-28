@@ -2,7 +2,7 @@
 
 [Preventivo di revisione](grafica/dossier-revisione.png) · [Animazione del banco](grafica/dossier-officina.mp4) · [Impatti in VGA](grafica/officina-impatti.mp4) · [Clinica aggiornata](grafica/dossier-innesti.mp4) · [Galleria](grafica/dossier.html)
 
-Avvia `./avvia-gl.sh --vga --ambiente 1280x720` dalla radice. In partita singola apri **Equipaggiamento** alla base, premi **Maiusc + F9** e seleziona **05 Officina**. Puoi usare Tab, le frecce verticali, la rotellina o il mouse. Le frecce orizzontali cambiano agente.
+Avvia `./avvia-gl.sh --vga --ambiente 1280x720` dalla radice. In partita singola apri **Equipaggiamento** alla base, premi **Maiusc + F9** e seleziona **05 Officina**. Da Traguardi puoi arrivarci direttamente con **Maiusc + Tab**. Seleziona un’arma con le frecce verticali, la rotellina o il mouse. I clic fra le righe delle armi conservano il preventivo. Le frecce orizzontali cambiano agente.
 
 **Arma in mano.** Dopo aver confrontato più armi in missione, premi **U** in Officina o fai clic su **IN MANO** in alto a destra per tornare alla scheda dell’arma impugnata dall’agente selezionato. Funziona anche durante una ricarica o un inceppamento. Il comando sposta solo il cursore. Se l’agente è disarmato o impugna un’arma non gestita dall’Officina, il pulsante mostra tre trattini e la selezione resta invariata. Alla base rimangono visibili i crediti.
 

@@ -12,16 +12,33 @@ static int drive_state(int a,int z){
 static int drive_level(int a,int z){
     return a>=0 && drive_state(a,z)==5?implant_level(a,z):0;
 }
-static int ocular_mode(void){
-    if(verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_EYE_TEST"))
-        return frames==60?1:frames==120?2:frames==180?3:0;
+static int eye_fixture(void){
+    return verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_EYE_TEST");
+}
+// A world draw may be presented after changing control or restoring power.
+// Prepare only visible native pixels if any deployed agent has thermal optics.
+static int thermal_equipped(void){
+    if(!arc_active() || ingame.DisplayMode!=DpM_ENGINEPLY)return 0;
+    for(int a=0;a<4;a++)if(arc_person(a) && body_of(a)->fitted[EYES]==1)return 1;
+    return 0;
+}
+static int prepare_native_heat(void){
+    return eye_fixture() || thermal_equipped();
+}
+static int field_vision(void){
     if(!arc_active() || ingame.DisplayMode!=DpM_ENGINEPLY || local_player_no>=PLAYERS_LIMIT)return 0;
     for(int a=0;a<4;a++){
         struct Thing *t=arc_person(a);
-        if(t && (unsigned)t->ThingOffset==players[local_player_no].DirectControl[0] && drive_level(a,MODGRP_BRAIN))
+        if(t && (unsigned)t->ThingOffset==players[local_player_no].DirectControl[0]){
+            if(bus[a].plain_view || !drive_level(a,MODGRP_BRAIN))return 0;
             return body_of(a)->fitted[EYES];
+        }
     }
     return 0;
+}
+static int ocular_mode(void){
+    if(eye_fixture())return frames==60?1:frames==120?2:frames==180?3:0;
+    return field_vision();
 }
 static int bio_pose(const struct Thing *t){
     int a=career_slot(t);
@@ -233,6 +250,13 @@ static void clinic_key(SDL_Keycode k){
     }
     if(k==SDLK_g){clinic_triage();return;}
     if(!arc_roster(arc_agent))return;
+    if(k==SDLK_o && arc_person(arc_agent)){
+        if(!body_of(arc_agent)->fitted[EYES]){arc_msg="NESSUN VISORE INSTALLATO";return;}
+        Bus *b=bus+arc_agent;
+        b->plain_view=!b->plain_view;
+        arc_msg=b->plain_view?"VISTA BASE - CONSUMO INVARIATO":"VISORE ABILITATO - RICHIEDE ENERGIA NEURALE";
+        return;
+    }
     if(k==SDLK_s && arc_person(arc_agent)){
         Bus *b=bus+arc_agent;
         b->one_pulse=0;
