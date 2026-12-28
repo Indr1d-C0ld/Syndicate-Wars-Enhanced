@@ -14,25 +14,28 @@ PASS precipitation drift, pause, reversal and weather reset
 PASS rain ripple projection, camera rotation, tilt and degenerate view
 PASS weather contacts, snow compression lifetime, teleport rejection and reset
 GL weather mode=960x540
-GL dossier checks=4717 failures=0
+GL dossier checks=8038 failures=0
+GL career wounds, reserve, recovery and five veteran roles checked
 GL optics frame=120 layer=9 count=1 changed=31446 outside=0
 GL VGA frame=120 changed=435099 colors=183 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL optics frame=180 layer=9 count=1 changed=6289 outside=0
 GL VGA frame=180 changed=435137 colors=168 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL optics frame=120 layer=10 count=9 changed=170 outside=0
-GL rain landings=1 frame=117
+GL rain landings=1 frame=116
 GL snow tracks=3 settled=1 frame=176
 GL weather mode=1280x720
-GL dossier checks=4717 failures=0
+GL dossier checks=8038 failures=0
+GL career wounds, reserve, recovery and five veteran roles checked
 GL optics frame=120 layer=9 count=1 changed=56008 outside=0
-GL VGA frame=120 changed=788190 colors=182 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL VGA frame=120 changed=788189 colors=182 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL optics frame=180 layer=9 count=1 changed=11155 outside=0
-GL VGA frame=180 changed=787608 colors=167 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=180 changed=787609 colors=167 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL optics frame=120 layer=10 count=14 changed=473 outside=0
 GL rain landings=1 frame=116
 GL snow tracks=3 settled=1 frame=176
 GL weather mode=1920x1080
-GL dossier checks=4717 failures=0
+GL dossier checks=8038 failures=0
+GL career wounds, reserve, recovery and five veteran roles checked
 GL optics frame=120 layer=9 count=1 changed=126880 outside=0
 GL VGA frame=120 changed=1802579 colors=190 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL optics frame=180 layer=9 count=1 changed=25283 outside=0

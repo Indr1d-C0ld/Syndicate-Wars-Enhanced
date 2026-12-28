@@ -19,10 +19,14 @@ static int trace_actors,native_heat;
 static int prepare_native_heat(void);
 static unsigned angle_mask,walk_mask[8];
 
+#include "sprite_upload.inc"
 #include "shapes.inc"
 #include "vehicles.inc"
 static void load_skins(void)
 {
+    clothing_upload=(SpriteUpload){0};
+    pose_upload=(SpriteUpload){0};
+    check_uploads=verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_MAP_TEST");
     const char *dir=getenv("SWFX_GL_ACTORS");
     if(!dir)return;
     char path[4096],line[512],file[128],kind[16];
@@ -326,12 +330,14 @@ static void finish_actors(void)
     if(skin_count){memset(vehicle3,0,sizeof vehicle3);memset(vehicle4,0,sizeof vehicle4);}
     if(coachwork){memset(trim3,0,sizeof trim3);memset(trim4,0,sizeof trim4);}
     if(!actors_active || !hi_ready){actors_active=0;return;}
+    SpriteSpan current[SPRITE_BANDS]={0};
     for(int y=0;y<hi_h;y++)for(int x=0;x<hi_w;x++){
         ActorPixel *p=&actors[y*hi_w+x];
         // Later geometry can hide a person. Drop the whole sample so that
         // a discarded garment coordinate cannot become a heat marker.
         if(!p->layer && !p->u)continue;
         if(vec_screen[y*vec_screen_width+x]!=p->index){*p=(ActorPixel){0};continue;}
+        include_sprite_pixel(&current[y/SPRITE_ROWS],x);
         if(!p->layer)continue;
         Skin s=skins[p->layer-1];
         actor_pixels[s.vehicle?2:s.type==SubTT_PERS_AGENT?0:1]++;
@@ -348,7 +354,7 @@ static void finish_actors(void)
     }
     upload_shapes();
     bind2(13,actor_tex);
-    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8UI,hi_w,hi_h,0,GL_RGBA_INTEGER,GL_UNSIGNED_BYTE,actors);
+    upload_sprite_map(&clothing_upload,current,actors,hi_w,hi_h);
 }
 static const char *actor_shader=
 "uniform usampler2D actorMap;uniform sampler2DArray outfits;uniform bool dress;"

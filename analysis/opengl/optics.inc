@@ -14,11 +14,16 @@ static int copy_w,copy_h,action_test,weather_test;
 static const char *optic_fragment=
 "#version 330 core\n"
 "uniform usampler2D overlay,geometry,visibility,people,outlines;"
-"uniform sampler2D image;uniform bool dressed,shaped;uniform vec2 screenSize;uniform float clockTime;uniform vec4 weatherMotion;uniform vec4 weatherLayers;"
+"uniform sampler2D image;uniform bool dressed,shaped;uniform vec2 screenSize;uniform vec4 drift[3];uniform vec4 weatherMotion;uniform vec4 weatherLayers;"
 "in vec2 uv;flat in vec4 paint,params;out vec4 color;"
 "float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.103,.111,.097));a+=dot(a,a.yzx+17.33);return fract((a.x+a.y)*a.z);}"
-"float noise2(vec2 p){vec2 b=floor(p),f=smoothstep(vec2(0),vec2(1),fract(p));"
-"return mix(mix(hash(b),hash(b+vec2(1,0)),f.x),mix(hash(b+vec2(0,1)),hash(b+1.),f.x),f.y);}"
+"float gridNoise(vec2 p,bool periodic){vec2 f=smoothstep(vec2(0),vec2(1),fract(p));"
+"vec4 b=floor(p).xyxy+vec4(0.,0.,1.,1.);"
+// Wrap the neighbour as well as the current cell, before hashing either one.
+"if(periodic)b=mod(b,256.);"
+"return mix(mix(hash(b.xy),hash(b.zy),f.x),mix(hash(b.xw),hash(b.zw),f.x),f.y);}"
+"float noise2(vec2 p){return gridNoise(p,false);}"
+"float flowing(vec2 p,vec2 offset){return gridNoise(p+offset,true);}"
 "bool clearPixel(ivec2 p){"
 "if(any(lessThan(p,ivec2(0)))||any(greaterThanEqual(p,ivec2(screenSize))))return false;"
 "ivec2 q=ivec2(p.x/8,p.y);uint b=1u<<uint(p.x&7);"
@@ -30,7 +35,7 @@ static const char *optic_fragment=
 "uint d=texelFetch(geometry,2*p,0).g;bool floorTile=(d==1u || d==255u);"
 "if(d==0u || (!floorTile && params.w>float(d)+2.))discard;"
 "float r=length(uv),alpha=paint.a;vec3 c=paint.rgb;float seed=params.z;"
-"int kind=int(params.x);float time=clockTime;"
+"int kind=int(params.x);"
 "if(kind==9){"
 "vec2 st=vec2(p)*540./screenSize.y;"
 "bool snow=paint.r>.8;float amount=0.;"
@@ -84,18 +89,18 @@ static const char *optic_fragment=
 "alpha*=glint*rough*(1.-smoothstep(.0,1.,y))*smoothstep(0.,.08,y);"
 "}else if(kind==2){"
 "float y=uv.y*.5+.5;float width=.17+.83*y;"
-"float density=0.;vec2 flow=vec2(.13*time,.29*time);"
+"float density=0.;"
 "for(int i=0;i<5;i++){float z=float(i)*.21;"
 "vec2 q=vec2((uv.x+.12*sin(uv.y*3.+seed+z))/width,y);"
-"float fog=noise2(q*vec2(2.7,4.7)+flow+seed+z*2.7);"
+"float fog=flowing(q*vec2(2.7,4.7)+seed+z*2.7,drift[0].xy);"
 "density+=exp(-q.x*q.x*2.9)*(.19+.81*fog);}"
 "alpha*=density*.2*smoothstep(0.,.23,y)*(1.-smoothstep(.6,1.,y));"
 "}else{"
 "if(r>=1.)discard;if(kind==3){"
-"vec2 q=uv*vec2(4.,6.)+vec2(.29*time,1.66*time)+seed;"
-"q.x+=.74*sin(uv.y*4.+time*2.+seed)+.5*noise2(q*.67);"
-"vec2 shift=vec2(noise2(q)-.5,noise2(q*.77+9.)-.5);"
-"shift+=.32*(noise2(q*2.7+time)-.5);"
+"vec2 q=uv*vec2(4.,6.)+seed;"
+"q.x+=.74*sin(uv.y*4.+drift[2].z+seed)+.5*flowing(q*.67,drift[1].xy);"
+"vec2 shift=vec2(flowing(q,drift[0].zw)-.5,flowing(q*.77+9.,drift[1].zw)-.5);"
+"shift+=.32*(flowing(q*2.7,drift[2].xy)-.5);"
 "vec2 delta=shift*vec2(9.,4.)*(screenSize.y/720.)*(1.-smoothstep(.12,1.,r));"
 "ivec2 dst=p+ivec2(round(delta));"
 "if(!clearPixel(dst) || texelFetch(geometry,2*dst,0).g!=d)discard;"
@@ -203,9 +208,11 @@ static int wet_street(void){
     int m=ingame.CurrentMission;
     return m>=0 && m<MISSIONS_MAX_COUNT && (mission_list[m].Atmosphere>>4)==MWeathr_Rainy;
 }
+static int street_shafts;
 static void reflect_lamps(void){
     if(!fx_active || !optic_program)return;
     int weather=visual_weather(),wet=weather==MWeathr_Rainy;
+    int transient=optical_count[SHAFT];
     for(int i=0;i<light_count;i++){
         if(lamp_ids[i]<0)continue; // transient sources already use radiant()
         int rgb=0;
@@ -217,6 +224,7 @@ static void reflect_lamps(void){
         optic(REFLECTION,sources[i][0],sources[i][1]+length*.86f,radius*.34f,length,
             0,lamp_ids[i]%137,rgb,sources[i][3]*(wet?.56f:.21f),0);
     }
+    street_shafts=optical_count[SHAFT]-transient;
 }
 static void radiant(float x,float y,float radius,int depth,int rgb,float strength,float seed,int heat){
     vga_lamp(x,y,radius,rgb,strength);
@@ -262,11 +270,35 @@ static void optics_fixture(void){
     }
     if(frames<162)emit_pulse(FIRE_FX,-4001,x,y,z,9,2);
 }
+// One full 32-bit clock spans 2^20 seconds. Round each speed to the
+// nearest whole number of 256-cell traversals over that interval. Unsigned
+// multiplication keeps the fractional position even across clock rollover.
+static float optical_phase(Uint32 tick,double speed){
+    Uint32 cycles=(Uint32)(speed*4096.+.5);
+    return (Uint32)(tick*cycles)*(1.f/16777216.f);
+}
+static void optical_time(Uint32 tick){
+    // Scale each octave's velocity before wrapping, never the wrapped offset.
+    const double tau=6.283185307179586;
+    float offsets[12]={
+        optical_phase(tick,.13),optical_phase(tick,.29),
+        optical_phase(tick,.29),optical_phase(tick,1.66),
+        optical_phase(tick,.29*.67),optical_phase(tick,1.66*.67),
+        optical_phase(tick,.29*.77),optical_phase(tick,1.66*.77),
+        optical_phase(tick,.29*2.7+1),optical_phase(tick,1.66*2.7+1),
+        optical_phase(tick,2.*256./tau)*(tau/256.),0
+    };
+    glUniform4fv(glGetUniformLocation(optic_program,"drift[0]"),3,offsets);
+}
 static void optics_draw(int w,int h,int check){
     if(!optic_program)return;
+    // A presentation can reuse the previous world draw and its lamp list.
+    if(optic_test && (frames==120 || frames==240))
+        fprintf(stderr,"GL shafts frame=%d transient=%d street=%d\n",
+                frames,optical_count[SHAFT]-street_shafts,street_shafts);
     glUseProgram(optic_program);
     glUniform2f(glGetUniformLocation(optic_program,"screenSize"),w,h);
-    glUniform1f(glGetUniformLocation(optic_program,"clockTime"),(render_anim_turn%1048576)/4096.f);
+    if(optical_count[SHAFT] || optical_count[THERMAL])optical_time(render_anim_turn);
     if(optical_count[PRECIPITATION]){
         float offsets[4];weather_offsets(&weather_flow,offsets);
         glUniform4fv(glGetUniformLocation(optic_program,"weatherLayers"),1,offsets);

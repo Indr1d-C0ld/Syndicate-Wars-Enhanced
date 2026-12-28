@@ -30,8 +30,10 @@ while (($#)); do
         --ssaa) export SWFX_RENDERER=terrain SWFX_GL_BUILDINGS=1 SWFX_GL_SSAA=1 ;;
         --aa) export SWFX_GL_AA=1 ;;
         --help)
-            echo "Uso: ./avvia-gl.sh [--terreno|--edifici|--ssaa|--hd|--texture=nome] [--sprite[=nome]|--sagome|--veicoli|--effetti|--ambiente|--vga] [--illuminazione] [--af=8] [--aa] [opzioni panoramiche]"
-            echo "Maiusc + F9 apre il Dossier in partita singola. Tab scorre Traguardi, Squadra, Carriera, Innesti e Officina. Armi da Equipaggiamento, innesti dal criolaboratorio."
+            echo "Uso: ./avvia-gl.sh [--verifica] [--terreno|--edifici|--ssaa|--hd|--texture=nome] [--sprite[=nome]|--sagome|--veicoli|--effetti|--ambiente|--vga] [--illuminazione] [--af=8] [--aa] [opzioni panoramiche]"
+            echo "Con --verifica --vga --ambiente controlli anche le immagini dei pacchetti selezionati."
+            echo "Maiusc + F9 apre il Dossier in partita singola. Tab avanza di una scheda e Maiusc + Tab torna indietro. In missione usa O in Innesti o Moduli per alternare visore e vista base."
+            echo "Apri Equipaggiamento per le armi e il criolaboratorio per gli innesti."
             echo "--ambiente abilita perforazioni locali, varchi pedonali, reazioni dei difensori, navigazione attraverso le brecce, aggiramenti coordinati, rimbalzi, schegge, usura dei veicoli, incendi tra vani, esplosioni degli impianti, proiezione degli arredi, crolli da calore, urti dei detriti, ingombri temporanei, incendi ed esplosioni dei veicoli e fuga dei civili in partita singola. Include --effetti e --hd."
             echo "--effetti include veicoli, illuminazione ed effetti dinamici. --veicoli include sagome e materiali dei mezzi."
             echo "--sagome include Metro, impermeabili HD, innesti individuali e cittadini HD."

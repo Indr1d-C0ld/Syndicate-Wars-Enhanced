@@ -66,7 +66,17 @@ The London clips are scripted demonstrations with the four player sprites. The o
 
 The VGA mode maps the rendered scene to a 256-colour palette. The OpenGL backend combines a 2×2 sampling grid, edge smoothing and procedural surface materials. Agents keep their long coats and uncovered heads. Walking, aiming, recoil, turns, falls and recovery use directional poses. The renderer adds cartridge cases, muzzle flashes, reflected light, dust, glass and fading footprints.
 
+**Sprite updates.** The renderer keeps two maps on the GPU for clothing, poses and vehicle details. After the first frame it updates the areas occupied by the current and previous sprites in strips up to 32 rows high. This clears a character’s last position when they move behind a wall. In the [960 × 540 camera rotation test](analysis/opengl/prove/mappe-sprite.txt), these two maps took 16.26 MB of uploads instead of 489.37 MB for full updates. The saving depends on how much of the screen the characters occupy. The figures measure texture data and exclude diagnostic reads. They do not predict frame rate.
+
 Rain and snow follow the mission weather on Earth. Street lights illuminate the precipitation. Rain streaks lean into the same projected wind that carries smoke and dust. Their length follows the apparent speed of the drops. Nearby rain leaves longer trails, and a headwind that slows the fall shortens them. Snow drifts more slowly. Flakes follow the same breeze but sway at two different rates, each with its own timing and a slight vertical bob. Both layers of precipitation keep falling continuously when the animation clock loops during long missions. Ground movement leaves brief splashes or snow spray with `--ambiente`. On wet streets the heel sends out the first ripple. Spray kicked up by the boot lands along the slope of the street. Low droplets land first, while higher ones stay airborne longer under the same gravity. Droplets stretch in the direction they travel across the screen and appear rounder as they slow down. A smaller, fainter ring spreads from the toe as the foot rolls forward. Both follow the slope of the wet road as well as camera tilt and zoom. Turning the agent alone does not stretch the waves. When the highest droplet lands, a small ring spreads from its landing point and fades over four simulation steps. On tactical routes and during manual movement in rain or snow, footprints follow the distance actually travelled after collisions. Feet alternate even when a fast move spans two steps. Waiting at a breach leaves no extra prints. On ramps the heel and toe follow the ground at separate heights. At a sharp ledge the footprint stays on the heel’s level. In snow, loose powder rises behind the boot, slows and drifts with the wind at the moment of contact. The print stays fixed beneath it, with a pale rim around the compressed heel and toe. These prints fade over twice the normal interval and stay aligned with the street as the camera turns. They are visual cues only. The renderer retains the 64 most recent contacts.
+
+**Fire and street lighting.** In this test scene, the orange glow on the left comes from a fire. The air above it bends the image of the road. On the right, a street lamp lights the rain. The haze in the beam and the heat shimmer now move smoothly past the old 256-second animation reset. When the flames die out the shimmer disappears, while the lamp keeps lighting the rain.
+
+On a burning vehicle the orange glow follows the height of the flames as you move or zoom the camera. Brief flashes on the street follow the slope of the ground. The change affects lighting only. Fire damage and the time it takes a vehicle to burn remain unchanged.
+
+| Street lighting and fire | Burning vehicle in VGA mode |
+| --- | --- |
+| ![An orange reflection on the road and rain lit by a street lamp](analysis/grafica/ottica-pioggia.png) | ![Firelight on a damaged vehicle at 960 × 540](analysis/grafica/vga-fuoco-veicolo.png) |
 
 The [sprite generator](analysis/opengl/sagome.c) produces the animation sheets locally. [Metro](analysis/opengl/metro.c) and [Neon](analysis/opengl/neon.c) generate clothing, vehicle and city materials. Generated sheets stay out of version control.
 
@@ -270,6 +280,7 @@ The current target is a Linux host with **32-bit x86 support**, GCC/G++ multilib
 
    ```bash
    ln -s /absolute/path/to/your/syndwarsfx-data analysis/work/port
+   ./avvia-gl.sh --verifica --vga --ambiente 1280x720
    ./avvia-gl.sh --vga --ambiente 1280x720
    ```
 
@@ -289,9 +300,14 @@ The current target is a Linux host with **32-bit x86 support**, GCC/G++ multilib
 | `--texture=NAME` / `--sprite=NAME` | Load a local pack from `mods/NAME` |
 | `--af=8` | Request 8× anisotropic filtering for the material pack |
 | `--compatto` / `--testo-grande` | Compact HUD / larger labels |
-| `--help` | List launcher and widescreen options |
+| `--verifica` | Check the selected local installation and graphics packs without launching the game |
+| `--help` | List launcher and widescreen options, even before building |
 
 Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical options before native FX arguments.
+
+**Before you play.** Add `--verifica` to your launch command before any native FX arguments. The [installation check](analysis/verifica-installazione.py) runs with Python 3 and leaves profiles, links and configuration files untouched. It checks executable permissions, a readable `port/config.ini`, the seven local data directories listed above and the PNG signatures and dimensions for the selected material and sprite lists. With silhouettes enabled it also checks the base poses, body zones and, in VGA mode, the weapon overlays. A successful check exits with code 0. If files are missing, check the data link or regenerate the bundled packs with `./analysis/genera-materiali.sh`. The check skips optional music and intro directories, extended animations, full image decoding, driver and audio tests.
+
+On launch each preset gets its own generated `config.ini` in `analysis/work/gl/<resolution>`. Change shared settings such as language and sound in your prepared data directory. The launcher replaces only the three resolution settings in its copy and accepts a source file containing just those settings. Existing local data directories and links take precedence over the shared ones. A symbolic link at the destination `config.ini` stops launch so you can keep the linked settings. For the separate widescreen build use `./analysis/compila-wide.sh` after preparation and `./avvia-wide.sh --verifica`. Its working directories are under `analysis/work/wide`.
 
 ### Controls
 
@@ -361,6 +377,16 @@ If the Dossier shows `DATI CARRIERA NON DISPONIBILI` after loading, keep the aff
 
 ## Verification
 
+You can run `python3 analysis/verifica-avvio.py` from the repository root before building. It [tests both launchers](analysis/verifica-avvio.py) with temporary files and stand-in executables. It requires no game data.
+
+After building, run `./analysis/verifica-gpu.sh` under X11 to check the [32-bit SDL2 window surface](analysis/sdl-probe.c). It reports the renderer exposed by SDL with your current settings, software presentation and a request for OpenGL. This checks which path SDL uses. It does not measure frame rate.
+
+**Inspect façade damage.** With the game data installed, run [`./analysis/cattura-cedimenti.sh`](analysis/cattura-cedimenti.sh) under X11 with OpenGL, Python 3, FFmpeg with libx264 and ffprobe. Open `analysis/grafica/cedimenti.html` in a browser and select **English**. Drag the slider to compare the intact wall at frame 60 with frames 120, 180 and 240. The [offline viewer](analysis/cedimenti.html) embeds the four images and a silent six-second close-up. The counters show how many fragments are airborne and how many have settled in this scripted test.
+
+![Local viewer comparing the façade before and after the third panel falls](analysis/grafica/confronto-cedimenti.png)
+
+Run `./analysis/cattura-cedimenti.sh --esporta` to rebuild the page from the 95 BMP files in `analysis/work/gl/1280x720` without starting the game. A missing frame leaves the previous export intact. Run without the option to capture a fresh sequence.
+
 Run the following from the repository root after building.
 
 ```bash
@@ -372,6 +398,12 @@ Run the following from the repository root after building.
 ```
 
 The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. It checks all 12 Squadra drafts, undo and redo across tabs, profile button boundaries and single-profile saves. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. At frame 60 the [thermal test](analysis/opengl/thermal_test.inc) compares the same scene with and without the new heat markers, both in normal colour and through the visor. At frame 180 the [magnifier test](analysis/opengl/ocular_test.inc) compares the image before and after the optical pass, including the reticle, the HUD and the area outside the lens. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also compares a locked and an unlocked medal in Traguardi, the Squadra portrait, the promotion forecast in Carriera and the damage table at matching animation steps.
+
+Run `./analysis/verifica-ottica.sh` after building to [check animation continuity](analysis/opengl/prove/continuita-ottica.txt) on a 480 × 270 test image. It uses X11 and the game’s OpenGL shader. It samples 13 transitions per effect, including the former reset and the full clock rollover, then checks that a paused image stays identical and a running image changes. For the fire and lamp scene, run `SWFX_GL_CAPTURE=1 ./analysis/verifica-gl.sh 960x540 ottica` with game data installed. The captures are in `analysis/work/gl/960x540`.
+
+The same optics script compares the projected light centres with a sloping street and an elevated fire across 1,152 camera settings, using the native projection code. To check a damaged vehicle in motion, run `SWFX_VGA_CAPTURE=1 SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 usura`. The test forces visible damage and checks that the light source projects to the same pixel as the fire. It saves frame 120 as `analysis/work/gl/960x540/vga-sprite.bmp`.
+
+For a byte-by-byte check, run `SWFX_MAP_TEST=1 SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 giro`. The hidden test reads both maps back from OpenGL after each upload and compares them with the complete CPU images. Use `passeggio` for pedestrians or `usura` for vehicles. The optics script also checks sprite removal, empty frames and resolution changes on a synthetic pattern.
 
 Run `./analysis/verifica-meteo.sh all` for the [weather checks at three resolutions](analysis/opengl/prove/meteo.txt). The weather test requires X11, OpenGL, installed game data and FFmpeg. It forces rain and snow for the preview and saves PNGs in `analysis/work`. It also runs the Dossier checks with a temporary profile.
 
@@ -407,10 +439,15 @@ Collega la tua installazione preparata sostituendo il percorso di esempio. Deve 
 
 ~~~bash
 ln -s /percorso/assoluto/dati-syndwarsfx analysis/work/port
+./avvia-gl.sh --verifica --vga --ambiente 960x540
 ./avvia-gl.sh --vga --ambiente 960x540
 ~~~
 
 Per uno schermo grande puoi avviare `./avvia-gl.sh --vga --ambiente 1920x1080 --compatto --testo-grande --luci --dettaglio`. È disponibile anche `1280x720`. Inserisci le opzioni grafiche prima degli argomenti nativi del port.
+
+**Prima di giocare.** Aggiungi `--verifica` al comando di avvio, prima degli eventuali argomenti nativi del port. La [verifica locale](analysis/verifica-installazione.py) usa Python 3 e lascia intatti profili, collegamenti e configurazioni. Controlla i permessi di esecuzione, la leggibilità di `port/config.ini`, le sette cartelle dati elencate sopra e la firma e le dimensioni dei PNG indicati nei due elenchi dei pacchetti selezionati. Con le sagome attive verifica anche le pose di base, le zone del corpo e, in modalità VGA, i livelli grafici delle armi. Se tutto è presente termina con codice 0. Per i file mancanti controlla il collegamento ai dati o rigenera i pacchetti inclusi con `./analysis/genera-materiali.sh`. Restano esclusi musica e introduzione facoltative, animazioni estese, decodifica completa delle immagini, driver e audio. `--help` funziona anche prima della compilazione.
+
+A ogni avvio il gioco riceve una copia di `config.ini` in `analysis/work/gl/<risoluzione>`. Per cambiare lingua o audio modifica le impostazioni comuni nella cartella dati preparata. Lo script sostituisce solo le tre impostazioni video nella copia e accetta anche un file di partenza che contiene solo quelle righe. Cartelle dati e collegamenti locali già presenti hanno precedenza. Se il `config.ini` di destinazione è un collegamento simbolico, l’avvio si ferma per preservarlo. Per la versione panoramica separata usa `./analysis/compila-wide.sh` dopo la preparazione e quindi `./avvia-wide.sh --verifica`. Le relative cartelle di lavoro sono in `analysis/work/wide`.
 
 ### Una missione a Londra
 
@@ -446,11 +483,21 @@ I filmati usano dimostrazioni guidate. Il segnalino arancione rappresenta un ber
 
 La modalità VGA riconduce la scena a 256 colori. Il backend combina quattro campioni per pixel, attenuazione dei bordi e materiali procedurali. Gli agenti mantengono gli impermeabili. Le pose seguono corsa, mira, rinculo, frenate, cadute e ripresa. Bossoli, scintille, vetri, polvere e impronte reagiscono agli eventi della missione. I generatori [Sagome](analysis/opengl/sagome.c), [Metro](analysis/opengl/metro.c) e [Neon](analysis/opengl/neon.c) ricostruiscono i pacchetti in locale.
 
+**Aggiornamento degli sprite.** Il motore conserva sulla GPU due mappe per tenute, pose e dettagli dei veicoli. Dopo il primo fotogramma aggiorna le aree occupate dagli sprite nella posizione attuale e in quella precedente, in fasce alte al massimo 32 righe. Così un agente che passa dietro un muro scompare anche dalla sua ultima posizione visibile. Nella [prova di rotazione a 960 × 540](analysis/opengl/prove/mappe-sprite.txt) i dati inviati per le due mappe scendono da 489,37 MB a 16,26 MB. Il risparmio dipende dallo spazio occupato dai personaggi. La misura riguarda i dati delle texture, esclude le letture diagnostiche e non permette di prevedere i fotogrammi al secondo.
+
 | Pioggia | Neve |
 | --- | --- |
 | ![Londra sotto la pioggia](analysis/grafica/dossier-pioggia.png) | ![La stessa strada durante una nevicata](analysis/grafica/dossier-neve.png) |
 
 Nelle missioni terrestri il tempo segue lo scenario. I lampioni illuminano le precipitazioni e i passi sollevano neve o spruzzi d’acqua. La pioggia si inclina nella direzione del vento che sposta fumo e polvere. La lunghezza delle scie segue la velocità apparente delle gocce. Le gocce vicine lasciano scie più lunghe, che si accorciano quando il vento rallenta la caduta. La neve cade più lentamente. I fiocchi seguono la stessa brezza, ma oscillano a due ritmi diversi, ciascuno con una fase propria e un lieve movimento verticale. Nelle missioni lunghe entrambi gli strati di precipitazioni continuano a scorrere quando il ciclo di animazione riparte. Sulla strada bagnata la prima increspatura parte dal tallone. Gli spruzzi sollevati dallo stivale ricadono seguendo la pendenza della strada. Dove atterra la goccia più alta si forma un piccolo anello che si allarga e svanisce in quattro passi di simulazione. A parità di gravità, le gocce più basse toccano terra prima di quelle lanciate più in alto. Le gocce si allungano lungo la direzione del moto sullo schermo e tornano più tonde quando rallentano. Quando il peso passa sulla punta, da lì si allarga un secondo anello più piccolo e tenue. Entrambi seguono la pendenza della strada bagnata, l’inclinazione e lo zoom della telecamera. Cambiare direzione di marcia non allunga le onde. Sui percorsi tattici e durante il movimento manuale sotto pioggia o neve, le impronte seguono la distanza effettivamente percorsa dopo gli urti. I piedi si alternano anche quando un movimento rapido copre due passi. Chi aspetta davanti a una breccia non lascia altre impronte. Sulle rampe tacco e punta seguono separatamente la pendenza del terreno. Sul bordo di un dislivello brusco l’impronta resta alla quota del tacco. Sulla neve, la polvere sollevata dietro lo stivale rallenta e segue il vento presente al momento del contatto. Al suolo un bordo chiaro evidenzia il tacco e la punta impressi nella neve. Le impronte restano orientate sulla strada quando ruoti la telecamera e svaniscono in un tempo doppio rispetto a quelle ordinarie. Sono indizi visivi per il giocatore. Il motore conserva gli ultimi 64 appoggi. Le immagini mostrano le due condizioni forzate per la prova grafica.
+
+**Fuoco e lampioni.** In questa scena di prova il bagliore arancione a sinistra viene da un incendio. L’aria calda sopra le fiamme deforma l’immagine della strada. A destra un lampione illumina la pioggia. La foschia nel cono di luce e la distorsione dovuta al calore ora scorrono senza lo scatto che si ripeteva ogni 256 secondi di animazione. Quando il fuoco si spegne, la distorsione svanisce e il lampione continua a illuminare la pioggia.
+
+Quando sposti la telecamera o cambi lo zoom, il bagliore arancione di un veicolo in fiamme resta alla quota del fuoco. I lampi sulla strada seguono la pendenza del terreno. La modifica riguarda solo l’illuminazione. I danni e la durata dell’incendio restano invariati.
+
+| Lampione e incendio | Veicolo in fiamme in modalità VGA |
+| --- | --- |
+| ![Riflesso arancione sulla strada e pioggia nella luce del lampione](analysis/grafica/ottica-pioggia.png) | ![Bagliore del fuoco sul veicolo danneggiato a 960 × 540](analysis/grafica/vga-fuoco-veicolo.png) |
 
 ### Dossier, carriera e officina
 
@@ -676,7 +723,23 @@ Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conse
 
 ### Verifiche e limiti
 
+Anche prima di compilare puoi eseguire `python3 analysis/verifica-avvio.py` dalla radice del progetto. La [prova dei due script di avvio](analysis/verifica-avvio.py) usa file temporanei ed eseguibili simulati. Puoi eseguirla senza i dati del gioco.
+
+Dopo la compilazione esegui `./analysis/verifica-gpu.sh` sotto X11 per controllare la [superficie della finestra SDL2 a 32 bit](analysis/sdl-probe.c). Lo strumento indica quale renderer espone SDL con le impostazioni correnti, con la presentazione software e con la richiesta di OpenGL. Non misura i fotogrammi al secondo.
+
+**Esaminare i cedimenti della facciata.** Con i dati del gioco installati, esegui [`./analysis/cattura-cedimenti.sh`](analysis/cattura-cedimenti.sh) sotto X11 con OpenGL, Python 3, FFmpeg con libx264 e ffprobe. Apri `analysis/grafica/cedimenti.html` nel browser. Sposta il cursore per confrontare la parete integra al fotogramma 60 con i fotogrammi 120, 180 e 240. Il [visualizzatore bilingue](analysis/cedimenti.html) funziona offline e incorpora le quattro immagini e un dettaglio video senza audio di circa sei secondi. I contatori indicano quanti frammenti sono in volo e quanti sono a terra nella prova simulata.
+
+![Confronto locale della facciata prima e dopo la caduta del terzo pannello](analysis/grafica/confronto-cedimenti.png)
+
+Esegui `./analysis/cattura-cedimenti.sh --esporta` per ricostruire la pagina dai 95 file BMP in `analysis/work/gl/1280x720` senza avviare il gioco. Se manca un fotogramma, l’esportazione precedente rimane intatta. Per acquisire una nuova sequenza esegui il comando senza opzioni.
+
 Dopo una modifica ai sorgenti chiudi il gioco ed esegui `./analysis/compila-gl.sh`. Se mancano materiali o sprite, usa `./analysis/genera-materiali.sh`. Per mappe o lingue mancanti controlla il collegamento `analysis/work/port`. Per errori di collegamento verifica le librerie i386.
+
+Dopo la compilazione esegui `./analysis/verifica-ottica.sh` per [controllare la continuità delle animazioni](analysis/opengl/prove/continuita-ottica.txt) su un’immagine di prova di 480 × 270 pixel. Il test usa X11 e lo shader OpenGL del gioco. Controlla 13 passaggi per effetto, compresi il vecchio azzeramento e il ritorno a zero del contatore completo. Verifica anche che l’immagine resti identica in pausa e cambi in movimento. Per riprodurre la scena dell’incendio e del lampione con i dati installati esegui `SWFX_GL_CAPTURE=1 ./analysis/verifica-gl.sh 960x540 ottica`. Le immagini si trovano in `analysis/work/gl/960x540`.
+
+Lo stesso script di verifica ottica usa la proiezione nativa per controllare i centri luminosi su una strada in pendenza e su un fuoco rialzato con 1.152 configurazioni della telecamera. Per osservare un veicolo danneggiato in movimento esegui `SWFX_VGA_CAPTURE=1 SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 usura`. La prova forza i danni visivi e verifica che la sorgente luminosa e il fuoco si proiettino sullo stesso pixel. Salva il fotogramma 120 in `analysis/work/gl/960x540/vga-sprite.bmp`.
+
+Per confrontare ogni byte esegui `SWFX_MAP_TEST=1 SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 giro`. Dopo ogni aggiornamento la prova in finestra nascosta rilegge le due mappe da OpenGL e le confronta con le immagini complete in memoria. Sostituisci `giro` con `passeggio` per i pedoni o con `usura` per i veicoli. Lo script di verifica ottica controlla anche la scomparsa degli sprite, i fotogrammi vuoti e i cambi di risoluzione su immagini sintetiche.
 
 Con `./analysis/verifica-meteo.sh all` puoi ripetere le [prove di pioggia e neve](analysis/opengl/prove/meteo.txt) alle tre risoluzioni.
 

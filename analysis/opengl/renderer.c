@@ -612,6 +612,10 @@ int __wrap_SDL_UpdateWindowSurface(SDL_Window *w)
         sampler(prog,"thermal",0);
     }
     if(high)draw_fx(x,y,check);
+    if(check_uploads && frames==240){
+        report_sprite_upload("actors",&clothing_upload);
+        report_sprite_upload("poses",&pose_upload);
+    }
     arc_render(x,y);
     GLenum e=glGetError();
     if(e) fprintf(stderr,"GL frame error %x\n",e);

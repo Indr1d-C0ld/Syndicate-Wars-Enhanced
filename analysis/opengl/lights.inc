@@ -76,15 +76,24 @@ static void begin_shadows(const Uint8 *geometry)
 
 // Temporary map flashes live for one draw list. Project them after camera
 // setup, just like the normal full lights. Keep a complete set for redraws.
-typedef struct {short x,z;ushort power;} Flash;
+typedef struct {int x,y,z,power;} Flash;
 static Flash flashes[16];
-static int flash_count,light_count;
+static unsigned flash_count;
+static int light_count;
 static GLfloat sources[32][4], tints[32][3];
+static int ground_height(int,int);
+static void queue_flash(int x,int y,int z,int power){
+    if(power>0 && flash_count<SDL_arraysize(flashes))
+        flashes[flash_count++]=(Flash){x,y,z,power};
+}
 extern void __real_apply_super_quick_light(short,short,ushort);
 void __wrap_apply_super_quick_light(short x,short z,ushort power)
 {
     __real_apply_super_quick_light(x,z,power);
-    if(lighting && power && flash_count<16)flashes[flash_count++]=(Flash){x,z,power};
+    // The native light paints the floor. Resolve its height on the map,
+    // independently of the camera used to present the next draw list.
+    if(lighting && power && flash_count<SDL_arraysize(flashes))
+        queue_flash(x,ground_height(x,z),z,power);
 }
 typedef struct {int x,y,z,power,color;} SurfaceLamp;
 static SurfaceLamp surface_lamps[8];
@@ -114,6 +123,14 @@ static void add_source(int x,int y,int z,int power,int id)
     sources[slot][2]=radius;sources[slot][3]=strength;
     for(int k=0;k<3;k++)tints[slot][k]=pulse*colors[id==-2?1:id==-3?2:id<0?5:id%5][k];
 }
+static void project_flashes(void)
+{
+    for(unsigned i=0;i<flash_count;i++){
+        Flash f=flashes[i];
+        add_source(f.x,f.y,f.z,SDL_min(255,f.power),-1);
+    }
+    flash_count=0;
+}
 static void upload_lighting(void)
 {
     light_count=0;
@@ -122,9 +139,7 @@ static void upload_lighting(void)
         add_source(l.x,l.y,l.z,l.power,l.color);
     }
     surface_lamp_count=0;
-    for(int i=0;i<flash_count;i++)
-        add_source(flashes[i].x,8*engn_yc,flashes[i].z,SDL_min(255,flashes[i].power),-1);
-    flash_count=0;
+    project_flashes();
     if(game_full_lights) for(int i=1;i<next_full_light;i++){
         struct FullLight *l=&game_full_lights[i];
         add_source(l->X,l->Y,l->Z,l->Intensity,i);

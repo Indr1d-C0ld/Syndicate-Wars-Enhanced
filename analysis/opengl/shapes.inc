@@ -185,12 +185,15 @@ static int mark_shape(struct SortSprite s,const struct Thing *t,int civil,unsign
 }
 static void upload_shapes(void){
     if(!shape_on || !(shape_count || civil_count || car_count))return;
+    SpriteSpan current[SPRITE_BANDS]={0};
     for(int y=0;y<hi_h;y++)for(int x=0;x<hi_w;x++){
         int i=y*hi_w+x;
         if(shapes[i].pose && after_shape[i]!=vec_screen[y*vec_screen_width+x])shapes[i]=(Shape){0};
         else if(shapes[i].pose)arc_point(i);
         else if(!shapes[i].pose && shapes[i].bg && !actors[i].layer)shapes[i]=(Shape){0};
+        if(shapes[i].pose || shapes[i].bg || shapes[i].u || shapes[i].v)
+            include_sprite_pixel(&current[y/SPRITE_ROWS],x);
     }
     bind2(14,shape_map);
-    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8UI,hi_w,hi_h,0,GL_RGBA_INTEGER,GL_UNSIGNED_BYTE,shapes);
+    upload_sprite_map(&pose_upload,current,shapes,hi_w,hi_h);
 }

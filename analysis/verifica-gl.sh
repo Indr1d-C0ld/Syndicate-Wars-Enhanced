@@ -107,6 +107,20 @@ grep -q "GL compare frame=240 $mode RGB mismatches=0/" "$log"
 grep -Eq 'GL terrain pass=[1-9][0-9]* .*index differences=0/[1-9]' "$log"
 if grep -Eq 'differences=[1-9]|mismatches=[1-9]|disabled|error|failed' "$log"; then exit 1; fi
 
+if [[ ${SWFX_MAP_TEST:-0} == 1 ]]; then
+    # Compare every uploaded texture against its complete CPU image. Count
+    # payload only, excluding the diagnostic readback and OpenGL overhead.
+    awk -v w="${mode%x*}" -v h="${mode#*x}" '
+        /^GL sprite map=(actors|poses) / {
+            split($4,n,"="); split($6,sent,"="); split($7,full,"=")
+            if(n[2]<2 || $5!="allocations=1" || $8!="mismatches=0" ||
+               full[2]!=4*w*h*n[2] || sent[2]<4*w*h || sent[2]+0>=full[2]+0) exit 1
+            seen[$3]++
+        }
+        END {if(seen["map=actors"]!=1 || seen["map=poses"]!=1)exit 1}
+    ' "$log"
+fi
+
 if [[ $profile != terreno ]]; then
     grep -Eq 'GL geometry faces=[1-9][0-9]* .*face_samples=[1-9]' "$log"
     grep -Eq 'GL AA frame=240 changed=[1-9][0-9]* HUD mismatches=0/[1-9]' "$log"
@@ -197,6 +211,8 @@ case "$profile" in
                     grep -Eq 'GL FX .*types=3f .*demo=1' "$log"
                 else
                     grep -Eq 'GL FX .*demo=0' "$log"
+                    grep -Eq '^GL vehicle fire .*height=-?[1-9][0-9]* aligned=1$' "$log"
+                    if grep -q '^GL vehicle fire .*aligned=0' "$log"; then exit 1; fi
                 fi ;;
         esac ;;
 esac
@@ -259,9 +275,12 @@ if [[ $profile == ottica ]]; then
     for layer in 0 1 2 3; do
         grep -Eq "GL optics frame=120 layer=$layer count=[1-9][0-9]* changed=[1-9][0-9]* outside=0" "$log"
     done
+    # Street lamps can still light rain or snow after the fire goes out.
+    grep -Eq '^GL shafts frame=120 transient=[1-9][0-9]* street=[0-9]+$' "$log"
+    grep -Eq '^GL shafts frame=240 transient=0 street=[0-9]+$' "$log"
     grep -Eq 'GL optics frame=240 layer=0 count=7 changed=[1-9][0-9]* outside=0' "$log"
     grep -Eq 'GL FX frame=240 particles=0 changed=[1-9][0-9]* HUD mismatches=0' "$log"
-    if grep -Eq 'GL optics .*outside=[1-9]|GL optics frame=240 layer=[23]' "$log"; then exit 1; fi
+    if grep -Eq 'GL optics .*outside=[1-9]|GL optics frame=240 layer=3 ' "$log"; then exit 1; fi
 fi
 
 if [[ $profile == catena || $profile == interni ]]; then

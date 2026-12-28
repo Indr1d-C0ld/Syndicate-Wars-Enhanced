@@ -1,0 +1,38 @@
+GL flash cameras=1152 ground_misses=0 fire_misses=0 max_dx=0 max_dy=0
+GL drift layer=2 boundaries=13 peak=51/129600 paused=0 moving=54587
+GL drift layer=3 boundaries=13 peak=33/129600 paused=0 moving=21535
+GL shafts frame=120 transient=1 street=1
+GL optics frame=120 layer=0 count=7 changed=15699 outside=0
+GL optics frame=120 layer=1 count=2 changed=41299 outside=0
+GL optics frame=120 layer=2 count=2 changed=78890 outside=0
+GL optics frame=120 layer=3 count=2 changed=1961 outside=0
+GL optics frame=120 layer=9 count=1 changed=33111 outside=0
+GL FX frame=120 particles=161 changed=155195 HUD mismatches=0 types=24 events=24 demo=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL shafts frame=240 transient=0 street=1
+GL optics frame=240 layer=0 count=7 changed=17594 outside=0
+GL optics frame=240 layer=1 count=1 changed=0 outside=0
+GL optics frame=240 layer=2 count=1 changed=46819 outside=0
+GL optics frame=240 layer=9 count=1 changed=31456 outside=0
+GL FX frame=240 particles=0 changed=90036 HUD mismatches=0 types=24 events=24 demo=0
+GL vehicle fire frame=60 anchor=483,232 height=126 aligned=1
+GL cars frame=120 paint=1861 glass=2865 lamps=516 tyres=0 decals=855 damaged=6097
+GL vehicle fire frame=120 anchor=478,229 height=130 aligned=1
+GL VGA frame=120 changed=432673 colors=184 outside=0 HUD mismatches=0 lamps=1 sparks=0
+GL vehicle fire frame=180 anchor=480,241 height=119 aligned=1
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL vehicle fire frame=240 anchor=480,239 height=127 aligned=1
+GL vehicle fire frame=60 anchor=640,321 height=122 aligned=1
+GL cars frame=120 paint=2402 glass=4121 lamps=604 tyres=0 decals=1169 damaged=8296
+GL vehicle fire frame=120 anchor=640,319 height=127 aligned=1
+GL VGA frame=120 changed=782650 colors=189 outside=0 HUD mismatches=0 lamps=1 sparks=0
+GL vehicle fire frame=180 anchor=640,319 height=127 aligned=1
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL vehicle fire frame=240 anchor=640,319 height=127 aligned=1
+GL vehicle fire frame=60 anchor=960,481 height=122 aligned=1
+GL cars frame=120 paint=5473 glass=9357 lamps=1310 tyres=0 decals=2709 damaged=18849
+GL vehicle fire frame=120 anchor=960,478 height=127 aligned=1
+GL VGA frame=120 changed=1789659 colors=201 outside=0 HUD mismatches=0 lamps=1 sparks=0
+GL vehicle fire frame=180 anchor=960,478 height=127 aligned=1
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600
+GL vehicle fire frame=240 anchor=960,478 height=127 aligned=1

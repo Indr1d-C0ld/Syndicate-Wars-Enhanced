@@ -22,6 +22,8 @@
 /analysis/verify.sh
 /analysis/ricompila.sh
 !/analysis/verifica*.py
+!/analysis/sdl-probe.c
+!/analysis/cedimenti.html
 !/analysis/grafica-hd.patch
 !/analysis/SquadLayout.java
 !/analysis/COPERTURE.md
@@ -33,10 +35,12 @@
 !/analysis/opengl/
 /analysis/opengl/prove/*
 !/analysis/opengl/prove/aggiramento.txt
+!/analysis/opengl/prove/continuita-ottica.txt
 !/analysis/opengl/prove/coperture.txt
 !/analysis/opengl/prove/cyber.txt
 !/analysis/opengl/prove/dossier.txt
 !/analysis/opengl/prove/incendi.txt
+!/analysis/opengl/prove/mappe-sprite.txt
 !/analysis/opengl/prove/meteo.txt
 !/analysis/opengl/prove/navigazione.txt
 !/analysis/opengl/prove/officina.txt
@@ -50,8 +54,11 @@
 !/analysis/grafica/aggiramento.mp4
 !/analysis/grafica/coperture.mp4
 !/analysis/grafica/officina-impatti.mp4
+!/analysis/grafica/confronto-cedimenti.png
+!/analysis/grafica/ottica-pioggia.png
 !/analysis/grafica/tattica.mp4
 !/analysis/grafica/vga-anteprima.png
+!/analysis/grafica/vga-fuoco-veicolo.png
 !/analysis/grafica/vga-incendio-strada.png
 !/analysis/grafica/vga-riapertura.png
 !/analysis/grafica/vga-ruin-130.png

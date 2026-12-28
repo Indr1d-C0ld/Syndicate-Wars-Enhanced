@@ -493,7 +493,10 @@ static void muzzle_flash(GunDraw *g,int look,Uint32 dt,float fade,unsigned seed)
     shot_flash((weapon_details(things+g->id)>>2)&3,look,g->tip.x,g->tip.y,g->tip.angle,g->size*.24f,dt/1536.f,fade,seed);
     g->lit=1;
 }
+// Hidden vehicle preview only. Retain the actual flame anchor across redraws.
+static struct {int x,y,height;} fire_probe;
 static void prepare_fx(void){
+    fire_probe.height=0;
     memset(&fracture_stats,0,sizeof fracture_stats);
     memset(&spent,0,sizeof spent);
     memset(&residue_stats,0,sizeof residue_stats);
@@ -603,9 +606,12 @@ static void prepare_fx(void){
         struct ShEnginePoint p;
         transform_shpoint(&p,dx,e->y-8*engn_yc,dz);
         fx_depth=SDL_clamp(128+p.Depth/48,2,255);
-        if(e->kind==FIRE_FX && dt<512 && lights<6 && flash_count<16){
+        if(e->kind==FIRE_FX && dt<512 && lights<6 && flash_count<SDL_arraysize(flashes)){
             radiant(p.X,p.Y,scale,fx_depth,0xff7022,.9f,e->id%91,1);
-            flashes[flash_count++]=(Flash){e->x,e->z,96+(int)(23*sinf(render_anim_turn*.003f+e->id))};
+            queue_flash(e->x,e->y,e->z,96+(int)(23*sinf(render_anim_turn*.003f+e->id)));
+            if(preview_damage>=185 && getenv("SWFX_SPRITE_VIEW") && e->id==atoi(getenv("SWFX_SPRITE_VIEW"))){
+                fire_probe.x=p.X;fire_probe.y=p.Y;fire_probe.height=e->y-8*engn_yc;
+            }
             lights++;
         }
         if(e->kind==FLASH_FX){
@@ -726,6 +732,13 @@ static void prepare_fx(void){
 }
 static void draw_fx(int w,int h,int check){
     if(!fx_active || w!=hi_w || h!=hi_h)return;
+    if(check && fire_probe.height){
+        int aligned=0;
+        for(int i=0;i<light_count;i++)
+            if(lamp_ids[i]==-1 && sources[i][0]==fire_probe.x && sources[i][1]==fire_probe.y)aligned=1;
+        fprintf(stderr,"GL vehicle fire frame=%d anchor=%d,%d height=%d aligned=%d\n",
+                frames,fire_probe.x,fire_probe.y,fire_probe.height,aligned);
+    }
     if(chain_test && frames>=70 && frames<120 && chain_growth>0 && chain_stage<2)
         fprintf(stderr,"GL failure frame=%d stage=%d growth=%.3f pieces=%u\n",
             frames,chain_stage,chain_growth,piece_cursor);

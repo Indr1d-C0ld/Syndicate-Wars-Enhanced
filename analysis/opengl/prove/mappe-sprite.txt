@@ -1,0 +1,44 @@
+# SWFX_MAP_TEST=1 SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh <mode> <profile>
+# bytes = data sent by the texture updates, full = full image for every upload
+# Excludes verification readback. 1 MB = 1000000 bytes.
+
+GL sprite map=synthetic draws=24 allocations=4 bytes=5972748 full=11885736 mismatches=0
+
+profile=giro mode=960x540 bytes=16259904 full=489369600 saved=96.68%
+GL sprite map=actors draws=120 allocations=1 bytes=7997872 full=248832000 mismatches=0
+GL sprite map=poses draws=116 allocations=1 bytes=8262032 full=240537600 mismatches=0
+GL VGA frame=120 changed=435396 colors=133 outside=0 HUD mismatches=0 lamps=0 sparks=0
+
+profile=giro mode=1280x720 bytes=27628160 full=869990400 saved=96.82%
+GL sprite map=actors draws=120 allocations=1 bytes=13578496 full=442368000 mismatches=0
+GL sprite map=poses draws=116 allocations=1 bytes=14049664 full=427622400 mismatches=0
+GL VGA frame=120 changed=787978 colors=140 outside=0 HUD mismatches=0 lamps=0 sparks=0
+
+profile=giro mode=1920x1080 bytes=59163648 full=1957478400 saved=96.98%
+GL sprite map=actors draws=120 allocations=1 bytes=28790880 full=995328000 mismatches=0
+GL sprite map=poses draws=116 allocations=1 bytes=30372768 full=962150400 mismatches=0
+GL VGA frame=120 changed=1802134 colors=144 outside=0 HUD mismatches=0 lamps=0 sparks=0
+
+profile=passeggio mode=960x540 bytes=79763088 full=497664000 saved=83.97%
+GL sprite map=actors draws=120 allocations=1 bytes=36125440 full=248832000 mismatches=0
+GL sprite map=poses draws=120 allocations=1 bytes=43637648 full=248832000 mismatches=0
+GL VGA frame=120 changed=423108 colors=144 outside=0 HUD mismatches=0 lamps=0 sparks=0
+
+profile=scivolata mode=960x540 bytes=18196224 full=489369600 saved=96.28%
+GL sprite map=actors draws=120 allocations=1 bytes=8329840 full=248832000 mismatches=0
+GL sprite map=poses draws=116 allocations=1 bytes=9866384 full=240537600 mismatches=0
+GL VGA frame=120 changed=435400 colors=160 outside=0 HUD mismatches=0 lamps=0 sparks=0
+
+profile=usura mode=960x540 bytes=22633376 full=340070400 saved=93.34%
+GL sprite map=actors draws=82 allocations=1 bytes=11170720 full=170035200 mismatches=0
+GL sprite map=poses draws=82 allocations=1 bytes=11462656 full=170035200 mismatches=0
+GL VGA frame=120 changed=432673 colors=184 outside=0 HUD mismatches=0 lamps=1 sparks=0
+
+# SWFX_MAP_TEST=1 ./analysis/verifica-clinica.sh 1280x720
+
+profile=impronte mode=1280x720 bytes=30248064 full=869990400 saved=96.52%
+GL sprite map=actors draws=120 allocations=1 bytes=15924736 full=442368000 mismatches=0
+GL sprite map=poses draws=116 allocations=1 bytes=14323328 full=427622400 mismatches=0
+GL thermal frame=60 native=1906 mercenary=1906 police=0 missed=0 outside=0 hud=0 normal=0
+GL VGA frame=120 changed=806824 colors=32 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL scope frame=180 scene=55645 reticle=1796 hud=114734 blocked=1553 mismatches=0

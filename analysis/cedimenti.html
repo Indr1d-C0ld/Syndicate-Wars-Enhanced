@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Syndicate Wars Enhanced · Cedimenti / Façade damage</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cyan:#68f6e8;--edge:#334750;--gold:#ffbf60}
+body{margin:0;background:#0a1016;color:#edf4f6;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1360px,94%);margin:4vh auto}
+header,nav,footer,.metric{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{font:600 13px/1.5 monospace;letter-spacing:.09em;color:var(--cyan)}
+header{border-bottom:1px solid var(--edge);padding-bottom:12px}
+h1{font-size:clamp(24px,3vw,42px);line-height:1.15;letter-spacing:-.03em;margin:28px 0 8px}
+p{margin:0 0 20px;color:#b8c9d2}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:24px}
+button{color:#dfe8ee;background:#141e28;border:1px solid var(--edge);border-radius:4px;padding:.7em 1em;cursor:pointer;font:600 14px monospace}
+button:hover,button[aria-pressed=true]{color:#0a161c;background:var(--cyan);border-color:var(--cyan)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#view,video{display:block;width:100%;aspect-ratio:16/9;background:#03070b}
+#view{position:relative;--split:23%;border:1px solid var(--edge)}
+#view img{position:absolute;width:100%;height:100%;object-fit:contain;inset:0}
+#view img:not(:first-child){clip-path:inset(0 0 0 var(--split))}
+#view:after{content:"";position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:var(--cyan);pointer-events:none}
+input{display:block;width:100%;margin:16px 0;accent-color:var(--cyan);cursor:ew-resize}
+nav{flex-wrap:wrap;margin:12px 0}
+nav button{flex:1}
+aside{background:#101a23;padding:16px;border:1px solid var(--edge);border-radius:6px;align-self:start}
+.metric{padding:9px 0;border-bottom:1px solid var(--edge)}
+.metric b{color:var(--gold);font:700 21px monospace}
+h2{font-size:15px;font-weight:600;margin:0 0 12px;color:var(--cyan)}
+section h2{margin-top:22px}
+aside p{font-size:14px;margin:12px 0 0}
+footer{margin-top:24px;padding-top:12px;border-top:1px solid var(--edge);color:#89a4ad;flex-wrap:wrap}
+html[lang=it] [lang=en],html[lang=en] [lang=it],[hidden]{display:none}
+@media(max-width:850px){.grid{grid-template-columns:1fr;gap:12px}nav{gap:6px}nav button{padding:.75em .4em}}
+</style>
+<main>
+<header><span>SYNDICATE WARS ENHANCED</span><button id="lang" type="button">English</button></header>
+<h1><span lang="it">Londra · Cedimento della facciata</span><span lang="en">London · Façade damage</span></h1>
+<p lang="it">Prova simulata. Sposta il cursore per confrontare la parete integra a sinistra con il fotogramma scelto a destra.</p>
+<p lang="en">Scripted test. Move the slider to compare the intact wall on the left with the selected frame on the right.</p>
+<div class="grid">
+<div>
+<div id="view">
+<img src="data:image/png;base64,@@cedimento-60.png@@" data-frame="60" alt="Fotogramma / Frame 60">
+<img src="data:image/png;base64,@@cedimento-120.png@@" data-frame="120" alt="Fotogramma / Frame 120" hidden>
+<img src="data:image/png;base64,@@cedimento-180.png@@" data-frame="180" alt="Fotogramma / Frame 180" hidden>
+<img src="data:image/png;base64,@@cedimento-240.png@@" data-frame="240" alt="Fotogramma / Frame 240">
+</div>
+<input type="range" min="0" max="100" value="23" id="split" aria-label="Confronto / Comparison">
+<nav>
+<span><span lang="it">Fotogramma</span><span lang="en">Frame</span></span>
+<button data-frame="120" aria-pressed="false">120</button>
+<button data-frame="180" aria-pressed="false">180</button>
+<button data-frame="240" aria-pressed="true">240</button>
+</nav>
+</div>
+<aside>
+<h2><span lang="it">Dettaglio in movimento</span><span lang="en">Motion detail</span></h2>
+<video controls playsinline muted preload="auto" src="data:video/mp4;base64,@@cedimenti.mp4@@"></video>
+<section aria-live="polite">
+<h2><span lang="it">Frammenti al fotogramma</span><span lang="en">Fragments at frame</span> <span id="frame">240</span></h2>
+<div class="metric"><span lang="it">In volo</span><span lang="en">In flight</span><b id="air">0</b></div>
+<div class="metric"><span lang="it">A terra</span><span lang="en">Settled</span><b id="landed">12</b></div>
+</section>
+<p lang="it">Tre sezioni si staccano in successione. Ogni sezione si divide in quattro pezzi.</p>
+<p lang="en">Three panels break away in sequence. Each splits into four pieces.</p>
+</aside>
+</div>
+<footer><span>60 → 240 · 1280 × 720</span><span>512 × 288 · 15 FPS</span></footer>
+</main>
+<script>
+const el = id => document.getElementById(id);
+el('lang').onclick = () => {
+    const english = document.documentElement.lang === 'it';
+    document.documentElement.lang = english ? 'en' : 'it';
+    el('lang').textContent = english ? 'Italiano' : 'English';
+};
+el('split').oninput = e => el('view').style.setProperty('--split', e.target.value + '%');
+const buttons = document.querySelectorAll('button[data-frame]');
+for (const button of buttons) button.onclick = () => {
+    const n = button.dataset.frame;
+    for (const other of buttons) other.setAttribute('aria-pressed', other === button);
+    for (const image of document.querySelectorAll('#view img:not(:first-child)')) image.hidden = image.dataset.frame !== n;
+    el('frame').textContent = n;
+    el('air').textContent = n === '240' ? 0 : 4;
+    el('landed').textContent = {120: 4, 180: 8, 240: 12}[n];
+};
+</script>
+</html>
