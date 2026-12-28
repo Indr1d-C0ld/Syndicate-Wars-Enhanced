@@ -50,6 +50,15 @@ place=src.index("    switch (p_thing->Type)",hit_start)
 src=src[:place]+"""    extern short workshop_damage(struct Thing *,struct Thing *,short,ushort);
     hp = workshop_damage(p_attacker,p_thing,hp,type);
 """+src[place:]
+# Empty tiles must return no contact. Otherwise the previous stack contents
+# can stop a walker just as the planner advances to the next waypoint.
+src=patch_once(src,'''    ThingIdx found;
+    uint k;
+
+    thing = get_mapwho_thing_index(tile_x, tile_z);''','''    ThingIdx found = 0;
+    uint k;
+
+    thing = get_mapwho_thing_index(tile_x, tile_z);''')
 # A gap skips a single link, never the rest of the collision chain.
 src=patch_once(src,'        word_1AA38E = cur_colv;', '''        extern int tactical_pass(struct Thing *, int, int, int, int);
         if (tactical_pass(p_person, p_cvl->Vect, p_cvl->Object, dx_half, dz_half))

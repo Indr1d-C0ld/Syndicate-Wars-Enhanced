@@ -93,7 +93,12 @@ static int service_time(int a,int j,int i){
     }
     return ticks;
 }
+static const SDL_Rect budget_button={463,79,153,18};
 static void bench_click(int button,int x,int y){
+    SDL_Point mouse={x,y};
+    if(button==SDL_BUTTON_LEFT && arc_shop() && SDL_PointInRect(&mouse,&budget_button)){
+        bench_key(SDLK_b);return;
+    }
     if(button==SDL_BUTTON_LEFT && x>=412 && x<616 && y>=158 && y<177){
         bench_key(SDLK_q);return;
     }
@@ -120,6 +125,7 @@ static void bench_click(int button,int x,int y){
 }
 static void draw_workshop(void){
     int a=arc_agent,j=bench_cursor;
+    int budget=bench_confirm&REPAIR_BUDGET;
     Tuning g=*tuning(a,j);GunCycle *s=cycle_gun[a]+j;
     struct Thing *field=arc_person(a);
     draw_agent_picker();
@@ -149,13 +155,19 @@ static void draw_workshop(void){
             }else if(arc_shop() && wear){
                 int marked=bench_confirm&(1<<i);
                 int price=repair_cost(*tuning(a,i));
-                if(marked && (bench_confirm&REPAIR_TO_LIMIT))price=repair_quote(a,bench_confirm).cost;
-                label(100,y+20,1,marked?254:45,"%4d CR %s",price,marked?"REV":"");
+                if(budget || (marked && (bench_confirm&REPAIR_TO_LIMIT)))
+                    price=repair_quote(a,(1<<i)|REPAIR_TO_LIMIT).cost;
+                if(price)label(100,y+20,1,marked?254:45,"%4d CR %s",price,marked?(budget?"LIM":"REV"):"");
             }
         }else label(28,y+20,1,43,"NON EQUIPAGGIATA");
     }
     gun_art(j,g,arc_tick);
     label(193,83,1,43,"SIM  /  %s",gun_titles[j]);
+    if(arc_shop()){
+        SDL_Rect r=budget_button;
+        ink(r.x,r.y,r.w,r.h,budget?166:20);edge(r.x,r.y,r.w,r.h,budget?174:43);
+        label(r.x+8,r.y+5,1,budget?15:142,"B  RIDUCI ENTRO BUDGET");
+    }
     if(field && can_queue_reload(a,j)){
         ink(412,158,204,19,s->feed_after_vent?166:20);
         edge(412,158,204,19,s->feed_after_vent?174:43);
@@ -183,6 +195,7 @@ static void draw_workshop(void){
         label(452,250,1,s->delay?222:142,"%s",reasons_gun[s->reason]);
         if(s->delay)label(452,267,1,254,"%d T",s->delay);
         else if(field)label(452,267,1,45,"RICARICA %d T",feed_time(j,g));
+        else if(budget)label(452,267,1,45,"SOGLIA %d%%",jam_threshold(a,j)/10);
         else label(452,267,1,45,"REVISIONE %d CR",repair_cost(g));
     }
     if(field){
@@ -218,7 +231,14 @@ static void draw_workshop(void){
     }
     if(bench_confirm){
         RepairQuote q=repair_quote(a,bench_confirm);
-        if(bench_confirm&REPAIR_TO_LIMIT)
+        if(budget){
+            int count=repair_quote(a,REPAIR_ROWS|REPAIR_TO_LIMIT).count;
+            long long balance=(long long)ingame.Credits-q.cost;
+            label(18,301,1,balance<0?222:254,"ALLE SOGLIE   ARMI %d/%d   TOTALE %d CR   %s %lld CR",
+                q.count,count,q.cost,balance<0?"MANCANO":"RESIDUO",balance<0?-balance:balance);
+            label(18,313,1,15,"%s   B RICALCOLA   FRECCE ANNULLANO",
+                !q.count?"SCEGLI LE ARMI CON 1-6 O TASTO DESTRO":balance<0?"TOGLI ARMI PER RIENTRARE NEL BUDGET":"INVIO CONFERMA LE RIGHE LIM");
+        }else if(bench_confirm&REPAIR_TO_LIMIT)
             label(18,306,1,254,"PARZIALE   USURA %d.%d%% > %d%%    %d CR    INVIO CONFERMA    FRECCE ANNULLANO",
                 g.wear/10,g.wear%10,jam_threshold(a,j)/10,q.cost);
         else {
@@ -228,7 +248,8 @@ static void draw_workshop(void){
         }
     }else label(18,306,1,254,"%s",*arc_msg?arc_msg:arc_shop()?"MODIFICHE INCLUSE   /   SALVA LA CAMPAGNA":"MODIFICHE E REVISIONE DALLA SCHERMATA EQUIPAGGIAMENTO");
     label(18,339,1,143,"< > AGENTE   SU GIU ARMA   A ACCESSORIO   M CARICA   R REVISIONE   T TUTTE   TAB PAGINA   ESC");
-    label(18,351,1,45,"G  ARMI OLTRE SOGLIA    S  RIDUCI AL %d%%    1-6 O TASTO DESTRO  AGGIUNGI / TOGLI REVISIONE",jam_threshold(a,j)/10);
+    if(budget)label(18,351,1,45,"1-6 O TASTO DESTRO  AGGIUNGI / TOGLI   LIM  RIDUCI ALLA SOGLIA DI INCEPPAMENTO");
+    else label(18,351,1,45,"G  ARMI OLTRE SOGLIA    S  RIDUCI AL %d%%    1-6 O TASTO DESTRO  AGGIUNGI / TOGLI REVISIONE",jam_threshold(a,j)/10);
 }
 // Display only real interruptions on the active weapon. No HUD when ready.
 static int bench_rows(int toast){

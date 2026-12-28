@@ -1,0 +1,68 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="1280" height="384" viewBox="0 0 1280 384" role="img" aria-labelledby="title description">
+  <title id="title">Deviazione e cambio di percorso / Detour and rerouting</title>
+  <desc id="description">La strada a sud prende fuoco. L’agente passa a nord per raggiungere B. The southern route catches fire. The agent heads north to reach B.</desc>
+  <!-- test-navigation.inc, test_fire_orders. Each panel maps (4224,4224)
+       to (320,176), two world units per pixel. Both routes run from A to B. -->
+  <defs>
+    <pattern id="grid" width="32" height="32" y="16" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#1b2b48" fill="none" stroke-width="2"/>
+    </pattern>
+    <pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M-1 1L1-1M0 12L12 0M11 13L13 11" stroke="#9e4238" stroke-width="3"/>
+    </pattern>
+    <g id="fire">
+      <rect width="128" height="128" fill="#421f2c"/>
+      <rect width="128" height="128" fill="url(#hatch)" stroke="#ff8156" stroke-width="3"/>
+      <g transform="translate(24 12) scale(4)" shape-rendering="crispEdges">
+        <path fill="#280f23" d="M8 0H11V2H13V5H15V8H16V6H18V10H20V20H18V23H15V25H5V23H2V20H0V12H2V8H5V11H6V6H8Z"/>
+        <path fill="#f35129" d="M9 2H10V4H12V6H14V11H16V9H17V12H19V19H17V22H14V23H6V22H3V19H1V14H3V11H4V14H6V11H7V7H9Z"/>
+        <path fill="#ffac37" d="M10 8H11V11H13V16H15V14H17V19H15V21H13V23H7V21H5V17H7V15H9V12H10Z"/>
+        <path fill="#fff0a0" d="M10 15H11V18H13V22H11V23H9V22H8V19H10Z"/>
+      </g>
+    </g>
+    <g id="map">
+      <rect width="640" height="384" fill="url(#grid)"/>
+      <path d="M0 112H640M0 240H640M0 368H640M128 0V384M256 0V384M384 0V384M512 0V384" fill="none" stroke="#34466b" stroke-width="2"/>
+      <use xlink:href="#fire" x="256" y="112"/>
+      <g fill="#b3c9ea" font-family="monospace" text-anchor="middle" font-weight="bold">
+        <text x="128" y="331" font-size="21">256</text>
+        <path d="M64 341V355M64 348H192M192 341V355" stroke="#b3c9ea" stroke-width="2"/>
+        <text x="64" y="145" font-size="28" fill="#72f5ee">A</text>
+        <text x="576" y="145" font-size="28" fill="#fff1a5">B</text>
+      </g>
+    </g>
+    <g id="ends">
+      <circle cx="64" cy="176" r="13" fill="#091326" stroke="#72f5ee" stroke-width="4"/>
+      <circle cx="64" cy="176" r="5" fill="#72f5ee"/>
+      <path d="M576 160L592 176L576 192L560 176Z" fill="#091326" stroke="#ffe983" stroke-width="4"/>
+      <path d="M576 170L582 176L576 182L570 176Z" fill="#fff1a5"/>
+    </g>
+    <path id="path" d="M64 176H160L256 272H448L576 176"/>
+    <g id="point"><rect x="-7" y="-7" width="14" height="14" fill="#081526" stroke="#72f5ee" stroke-width="3"/></g>
+    <g id="route">
+      <g fill="none" stroke-linejoin="round">
+        <use xlink:href="#path" stroke="#083b4c" stroke-width="13"/>
+        <use xlink:href="#path" stroke="#52efdf" stroke-width="5"/>
+        <path d="M106 167L115 176L106 185M296 263L305 272L296 281M496 224L510 225.5L508 239" stroke="#c9fffe" stroke-width="4"/>
+      </g>
+      <use xlink:href="#point" x="160" y="176"/><use xlink:href="#point" x="256" y="272"/>
+      <use xlink:href="#point" x="352" y="272"/><use xlink:href="#point" x="448" y="272"/>
+    </g>
+  </defs>
+  <rect width="1280" height="384" fill="#091326"/>
+  <use xlink:href="#map"/>
+  <path d="M160 176H252M388 176H576" stroke="#ec9264" stroke-width="4" stroke-dasharray="9 8"/>
+  <use xlink:href="#route"/>
+  <use xlink:href="#ends"/>
+  <g transform="translate(640 0)">
+    <use xlink:href="#map"/>
+    <use xlink:href="#path" fill="none" stroke="#ec9264" stroke-width="4" stroke-dasharray="9 8"/>
+    <use xlink:href="#fire" x="256" y="240"/>
+    <use xlink:href="#route" transform="translate(0 352) scale(1 -1)"/>
+    <use xlink:href="#ends"/>
+  </g>
+  <path d="M640 0V384" stroke="#536f97" stroke-width="4"/>
+  <g font-family="monospace" font-size="32" font-weight="bold" fill="#b3c9ea">
+    <text x="34" y="54">01</text><text x="674" y="54">02</text>
+  </g>
+</svg>

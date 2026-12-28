@@ -38,6 +38,8 @@
 !/analysis/opengl/prove/continuita-ottica.txt
 !/analysis/opengl/prove/coperture.txt
 !/analysis/opengl/prove/cyber.txt
+!/analysis/opengl/prove/deviazione-incendio.txt
+!/analysis/opengl/prove/percorso-tattico.txt
 !/analysis/opengl/prove/dossier.txt
 !/analysis/opengl/prove/incendi.txt
 !/analysis/opengl/prove/mappe-sprite.txt
@@ -48,6 +50,8 @@
 !/analysis/opengl/prove/tattica.txt
 !/analysis/grafica/
 /analysis/grafica/*
+!/analysis/grafica/deviazione-incendio.svg
+!/analysis/grafica/percorso-tattico.png
 !/analysis/grafica/dossier*.png
 !/analysis/grafica/dossier*.mp4
 !/analysis/grafica/dossier.html

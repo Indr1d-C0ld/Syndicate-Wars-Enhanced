@@ -256,7 +256,8 @@ static void arc_render(int w,int h){
 extern int __real_SDL_PollEvent(SDL_Event *);
 int __wrap_SDL_PollEvent(SDL_Event *event){
     int ok=__real_SDL_PollEvent(event);
-    while(ok && event && context && window && frames && event->type==SDL_KEYDOWN && field_visor_key(&event->key))
+    while(ok && event && context && window && frames && event->type==SDL_KEYDOWN &&
+          (field_visor_key(&event->key) || guide_key(&event->key)))
         ok=__real_SDL_PollEvent(event);
     if(!ok || !event || !context || !window || !frames || event->type!=SDL_KEYDOWN ||
        event->key.keysym.sym!=SDLK_F9 || !(event->key.keysym.mod&KMOD_SHIFT) || event->key.repeat || !arc_active())return ok;

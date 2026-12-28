@@ -4,7 +4,7 @@ Avvia una partita singola dalla cartella principale con `./avvia-gl.sh --vga --a
 
 ## Come provarla
 
-Apri [un varco pedonale](VARCHI.md) e assegna a un agente una destinazione oltre il muro, anche fuori asse rispetto alla breccia. La correzione locale entra in gioco per gli ordini di movimento verso un punto quando trova un percorso attraverso un varco. Se cambi la destinazione, il vecchio percorso perde subito validità. Il nuovo ordine può essere valutato al primo turno disponibile senza attendere la scadenza dei 18 turni previsti per riprovare una ricerca fallita. Per esempio, se hai indicato un punto troppo lontano, puoi subito scegliere una destinazione più vicina oltre una seconda breccia. Rimane il limite globale di due personaggi per turno. Ripetere le stesse coordinate non anticipa la ricerca.
+Apri [un varco pedonale](VARCHI.md) e assegna a un agente una destinazione oltre il muro, anche fuori asse rispetto alla breccia. Il pianificatore locale può proporre un percorso attraverso il varco o una deviazione attorno a un incendio. Se cambi la destinazione, il vecchio percorso perde subito validità. Il nuovo ordine può essere valutato al primo turno disponibile senza attendere la scadenza dei 18 turni previsti per riprovare una ricerca fallita. Per esempio, se hai indicato un punto troppo lontano, puoi subito scegliere una destinazione più vicina oltre una seconda breccia. Rimane il limite globale di due personaggi per turno. Ripetere le stesse coordinate non anticipa la ricerca.
 
 Puoi anche dare l’ordine mentre la breccia si sta formando. Dopo una ricerca locale fallita, un varco diventato disponibile nel frattempo può anticipare il prossimo tentativo. Il controllo considera aperture entro 2500 unità su ciascun asse e larghe abbastanza per l’agente. Il percorso deve comunque superare i controlli di quota, ostacoli e incendi. Se l’ordine è terminato o esiste già un percorso valido, la nuova breccia non devia l’agente.
 
@@ -20,6 +20,44 @@ Con `--ambiente` una guardia che perde conoscenza durante una ritirata interromp
 
 Il pianificatore esclude questi personaggi prima di assegnare le due ricerche disponibili per turno. Un agente con un ordine di movimento non accumula quindi un nuovo ritardo di 18 turni mentre è incosciente. Al rientro il gioco ricontrolla identità, gruppo, destinazione e durata del percorso. Un ordine cambiato, un percorso scaduto o un ostacolo possono comunque richiedere un nuovo calcolo.
 
+## Leggere il percorso sul terreno
+
+In missione singola con `--ambiente` premi **Maiusc + F7**. Dai all’agente controllato un ordine oltre una breccia oppure indica un punto sicuro oltre un incendio. Quando il pianificatore locale prende in carico il movimento, le frecce ciano indicano la svolta e il rombo dorato indica la meta. Se preferisci cambiare lato, scegli una destinazione intermedia. La guida segue l’ordine corrente e si spegne a ogni nuova missione. F7 da solo mantiene il comando di zoom.
+
+La guida legge il percorso già calcolato, senza spendere altre ricerche A*. Esclude tragitti ordinari, ordini di combattimento, rete e riproduzione. Se le fiamme raggiungono un tratto ancora da percorrere la traccia si nasconde. La distanza tra le frecce si misura dalla meta, così restano ferme sulla strada mentre l’agente avanza. Si disegnano al massimo 64 segni negli spazi rimasti dopo gli effetti della scena. Se lo spazio manca la guida salta quel fotogramma.
+
+![Dettaglio della guida nel test di formazione a Londra](grafica/percorso-tattico.png)
+
+`./analysis/cattura-percorso.sh` ripete l’esercitazione e ritaglia il fotogramma a 1280 × 720. Il bersaglio arancione è virtuale. Per riprodurre le stesse svolte, soltanto nella prova nascosta viene visualizzato il percorso dell’attore 49 assegnato al settore posteriore. Il [confronto dei fotogrammi](opengl/prove/percorso-tattico.txt) isola i pixel della guida e controlla che il pannello rimanga intatto. La [prova tattica](opengl/prove/navigazione.txt) verifica separatamente il comando da tastiera, l’ordine del giocatore, la propagazione del fuoco e l’annullamento.
+
+## Passare oltre le fiamme senza aprire un varco
+
+Indica un punto sul terreno tra 160 e 3072 unità di distanza. Se la prima cella intermedia che blocca la linea diretta brucia, il pianificatore cerca un percorso verso la destinazione sicura. Valgono gli stessi controlli su pendenza, ostacoli e larghezza delle brecce. Un incendio altrove non basta ad attivare la ricerca. Un ordine verso le fiamme, un comando fuori distanza o una ricerca senza soluzione lasciano il controllo al sistema originale. La deviazione non garantisce protezione se il fuoco si espande durante il tragitto.
+
+![Il percorso passa dal lato opposto dell’incendio quando la strada iniziale prende fuoco](grafica/deviazione-incendio.svg)
+
+La [mappa di prova](opengl/test-navigation.inc) ha una cella in fiamme centrata in (4224, 4224). La partenza A è in (3712, 4224) e l’arrivo B in (4736, 4224). I quadratini indicano le quattro svolte o tappe intermedie della traccia `fire detour` nel [registro del test](opengl/prove/navigazione.txt). Il percorso passa 64 unità oltre il bordo della cella. Il disegno rappresenta il centro dell’agente.
+
+Nel secondo riquadro prende fuoco anche la cella centrata in (4224, 4480). La prima tappa resta libera. In precedenza l’agente continuava verso la svolta anche se il percorso oltre l’angolo era ormai bloccato. Ora il controllo segue tutti i tratti rimanenti dell’ordine a terra, compresi gli attraversamenti diagonali molto brevi. Il pianificatore può così sostituire la deviazione prima della svolta. La traccia `fire reroute` passa per Z = 4032 anziché 4416. La meta B resta identica e la guida di Maiusc + F7 segue il nuovo percorso.
+
+Il gioco controlla le celle anche a guida spenta. Un incendio lontano, un tratto già superato e una manovra di combattimento non attivano questa nuova ricerca. Se nel frattempo la strada diretta si è liberata e mancano brecce, il movimento torna al sistema originale. Le ricerche per cambiare strada condividono il limite di due per turno con gli altri ordini e le manovre. Il controllo prima del singolo passo rimane attivo anche in attesa di una ricerca.
+
+Una nuova accensione sul tratto diretto dopo una ricerca fallita può anticipare il tentativo successivo. Lo stesso focolaio non consuma il budget a ogni turno. Se tre compagni ricevono insieme l’ordine di aggirare un incendio, il terzo può essere servito dal turno seguente. Un percorso valido resta attivo e ogni passo viene ricontrollato.
+
+Nel [test in missione](opengl/prove/deviazione-incendio.txt) all’ottavo turno si accende la cella della scena di Londra. Un pedone simulato con raggio 80 prova ciascuna delle otto direzioni dai centri delle celle vicine verso la cella opposta. Al turno 20 la prima propagazione raggiunge cinque percorsi con meta ancora sicura. Tutti e cinque trovano una via alternativa. Altre due destinazioni bruciano e un tragitto resta libero. Per isolare l’effetto dell’incendio la prova riutilizza le posizioni iniziali e ricontrolla ogni tratto sulla mappa reale senza impartire ordini alla squadra. La prova controllata separata verifica lo spostamento, i cambi d’ordine, l’assenza di una via di uscita e lo spegnimento.
+
+## Attraversare una diagonale
+
+Un segmento tra due punti sicuri può attraversare per un tratto brevissimo una terza cella. Nella [prova su mappa controllata](opengl/test-navigation.inc) il percorso da (4009, 4008) a (4201, 4200) entra nella cella a est quando X raggiunge 4096 e ne esce a 4097. Se quella cella brucia, il pianificatore trova un percorso in due tratti. Se il fuoco si accende dopo la scelta del percorso, il controllo prima del passo ferma l’agente.
+
+Il [controllo del percorso](opengl/navigation.inc) confronta l’ordine di attraversamento dei confini delle celle. Se due confini vengono raggiunti nello stesso istante, il percorso tocca un vertice e prosegue direttamente nella cella diagonale. La destinazione deve sempre essere percorribile. Un agente già in una cella pericolosa può lasciarla. Il controllo segue il centro dell’agente. Restano separati la larghezza dei varchi, la collisione fisica, il campionamento delle quote e il costo delle macerie.
+
+### Contatti nelle celle libere
+
+Il movimento ordinario e i percorsi tattici della versione OpenGL passano per lo stesso controllo delle collisioni. Nella scansione originale il risultato locale poteva restare indeterminato in assenza di ostacoli. A Londra questo provocava soste ripetute nei cambi di direzione dell’agente diretto al settore posteriore. La [copia generata durante la compilazione](opengl/movement.py) inizializza il risultato a zero prima di esaminare gli occupanti di ciascuna cella. Le regole sui contatti reali restano in vigore.
+
+Dopo la modifica ricompila con `./analysis/compila-gl.sh` prima di eseguire `./analysis/verifica-tattica.sh`. Il banco di prova estrae la scansione dalla copia compilata e alterna una cella con un ostacolo, una vuota e una con un occupante che lascia passare l’agente.
+
 ## Portata e limiti
 
 Il pianificatore A* lavora su una griglia locale di 25 × 25 punti distanti 192 unità, con due punti aggiuntivi ai lati di ciascuna apertura vicina. Valuta larghezza e quota, scarta incendi e ingombri solidi degli arredi e aumenta il costo delle macerie. Per ogni turno vengono valutati al massimo due personaggi. Ogni ricerca verso una posizione candidata ha un limite di 320 espansioni. Il movimento ricontrolla il tratto immediato. Un incendio, un blocco prolungato o un bersaglio spostato di almeno 240 unità possono richiedere un nuovo calcolo.
@@ -29,6 +67,10 @@ Gli ordini oltre 3072 unità, gli itinerari senza soluzione locale, i piani sopr
 ## Prove
 
 [Filmato in VGA](grafica/aggiramento.mp4) · [Dati della ripresa](opengl/prove/aggiramento.txt) · [Test del pianificatore](opengl/prove/navigazione.txt)
+
+La riga `GL route corners` confronta sulla griglia di Londra il passaggio in entrambe le direzioni con lo stato della cella laterale. Controlla anche il passaggio esatto sul vertice. La prova usa i dati della mappa senza accendere incendi o spostare personaggi. Le fiamme, il cambio di percorso e la riapertura sono verificati a parte sulla mappa controllata.
+
+Nell’esercitazione le righe `GL route actor` contano gli spostamenti effettivi dopo la collisione nativa. Per ogni agente la verifica richiede almeno un movimento, zero attraversamenti di celle interdette e zero punti del percorso ancora da raggiungere. Il controllo finale delle distanze usa la posizione reale, con una tolleranza inferiore a 15 unità per ognuno dei quattro settori.
 
 Il filmato mette in scena un'esercitazione guidata sulla mappa di Londra. I quattro agenti della squadra ricevono settori intorno a un punto virtuale. L'indicatore arancione è visibile solo durante questa prova. Nella ripresa il percorso posteriore parte per primo e le altre partenze sono sfalsate. Il calcolo dei tragitti e le collisioni usano il codice del gioco. Le decisioni autonome dei nemici sono verificate separatamente su una mappa di prova con bersagli e ostacoli controllati.
 

@@ -259,6 +259,11 @@ fi
 
 if [[ $profile == ambiente ]]; then
     grep -Eq '^GL street paths clear=[1-9][0-9]* blocked=[1-9][0-9]* asymmetric=0$' "$log"
+    grep -Eq '^GL fire detours attempted=[1-9][0-9]* routed=[1-9][0-9]* legs=[1-9][0-9]* mismatches=0$' "$log"
+    # All eight orders must be accounted for after the first real spread.
+    awk -F '[ =]+' '/^GL fire spread tick=20 / {
+        ok=($7+$9+$11==8 && $9>0 && $11>0 && $13==$11 && $14=="mismatches" && $15=="0")
+    } END { exit !ok }' "$log"
     # The fixture lights at tick 8. Even in dry weather it goes out by tick 100.
     # A fast renderer may finish the capture before that simulation turn.
     if grep -Eq '^GL city frame=240 tick=[1-9][0-9]{2,} ' "$log"; then
@@ -424,7 +429,17 @@ if [[ $profile == scivolata ]]; then
     python3 analysis/verifica-scivolata.py "$log"
 fi
 if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
+    grep -Eq '^GL route corners clear=[1-9][0-9]* blocked=[1-9][0-9]* mismatches=0$' "$log"
+    test "$(grep -Ec '^GL route actor=[0-9]+ moves=[1-9][0-9]* unsafe=0 pending=0$' "$log")" -eq 4
     grep -q "^GL formation " "$log"
+    if [[ -n ${SWFX_GUIDE_TEST:-} ]]; then
+        for frame in 60 120 180; do
+            grep -Eq "^GL guide frame=$frame marks=[1-9][0-9]* pixels=[1-9][0-9]* HUD mismatches=0$" "$log"
+        done
+        ! grep -q '^GL guide frame=240 ' "$log" || exit 1
+    elif grep -q '^GL guide ' "$log"; then
+        exit 1
+    fi
 elif [[ $profile == riparo ]]; then
     python3 analysis/verifica-riparo.py "$log" "$SWFX_BRACE_TEST"
 fi

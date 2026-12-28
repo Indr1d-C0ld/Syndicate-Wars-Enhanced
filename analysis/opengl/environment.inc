@@ -99,6 +99,8 @@ static void room_city_step(void);
 static void room_new_site(int);
 static void room_site_hit(int,int,int);
 static void test_london_passages(void);
+static void test_fire_detours(int k);
+static void test_fire_spread_routes(void);
 static int street_fire_path(int from,int to);
 static int street_neighbour(int k,int n){
     return street_open(n) && abs(game_my_big_map[n].Alt-game_my_big_map[k].Alt)<=24;
@@ -188,9 +190,11 @@ static void city_step(void){
             street[k].rubble=env_tick;
             for(int j=-1;j<=1;j++)for(int l=-1;l<=1;l++)street[k+128*j+l].charge=1;
             light_street(k,0);
+            test_fire_detours(k);
         }
     }
     street_fires_step();
+    if(env_test && env_tick==20)test_fire_spread_routes();
 }
 static void street_fires_step(void){
     static const int step[]={1,128,-1,-128};

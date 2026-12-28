@@ -14,6 +14,9 @@ static void stage_retreat(void);
 static void stage_navigation(void);
 static void draw_tracks(void);
 static void draw_drill(void);
+static int guide_key(const SDL_KeyboardEvent *key);
+static void draw_route_guide(void);
+static int guide_count;
 static void report_scars(void);
 static void frontage_report(void);
 static int frontage_test;
@@ -87,8 +90,11 @@ static const char *plume_fragment=
 "uint d=texelFetch(geometry,2*p,0).g;"
 "if(d>1u && params.w>float(d)+2.)discard;"
 "float r=length(uv);float alpha=paint.a;vec3 c=paint.rgb;int kind=int(params.x);"
-"if(kind>=33 && kind<=36 && maskedCases && (texelFetch(occupants,p,0).b&128u)!=0u)discard;"
-"if(kind==33){float n=noise2(uv*5.+params.z);float d=r+.41*(n-.5);"
+"if(((kind>=33 && kind<=36)||kind==42||kind==43) && maskedCases && (texelFetch(occupants,p,0).b&128u)!=0u)discard;"
+"if(kind==42||kind==43){vec2 q=abs(uv);float e=kind==42?max(abs(uv.x+.88*q.y-.29)-.18,q.y-.66):abs(q.x+q.y-.65)-.10;"
+"float aa=clamp(.52*fwidth(e),.04,.18);float line=1.-smoothstep(-aa,aa,e);"
+"c=mix(vec3(.015,.07,.11),c,line);alpha*=1.-smoothstep(.17,.17+aa,e);}"
+"else if(kind==33){float n=noise2(uv*5.+params.z);float d=r+.41*(n-.5);"
 "alpha*=1.-smoothstep(.31,.91,d);c*=.6+.74*n;}"
 "else if(kind==34){alpha*=1.-smoothstep(.15,.94,r);c+=.35*(1.-r);}"
 "else if(kind==0){vec2 t=uv*2.7+params.z;float n=.60*noise2(t)+.27*noise2(t*2.7)+.13*noise2(t*6.);"
@@ -496,6 +502,7 @@ static void muzzle_flash(GunDraw *g,int look,Uint32 dt,float fade,unsigned seed)
 // Hidden vehicle preview only. Retain the actual flame anchor across redraws.
 static struct {int x,y,height;} fire_probe;
 static void prepare_fx(void){
+    guide_count=0;
     fire_probe.height=0;
     memset(&fracture_stats,0,sizeof fracture_stats);
     memset(&spent,0,sizeof spent);
@@ -729,6 +736,10 @@ static void prepare_fx(void){
         fx_at(STRIKE_FX,hi_w*.55f,hi_h*.55f,scale,.12f+phase*.48f,84);
         fx_at(FLASH_FX,hi_w*.28f,hi_h*.6f,scale,.15f+phase*.55f,64);
     }
+    // Let the guide use only spare instances, after all physical effects.
+    int start_guide=fx_count;
+    draw_route_guide();
+    guide_count=fx_count-start_guide;
 }
 static void draw_fx(int w,int h,int check){
     if(!fx_active || w!=hi_w || h!=hi_h)return;
@@ -844,10 +855,34 @@ static void draw_fx(int w,int h,int check){
         fprintf(stderr,"GL occlusion front=%u behind=%u hidden=%d\n",samples[0],samples[1],(int)samples[0]-(int)samples[1]);
     }
     glEnable(GL_BLEND);glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ZERO,GL_ONE);
-    for(int i=0;i<fx_count;i+=64){
-        int n=SDL_min(fx_count-i,64);
+    int physical=fx_count-guide_count;
+    for(int i=0;i<physical;i+=64){
+        int n=SDL_min(physical-i,64);
         glUniform4fv(glGetUniformLocation(plume_program,"data[0]"),n*3,motes[i].xywh);
         glDrawArrays(GL_TRIANGLES,0,n*6);
+    }
+    if(guide_count){
+        Uint8 *base=check && verify && getenv("SWFX_GUIDE_TEST")?malloc(bytes):NULL;
+        if(base)glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,base);
+        glUniform4fv(glGetUniformLocation(plume_program,"data[0]"),guide_count*3,motes[physical].xywh);
+        glDrawArrays(GL_TRIANGLES,0,guide_count*6);
+        if(base){
+            Uint8 *after=malloc(bytes);
+            if(after){
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,after);
+                int changed=0,hud=0;
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                    int k=4*((h-1-y)*w+x);
+                    if(memcmp(base+k,after+k,3)){
+                        changed++;
+                        if(mask[y*mask_width+x/8]&(1<<(x%8)))hud++;
+                    }
+                }
+                fprintf(stderr,"GL guide frame=%d marks=%d pixels=%d HUD mismatches=%d\n",frames,guide_count,changed,hud);
+                free(after);
+            }
+            free(base);
+        }
     }
     glDisable(GL_BLEND);glUseProgram(prog);
     if(before){

@@ -1,9 +1,219 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+static void test_route_corners(struct Thing *a){
+    // Both endpoints are safe. The diagonal enters the cell east of the
+    // start for just one unit along X, between two terrain samples.
+    NavPoint start={4009,4008},end={4201,4200};
+    int k=city_index(4096,4095),via;
+    Street prior=street[k];
+    struct Thing walker=*a;
+    walker.X=4009<<8;walker.Z=4008<<8;
+    Route direct={0},detour={0};
+    assert(plan_path(&walker,end,&direct,0) && direct.count==1);
+    street[k].fire=env_tick;
+    env_live++;
+    assert(fire_ahead(start,&direct)==k); // Both endpoints are safe.
+    direct.target=4;assert(!fire_ahead(start,&direct));direct.target=0;
+    direct.next=0;assert(!fire_ahead(start,&direct));direct.next=1;
+    env_live--;
+    assert(nav_edge(&walker,start,end,&via)<0);
+    assert(nav_edge(&walker,end,start,&via)<0);
+    assert(plan_path(&walker,end,&detour,0) && detour.count==2);
+    int dx=1,dz=1;
+    assert(route_step(&walker,&direct,&dx,&dz,0) && !dx && !dz && !direct.count);
+    // A unit already on fire must be able to leave in either direction.
+    NavPoint exit={4100,4090};
+    assert(nav_edge(&walker,exit,start,&via)>0 && nav_edge(&walker,exit,end,&via)>0);
+    assert(nav_edge(&walker,start,exit,&via)<0);
+    unsigned now=env_tick;
+    env_tick+=burn_time();
+    assert(nav_edge(&walker,start,end,&via)>0);
+    env_tick=now;
+    street[k]=prior;
+    test_map[k].Flags2|=MEF2_Unkn04;
+    assert(nav_edge(&walker,start,end,&via)<0);
+    assert(!nav_cells_clear((NavPoint){4032,4000},(NavPoint){4608,4000}));
+    assert(!nav_cells_clear((NavPoint){4150,4400},(NavPoint){4150,3630}));
+    assert(!nav_cells_clear((NavPoint){255,4000},start));
+    assert(!nav_cells_clear(start,(NavPoint){32512,4000}));
+    assert(!nav_cells_clear(exit,exit) && nav_cells_clear(start,start));
+    test_map[k].Flags2=0;
+    // Touching only a vertex must not count as entering either side cell,
+    // even if an elevation sample falls on the vertex itself.
+    int corner=city_index(4096,4096);
+    test_map[corner].Flags2|=MEF2_Unkn01;
+    NavPoint west={4000,4192},east={4192,4000};
+    assert(nav_edge(&walker,west,east,&via)>0 && nav_edge(&walker,east,west,&via)>0);
+    west.z+=1.f/256;
+    assert(nav_edge(&walker,west,east,&via)<0 && nav_edge(&walker,east,west,&via)<0);
+    test_map[corner].Flags2=0;
+    puts("PASS diagonal detour, live interruption, escape, burnout, closed corner and vertex contact");
+}
+static void test_route_guide(struct Thing *a,Route *r){
+    Route saved=*r;
+    SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F7}};
+    assert(!guide_enabled && !guided_order(a));
+    assert(!guide_key(&key)); // plain F7 still resets zoom
+    key.keysym.mod=KMOD_LSHIFT|KMOD_CTRL;
+    assert(!guide_key(&key));
+    key.keysym.mod=KMOD_RSHIFT|KMOD_NUM;
+    in_network_game=1;assert(!guide_key(&key));in_network_game=0;
+    pktrec_mode=PktR_PLAYBACK;assert(!guide_key(&key));pktrec_mode=PktR_NONE;
+    env_on=0;assert(!guide_key(&key));env_on=1;
+    key.type=SDL_KEYUP;assert(!guide_key(&key));key.type=SDL_KEYDOWN;
+    assert(guide_key(&key) && guided_order(a)==r);
+    key.repeat=1;assert(guide_key(&key) && guide_enabled);
+    key.repeat=0;key.keysym.mod=KMOD_LSHIFT;
+    assert(!guided_order(NULL) && !guided_order(pool+3));
+    r->target=3;assert(!guided_order(a));r->target=0;
+    a->U.UPerson.GotoX++;assert(!guided_order(a));a->U.UPerson.GotoX--;
+    a->Flag2|=TgF2_KnockedOut;assert(!guided_order(a));a->Flag2&=~TgF2_KnockedOut;
+    GuideMark marks[GUIDE_LIMIT];
+    int n=guide_marks(r,nav_pos(a),marks);
+    assert(n>2 && n<=GUIDE_LIMIT && !nav_dist(marks[0].pos,ordered_point(a)));
+    for(int i=1;i<n;i++)assert(nav_safe(marks[i].pos) && nav_dist(marks[i].pos,nav_pos(a))>56);
+    int cell=city_index(r->path[1].x,r->path[1].z);
+    unsigned prior=street[cell].fire;
+    street[cell].fire=env_tick;
+    assert(!guide_marks(r,nav_pos(a),marks));
+    street[cell].fire=prior;
+    assert(!memcmp(r,&saved,sizeof saved));
+    r->next=0;assert(!guided_order(a) && !guide_marks(r,nav_pos(a),marks));*r=saved;
+    Route straight={.count=1,.next=1,.path={{5000,3500}}};
+    int len=guide_marks(&straight,(NavPoint){4400,3500},marks);
+    assert(len==7 && marks[1].pos.x==4918 && marks[1].towards.x>marks[1].pos.x);
+    assert(guide_marks(&straight,(NavPoint){4500,3500},marks)<len && marks[1].pos.x==4918);
+    assert(guide_key(&key) && !guide_enabled && !guided_order(a));
+    puts("PASS route guide toggle, native zoom, inactive modes, player order, spacing, fire and cancellation");
+}
+static void test_fire_orders(struct Thing *a){
+    struct Thing saved=*a;
+    unsigned tick=env_tick;
+    int live=env_live,x=4224,z=4224,k=city_index(x,z);
+    Street prior=street[k];
+    Route *r=routes+a->ThingOffset;
+    assert(!gap_count);
+    a->State=PerSt_GOTO_POINT;
+    a->X=(x-512)*256;a->Z=z*256;
+    a->U.UPerson.GotoX=x+512;a->U.UPerson.GotoZ=z;
+    env_live=0;navigation_step();
+    assert(!r->count && !r->retry);
+    street[k].fire=env_tick;env_live=1;
+    a->U.UPerson.GotoZ=z+1024;
+    env_tick++;navigation_step();
+    assert(!ordered_fire(a) && !r->retry);
+    a->U.UPerson.GotoZ=z;a->U.UPerson.GotoX=x;
+    env_tick++;navigation_step();
+    assert(!ordered_fire(a) && !r->retry); // Explicit destination in the fire.
+    a->U.UPerson.GotoX=x+3072;
+    env_tick++;navigation_step();
+    assert(!ordered_fire(a) && !r->retry);
+    a->U.UPerson.GotoX=x+512;
+    a->Flag2|=TgF2_KnockedOut;
+    env_tick++;navigation_step();assert(!r->retry);
+    a->Flag2&=~TgF2_KnockedOut;
+    env_tick++;navigation_step();
+    assert(route_valid(a,r) && !r->portal && r->next>1);
+    test_route_guide(a,r);
+    printf("fire detour start=%d,%d fire=%d,%d",a->X>>8,a->Z>>8,x,z);
+    for(int i=r->next-1;i>=0;i--)printf(" via=%.0f,%.0f",r->path[i].x,r->path[i].z);
+    putchar('\n');
+    a->U.UPerson.GotoZ++;
+    assert(!route_valid(a,r));
+    a->U.UPerson.GotoZ--;
+    // The fire reaches the side street while the first leg is still safe.
+    // The agent must turn before walking all the way to the old corner.
+    NavPoint turn=r->path[r->next-2];
+    int spread=city_index(turn.x,turn.z);
+    assert(abs(spread-k)==128 && !street[spread].fire);
+    unsigned first_retry=r->retry;
+    street[k+5].fire=++env_tick;env_live++;
+    navigation_step();
+    assert(r->retry==first_retry);
+    street[k+5].fire=0;env_live--;
+    street[spread].fire=++env_tick;env_live++;
+    assert(nav_cells_clear(nav_pos(a),r->path[r->next-1]));
+    navigation_step();
+    assert(route_valid(a,r) && r->retry>first_retry && env_tick<first_retry);
+    assert(r->next>1 && (r->path[r->next-2].z-z)*(turn.z-z)<0);
+    GuideMark revised[GUIDE_LIMIT];
+    assert(guide_marks(r,nav_pos(a),revised)>2 && !nav_dist(revised[0].pos,ordered_point(a)));
+    printf("fire reroute start=%d,%d spread=%d,%d",a->X>>8,a->Z>>8,
+           256*(spread%128)+128,256*(spread/128)+128);
+    for(int i=r->next-1;i>=0;i--)printf(" via=%.0f,%.0f",r->path[i].x,r->path[i].z);
+    putchar('\n');
+    for(int i=0;i<80 && r->next;i++){
+        NavPoint before=nav_pos(a);
+        env_tick++;navigation_step();
+        int dx=24*256,dz=0;
+        assert(navigate_stride(a,&dx,&dz,0));
+        a->X+=dx;a->Z+=dz;
+        assert(nav_cells_clear(before,nav_pos(a)) && !street_burning(city_index(a->X>>8,a->Z>>8)));
+    }
+    assert(!r->count && nav_dist(nav_pos(a),ordered_point(a))<10 && street_burning(k));
+    street[spread].fire=0;env_live--;
+    // A failed search for a breach must not delay a new fire detour.
+    a->X=(x-512)*256;a->Z=z*256;
+    street[k].fire=0;env_live=0;
+    *r=(Route){.uid=a->U.UPerson.UniqueID,.goal=ordered_point(a),.failed_at=env_tick,.retry=env_tick+18};
+    env_tick++;street[k].fire=env_tick;env_live=1;
+    navigation_step();
+    assert(route_valid(a,r) && !r->portal);
+    // Three simultaneous street orders share the normal two-search budget.
+    struct Thing keep[2]={pool[3],pool[4]};
+    struct Thing *team[2]={players[0].MyAgent[1],players[0].MyAgent[2]};
+    for(int i=0;i<2;i++){
+        pool[i+3]=*a;
+        pool[i+3].ThingOffset=i+3;
+        pool[i+3].U.UPerson.UniqueID+=i+1;
+        players[0].MyAgent[i+1]=pool+i+3;
+    }
+    reset_navigation();env_tick++;navigation_step();
+    assert(route_valid(a,r) && route_valid(pool+3,routes+3) && !routes[4].retry);
+    env_tick++;navigation_step();
+    assert(route_valid(pool+4,routes+4));
+    // Three active orders need the same side street replaced. Two can
+    // switch now, and the third gets a turn before the cooldown expires.
+    street[spread].fire=++env_tick;env_live++;
+    for(int id=2;id<=4;id++)assert(fire_ahead(nav_pos(pool+id),routes+id)==spread);
+    for(int left=1;left>=0;left--){
+        navigation_step();
+        int pending=0;
+        for(int id=2;id<=4;id++){
+            assert(route_valid(pool+id,routes+id));
+            pending+=!!fire_ahead(nav_pos(pool+id),routes+id);
+        }
+        assert(pending==left);
+        env_tick++;
+    }
+    street[spread].fire=0;env_live--;
+    puts("PASS early reroute on a later leg, unchanged goal, updated guide and two searches per turn");
+    for(int i=0;i<2;i++){pool[i+3]=keep[i];players[0].MyAgent[i+1]=team[i];}
+    // Box the destination in with flames. Leave the order to the native
+    // controller, and never retry the same failed search on every turn.
+    int end=city_index(x+512,z);
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)if(i||j)street[end+j*128+i].fire=env_tick;
+    env_live=9;
+    assert(route_valid(a,r) && fire_ahead(nav_pos(a),r));
+    env_tick++;navigation_step();
+    assert(!r->count && r->failed_at==env_tick);
+    unsigned retry=r->retry;
+    env_tick++;navigation_step();
+    assert(!r->count && r->retry==retry);
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)if(i||j)street[end+j*128+i].fire=0;
+    env_live=1;env_tick=street[k].fire+burn_time();
+    reset_navigation();navigation_step();
+    assert(!ordered_fire(a) && !r->retry);
+    street[k]=prior;env_tick=tick;env_live=live;*a=saved;
+    reset_navigation();stepped[a->ThingOffset]=0;
+    puts("PASS street detour without breaches, safe steps, ignition, native fallback, squad and retry budgets");
+}
 static void test_navigation(void){
     clear_cover();
     env_tick=80;
     memset(test_map,0,sizeof test_map);
     struct Thing *a=pool+2;
+    test_route_corners(a);
+    test_fire_orders(a);
     a->State=PerSt_GOTO_POINT;
     a->X=4000<<8;a->Z=3450<<8;
     a->U.UPerson.GotoX=4000;a->U.UPerson.GotoZ=4750;

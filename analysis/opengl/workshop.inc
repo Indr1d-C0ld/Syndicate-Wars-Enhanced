@@ -155,8 +155,10 @@ static int service_frame(const struct Thing *t,int weapon){
 }
 static int repair_cost(Tuning g){return g.wear*2;}
 // Only equipped, worn weapons enter the quote. The Dossier pauses play.
-// Low bits select weapons. The extra bit requests a partial repair.
-enum { REPAIR_TO_LIMIT=1<<BENCH_COUNT };
+// Low bits select weapons. A budget quote can be edited without ever
+// converting its threshold prices into full repairs.
+enum { REPAIR_TO_LIMIT=1<<BENCH_COUNT, REPAIR_BUDGET=2<<BENCH_COUNT,
+       REPAIR_ROWS=REPAIR_TO_LIMIT-1, REPAIR_MODES=REPAIR_TO_LIMIT|REPAIR_BUDGET };
 static int repair_target(int a,int j,int mask){
     return mask&REPAIR_TO_LIMIT?jam_threshold(a,j):0;
 }
@@ -170,10 +172,27 @@ static RepairQuote repair_quote(int a,int mask){
         if(item.wear<=target)continue;
         item.wear-=target;
         int cost=repair_cost(item);
-        q.mask|=mask&REPAIR_TO_LIMIT;
+        q.mask|=mask&REPAIR_MODES;
         q.mask|=1<<j;q.count++;q.cost+=cost;
     }
     return q;
+}
+// Every intervention brings exactly one weapon back to its own threshold.
+// Cheapest first maximises the number covered and keeps the most credits.
+static int budget_repairs(int a,int cursor,long credits){
+    int prices[BENCH_COUNT],mask=REPAIR_TO_LIMIT|REPAIR_BUDGET;
+    for(int i=0;i<BENCH_COUNT;i++)prices[i]=repair_quote(a,mask|(1<<i)).cost;
+    for(;;){
+        int next=-1;
+        for(int i=0;i<BENCH_COUNT;i++){
+            if(!prices[i] || prices[i]>credits)continue;
+            if(next<0 || prices[i]<prices[next] || (prices[i]==prices[next] && i==cursor))next=i;
+        }
+        if(next<0)return mask;
+        mask|=1<<next;
+        credits-=prices[next];
+        prices[next]=0;
+    }
 }
 static int priority_repairs(int a){
     int mask=0;
@@ -252,12 +271,17 @@ static void bench_key(SDL_Keycode k){
         return;
     }
     if(!arc_shop()){arc_msg="MODIFICHE SOLO IN EQUIPAGGIAMENTO";return;}
+    if(k==SDLK_b){
+        if(!repair_quote(a,REPAIR_ROWS|REPAIR_TO_LIMIT).count){arc_msg="NESSUNA ARMA OLTRE LA SOGLIA";return;}
+        bench_confirm=budget_repairs(a,j,ingame.Credits);
+        return;
+    }
     if(k>=SDLK_1 && k<=SDLK_6){
         // A partial quote must never turn into a full repair by accident.
         bench_confirm=previous;
-        if(previous&REPAIR_TO_LIMIT)return;
+        if((previous&REPAIR_TO_LIMIT) && !(previous&REPAIR_BUDGET))return;
         int bit=1<<(k-SDLK_1);
-        if(!repair_quote(a,bit).count){
+        if(!repair_quote(a,bit|(previous&REPAIR_MODES)).count){
             arc_msg="NESSUNA REVISIONE DISPONIBILE PER QUESTA RIGA";
             return;
         }
@@ -266,12 +290,16 @@ static void bench_key(SDL_Keycode k){
         return;
     }
     if(k==SDLK_t || k==SDLK_g || (yes && pending)){
-        int mask=k==SDLK_g?priority_repairs(a):(1<<BENCH_COUNT)-1;
+        if(pending && !(pending&REPAIR_ROWS)){bench_confirm=pending;return;}
+        int mask=k==SDLK_g?priority_repairs(a):REPAIR_ROWS;
         RepairQuote q=repair_quote(a,pending?pending:mask);
         if(!q.count){arc_msg=k==SDLK_g?"NESSUNA ARMA OLTRE LA SOGLIA":"NESSUNA ARMA DA REVISIONARE";return;}
         if(!yes){bench_confirm=q.mask;return;}
         if(q.mask!=pending){arc_msg="DOTAZIONE CAMBIATA - RIPETI REVISIONE";return;}
-        if(ingame.Credits<q.cost){arc_msg="CREDITI INSUFFICIENTI";return;}
+        if(ingame.Credits<q.cost){
+            if(pending&REPAIR_BUDGET)bench_confirm=pending;
+            arc_msg="CREDITI INSUFFICIENTI";return;
+        }
         ingame.Credits-=q.cost;ingame.Expenditure+=q.cost;
         for(int i=0;i<BENCH_COUNT;i++)if(q.mask&(1<<i))tuning(a,i)->wear=repair_target(a,i,q.mask);
         arc_msg=q.mask&REPAIR_TO_LIMIT?"USURA RIDOTTA ALLA SOGLIA":"REVISIONE COMPLETATA";

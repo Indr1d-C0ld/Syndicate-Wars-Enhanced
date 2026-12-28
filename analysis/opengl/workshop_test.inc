@@ -328,6 +328,63 @@
     ingame.Credits=100;arc_key(SDLK_s);arc_key(SDLK_RETURN);
     CHECK(!ingame.Credits && ingame.Expenditure==spent+2422 && tuning(0,2)->wear==700);
     arc_key(SDLK_s);CHECK(!bench_confirm);
+    {
+        const int flags=REPAIR_TO_LIMIT|REPAIR_BUDGET;
+        long ledger=ingame.Expenditure;
+        arc_key(SDLK_b);CHECK(!bench_confirm);
+        // Compare the greedy plan with every subset of six carried weapons.
+        unsigned weapons=cryo_agents.Weapons[0];
+        int wear[BENCH_COUNT],costs[]={40,100,60,100,2,0};
+        for(int i=0;i<BENCH_COUNT;i++){
+            wear[i]=tuning(0,i)->wear;
+            cryo_agents.Weapons[0]|=GUN(bench_types[i]);
+            tuning(0,i)->wear=jam_threshold(0,i)+costs[i]/2;
+        }
+        for(int money=0;money<=303;money++){
+            int best=0,least=0;
+            for(int set=1;set<=REPAIR_ROWS;set++){
+                int n=0,cost=0;
+                for(int i=0;i<BENCH_COUNT;i++)if((set&(1<<i)) && costs[i]){n++;cost+=costs[i];}
+                if(cost<=money && (n>best || (n==best && cost<least))){best=n;least=cost;}
+            }
+            int plan=budget_repairs(0,3,money);
+            RepairQuote q=repair_quote(0,plan);
+            CHECK(q.count==best && q.cost==least && !(plan&32) && (plan&flags)==flags);
+        }
+        CHECK(budget_repairs(0,3,202)==(flags|29) && budget_repairs(0,0,202)==(flags|23));
+        cryo_agents.Weapons[0]=weapons;
+        CHECK(budget_repairs(0,0,302)==(flags|7));
+        for(int i=3;i<BENCH_COUNT;i++)tuning(0,i)->wear=wear[i];
+        bench_cursor=1;
+        arc_click(SDL_BUTTON_LEFT,462,79);arc_click(SDL_BUTTON_LEFT,616,79);
+        arc_click(SDL_BUTTON_LEFT,463,78);arc_click(SDL_BUTTON_LEFT,463,97);
+        arc_click(SDL_BUTTON_RIGHT,463,79);CHECK(!bench_confirm);
+        arc_click(SDL_BUTTON_LEFT,463,79);CHECK(bench_confirm==flags);
+        arc_key(SDLK_RETURN);CHECK(bench_confirm==flags && ingame.Expenditure==ledger);
+        ingame.Credits=110;
+        arc_click(SDL_BUTTON_LEFT,615,96);CHECK(bench_confirm==(flags|5));
+        CHECK(repair_quote(0,bench_confirm).cost==100 && ingame.Credits==110);
+        arc_tick=2;arc_frame();draw_workshop();
+        preview=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+        CHECK(preview && SDL_SaveBMP(preview,"officina-budget.bmp")==0);
+        SDL_FreeSurface(preview);
+        arc_key(SDLK_2);arc_key(SDLK_4);CHECK(bench_confirm==(flags|7));
+        arc_key(SDLK_RETURN);CHECK(bench_confirm==(flags|7) && ingame.Expenditure==ledger && ingame.Credits==110);
+        arc_click(SDL_BUTTON_RIGHT,30,75);arc_key(SDLK_3);CHECK(bench_confirm==(flags|2));
+        arc_key(SDLK_2);CHECK(bench_confirm==flags);
+        arc_key(SDLK_1);CHECK(bench_confirm==(flags|1) && repair_quote(0,bench_confirm).cost==40);
+        arc_key(SDLK_UP);CHECK(!bench_confirm);
+        arc_key(SDLK_b);cryo_agents.Weapons[0]&=~GUN(WEP_UZI);
+        arc_key(SDLK_RETURN);CHECK(!bench_confirm && ingame.Credits==110 && ingame.Expenditure==ledger);
+        cryo_agents.Weapons[0]=weapons;
+        arc_key(SDLK_b);arc_key(SDLK_KP_ENTER);arc_key(SDLK_RETURN);
+        CHECK(!bench_confirm && ingame.Credits==10 && ingame.Expenditure==ledger+100);
+        CHECK(tuning(0,0)->wear==550 && tuning(0,1)->wear==600 && tuning(0,2)->wear==700);
+        CHECK(tuning(1,0)->wear==30 && tuning(0,1)->load==1 && tuning(0,1)->fitting==1);
+        ingame.Credits=0;ingame.Expenditure=ledger;
+        for(int i=0;i<3;i++)tuning(0,i)->wear=wear[i];
+        fprintf(stderr,"GL workshop budget, 304 balances, 64 subsets, row prices, controls and veteran threshold checked\n");
+    }
     cryo_agents.Weapons[0]&=~GUN(WEP_LONGRANGE);
     bench_cursor=1;tuning(0,1)->wear=600;ingame.Credits=100;
     arc_key(SDLK_s);CHECK(repair_quote(0,bench_confirm).cost==100);
@@ -352,6 +409,7 @@
     bench_cursor=0;ingame.DisplayMode=DpM_ENGINEPLY;screentype=saved_screen;
     tuning(0,0)->wear=50;
     bench_click(SDL_BUTTON_RIGHT,30,75);CHECK(!bench_confirm && !bench_cursor);
+    arc_key(SDLK_b);arc_click(SDL_BUTTON_LEFT,463,79);CHECK(!bench_confirm);
     arc_key(SDLK_t);CHECK(!bench_confirm && !arc_shop());
     tuning(0,0)->wear=0;arc_tab=2;
     fprintf(stderr,"GL workshop six weapons, loads, heat, manual venting, automatic and manual feed, stoppages, single, priority and batch repairs and persistence checked\n");

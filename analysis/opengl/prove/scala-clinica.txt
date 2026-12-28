@@ -1,8 +1,9 @@
 GL clinic mode=960x540
-GL dossier checks=10073 failures=0
+GL dossier checks=10397 failures=0
 GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
 GL cyber field monitor, input bounds, transfer, pulse states and overlay order checked
 GL cyber quick visor, direct control, modifiers, repeat, standby and energy checked
+GL workshop budget, 304 balances, 64 subsets, row prices, controls and veteran threshold checked
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
 GL thermal frame=60 native=590 mercenary=590 police=0 missed=0 outside=0 hud=0 normal=0
 GL scope frame=180 scene=31550 reticle=1388 hud=74397 blocked=528 mismatches=0
@@ -12,10 +13,11 @@ GL VGA frame=180 changed=435497 colors=143 outside=0 HUD mismatches=0 lamps=0 sp
 GL cyber frames=80 colours=116 outside=0
 GL workshop frames=80 colours=60 outside=0
 GL clinic mode=1280x720
-GL dossier checks=10073 failures=0
+GL dossier checks=10397 failures=0
 GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
 GL cyber field monitor, input bounds, transfer, pulse states and overlay order checked
 GL cyber quick visor, direct control, modifiers, repeat, standby and energy checked
+GL workshop budget, 304 balances, 64 subsets, row prices, controls and veteran threshold checked
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
 GL thermal frame=60 native=1906 mercenary=1906 police=0 missed=0 outside=0 hud=0 normal=0
 GL scope frame=180 scene=55645 reticle=1796 hud=114734 blocked=1553 mismatches=0
@@ -25,10 +27,11 @@ GL VGA frame=180 changed=788120 colors=148 outside=0 HUD mismatches=0 lamps=0 sp
 GL cyber frames=80 colours=115 outside=0
 GL workshop frames=80 colours=59 outside=0
 GL clinic mode=1920x1080
-GL dossier checks=10073 failures=0
+GL dossier checks=10397 failures=0
 GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
 GL cyber field monitor, input bounds, transfer, pulse states and overlay order checked
 GL cyber quick visor, direct control, modifiers, repeat, standby and energy checked
+GL workshop budget, 304 balances, 64 subsets, row prices, controls and veteran threshold checked
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
 GL thermal frame=60 native=4630 mercenary=4630 police=0 missed=0 outside=0 hud=0 normal=0
 GL scope frame=180 scene=126464 reticle=2648 hud=224460 blocked=3108 mismatches=0

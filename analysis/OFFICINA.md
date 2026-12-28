@@ -41,9 +41,17 @@ Nell’esempio della minigun al 69% di calore, il raffreddamento richiede 20 pas
 
 **Revisione parziale.** In Equipaggiamento apri Officina, seleziona un’arma in dotazione e premi **S**. Il [preventivo](grafica/dossier-parziale.png) include solo l’usura oltre la soglia di inceppamento. Per riportare una minigun dal 60% al 55% spendi 100 crediti. Per il fucile di precisione di un Tiratore veterano la soglia sale al 70%. Conferma con **Invio** o annulla con le frecce. Già dal prossimo colpo l’usura può superare di nuovo la soglia. Con **R** puoi ancora azzerarla.
 
+**Più armi con pochi crediti.** In Equipaggiamento apri Officina e premi **B** o fai clic su **RIDUCI ENTRO BUDGET**. L’officina propone di riportare alla soglia di inceppamento il maggior numero possibile di armi dell’agente. Parte dagli interventi meno costosi. A parità di prezzo preferisce l’arma evidenziata, poi segue l’ordine della lista. Nel preventivo vedi il prezzo parziale di ogni arma oltre soglia. **LIM** indica quelle incluse.
+
+Con 110 crediti puoi scegliere fra la sola minigun da 100 e due interventi da 40 e 60. La proposta iniziale include l’Uzi e il fucile di precisione del Tiratore veterano, con 10 crediti residui. Se preferisci la minigun, premi **1**, **3** e **2** o fai clic destro sulle stesse righe. Anche con la selezione vuota resti in modalità parziale. **B** ricalcola, una freccia annulla e **Invio** paga solo se il saldo copre tutte le righe LIM. Un preventivo troppo caro resta modificabile.
+
+![Due armi su tre alla soglia per 100 crediti, con 10 residui](grafica/dossier-budget.png)
+
 **Preventivo personalizzato.** Apri Officina da Equipaggiamento. Ogni arma usurata mostra il prezzo della revisione. Con il **tasto destro** sulla riga o i numeri **1–6** puoi aggiungerla o toglierla dalla revisione completa senza spostare la selezione. Il clic sinistro seleziona la riga e annulla il preventivo. Puoi anche partire da **R**, **G** o **T**. Per esempio, premi **T** e poi **2** per escludere la minigun se è marcata REV. Il preventivo mostra il saldo residuo o i crediti mancanti. **Invio** conferma le righe REV e una freccia annulla tutto. Entrambi i comandi ignorano le armi assenti o integre e lasciano invariato un preventivo parziale aperto con **S**.
 
 **Revisione prioritaria.** In Equipaggiamento apri Officina e premi **G** per includere nel preventivo solo le armi dell’agente selezionato che superano la soglia di usura per gli inceppamenti. La soglia è del 55%, oppure del 70% per il fucile di precisione di un Tiratore veterano. Un’arma esattamente alla soglia resta esclusa. Controlla le righe REV e il totale prima di premere Invio. Una freccia annulla il preventivo. Se i crediti non bastano, l’intero intervento viene annullato.
+
+**Verifica del preventivo.** Con `./analysis/verifica-clinica.sh all` la riga `GL workshop budget` documenta il confronto con le 64 combinazioni di sei armi per ciascun saldo da 0 a 303 crediti. La prova controlla anche parità di prezzo, tasto destro, selezione vuota, saldo insufficiente, annullamento, cambio di dotazione, spesa unica e soglia del Tiratore veterano. Le modifiche confermate usano gli stessi dati di usura delle revisioni singole.
 
 ## Bilanciamento iniziale
 

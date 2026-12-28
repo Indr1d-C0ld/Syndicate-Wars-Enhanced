@@ -1,8 +1,15 @@
+PASS native tile scan clears contacts on empty and non-blocking cells
 PASS flanking and retreat resume on the first turn without flames
 PASS native collision scan preserves a second wall in either order
 PASS selective movement, width, floor, delayed entry, exit, network exclusion
 PASS inactive guards skip breach reaction, retreat and fire until recovery
 PASS hostile only, retreat, flank, unique turn, targeting, obstruction, destruction and restart
+PASS diagonal detour, live interruption, escape, burnout, closed corner and vertex contact
+PASS route guide toggle, native zoom, inactive modes, player order, spacing, fire and cancellation
+fire detour start=3712,4224 fire=4224,4224 via=3904,4224 via=4096,4416 via=4288,4416 via=4480,4416 via=4736,4224
+fire reroute start=3712,4224 spread=4224,4480 via=3904,4224 via=4096,4032 via=4288,4032 via=4480,4032 via=4736,4224
+PASS early reroute on a later leg, unchanged goal, updated guide and two searches per turn
+PASS street detour without breaches, safe steps, ignition, native fallback, squad and retry budgets
 PASS knocked-out and off-map agents consume no route search or retry delay
 PASS doorway yield resumes after twelve waits, ignores other floors and inactive peers, times out at thirteen
 PASS squad splits between breaches, shares sole crossing, releases changed orders and passed openings

@@ -34,6 +34,7 @@ while (($#)); do
             echo "Con --verifica --vga --ambiente controlli anche le immagini dei pacchetti selezionati."
             echo "Maiusc + F9 apre il Dossier in partita singola. Tab avanza di una scheda e Maiusc + Tab torna indietro."
             echo "In missione Maiusc + F10 alterna visore e vista base per l'agente controllato. In Innesti o Moduli usa O per quello selezionato."
+            echo "Con --ambiente, Maiusc + F7 mostra o nasconde il percorso tattico dell'agente attraverso brecce o attorno agli incendi. F7 da solo ripristina lo zoom."
             echo "Apri Equipaggiamento per le armi e il criolaboratorio per gli innesti."
             echo "--ambiente abilita perforazioni locali, varchi pedonali, reazioni dei difensori, navigazione attraverso le brecce, aggiramenti coordinati, rimbalzi, schegge, usura dei veicoli, incendi tra vani, esplosioni degli impianti, proiezione degli arredi, crolli da calore, urti dei detriti, ingombri temporanei, incendi ed esplosioni dei veicoli e fuga dei civili in partita singola. Include --effetti e --hd."
             echo "--effetti include veicoli, illuminazione ed effetti dinamici. --veicoli include sagome e materiali dei mezzi."

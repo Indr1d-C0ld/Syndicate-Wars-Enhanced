@@ -46,6 +46,22 @@ Uzi, minigun and long-range rifle shots lose energy as they travel. The impact a
 
 A local A* planner compares street routes with paths through breaches. It checks the width and height of a passage, avoids burning cells and solid fallen objects, and adds a cost for rubble.
 
+**Send an agent past a street fire.** With `--ambiente`, give a ground move order to a safe spot on the far side of the flames. The local planner can take a side street even when no wall has been breached. A new fire on the direct line can trigger another search after a failed attempt. Change the destination to redirect the agent. Orders outside the 160–3,072 unit range, a burning destination or a failed detour leave movement to the original controller.
+
+![An agent skirts the fire below, then switches to the upper street as the flames spread](analysis/grafica/deviazione-incendio.svg)
+
+**When fire spreads.** The planner checks the remaining turns of an active ground order. If a later street catches fire, the agent can switch sides before reaching the blocked corner. The destination stays the same. The squad shares two searches per turn, so another agent may have to wait. If both sides are blocked, pick a different destination.
+
+In the [recorded test](analysis/opengl/prove/navigazione.txt), the cyan route runs below the first fire in panel 01. When that street catches fire in panel 02, the route moves above it. The dashed lines show the blocked options. Each large square spans 256 map units.
+
+**Cutting corners.** With `--ambiente`, the local planner checks every street tile the route enters, even when a diagonal clips just one corner. A fire on the next leg can interrupt the approach to a breach. An agent already on a burning tile can still leave it. Touching a vertex alone keeps the diagonal open if the walls, debris and ground permit it.
+
+**Clear streets.** The OpenGL build starts each tile collision check with no contact. An empty tile could previously stop a walker for several steps as the route changed direction. This also applies to ordinary walking outside the local planner.
+
+**See the detour.** In single-player with `--ambiente`, press **Shift + F7** to see how the agent under direct control will cross a breach or skirt a fire. Follow the pulsing cyan arrows to the gold diamond. The trail updates on a successful detour and disappears while the route is blocked. Ordinary movement and enemy plans stay hidden. The guide starts off each mission. Press the shortcut again to hide it. F7 alone still resets zoom.
+
+![The London formation drill shows the route to the far side of the orange practice target](analysis/grafica/percorso-tattico.png)
+
 **Squad movement.** Give two agents movement orders beyond a breached wall and the second can take a nearby opening to avoid queuing. They can still share a single passable breach. Agents waiting their turn resume when the opening clears. An unconscious teammate or one on another floor no longer holds the queue. If you change the destination, the planner can look for another crossing on its next available turn, even if the previous search failed.
 
 **Incapacitated combatants.** An unconscious or off-map guard cannot react to a breach, retreat or fire through the opening. Agents in either state leave both of the planner’s route searches per turn available to active units. When an agent recovers, the planner can consider a standing order without a retry delay caused by a search while unconscious.
@@ -159,6 +175,12 @@ In the minigun example at 69% heat, cooling takes 20 steps and gives an estimate
 **Returning to fire.** During a stoppage, the last line in Officina previews [the weapon when it is ready again](analysis/grafica/dossier-ripresa.png). After the remaining time, it shows rounds or cells available, expected heat, the next burst length and what would interrupt it. The estimate holds current cooling bonuses constant during service and assumes no cooling between shots in the burst. While venting, use **Q** to compare the forecast with and without a follow-up reload.
 
 **Partial repair.** In Equipment, open Officina, select a carried weapon and press **S**. The [quote](analysis/grafica/dossier-parziale.png) covers only wear above the jam threshold. Taking a minigun from 60% to 55% costs 100 credits. A veteran marksman’s precision rifle uses a 70% threshold. Press **Enter** to pay or use the arrows to cancel. The next shot can put wear over the threshold again. Use **R** for a full repair.
+
+**Stretch the repair budget.** In Equipment, open Officina and press **B** or click **RIDUCI ENTRO BUDGET**. The quote covers as many of this agent’s carried weapons as possible, starting with the cheapest repairs to their jam thresholds. Equal prices favour the highlighted weapon, then list order. Each weapon above threshold shows its partial price. **LIM** marks the ones included.
+
+With 110 credits, you can cover the minigun alone for 100 or split the same amount between two weapons. The initial quote picks the Uzi for 40 and the veteran marksman’s rifle for 60, leaving 10. To service the minigun instead, press **1**, **3**, then **2** or right-click those rows. Clearing every row keeps partial pricing active. **B** recalculates, an arrow cancels and **Enter** pays only if you can afford every LIM row. An over-budget quote stays editable.
+
+![Two of three weapons back to threshold for 100 credits, with 10 left](analysis/grafica/dossier-budget.png)
 
 **Custom repair quote.** Open Officina from Equipment. Each worn weapon shows its repair price. **Right-click** a row or press **1–6** to add or remove it from the full repair order without moving the selection. Left-clicking a row selects it and cancels the quote. You can also start with **R**, **G** or **T**. For example, press **T**, then **2** to exclude the minigun if it is marked REV. The quote shows your remaining balance or the credit shortfall. **Enter** confirms the REV rows. An arrow key cancels the order. Both methods skip missing or undamaged weapons and leave a partial quote opened with **S** unchanged.
 
@@ -368,7 +390,8 @@ On launch each preset gets its own generated `config.ini` in `analysis/work/gl/<
 | A / M in Officina | Change accessory / ammunition |
 | R, then Enter in Officina | Review and confirm a repair for the selected weapon |
 | S, then Enter in Officina | Reduce wear to the selected weapon’s jam threshold |
-| 1–6 or right-click, then Enter in Officina | Choose which carried weapons receive a full repair |
+| B in Officina, then Enter | Quote affordable threshold repairs and confirm the LIM rows |
+| 1–6 or right-click in Officina | Edit the B quote or choose weapons for a full repair |
 | G, then Enter in Officina | Repair equipped weapons above the jam threshold |
 | T, then Enter in Officina | Review and repair all worn weapons equipped by the selected agent |
 | V / C / Z in Innesti | Rotate view / change anatomy layer / magnify selection |
@@ -380,6 +403,7 @@ On launch each preset gets its own generated `config.ini` in `analysis/work/gl/<
 | F, then Enter in Innesti | Shorten recovery by one victory for 900 credits |
 | T, then Enter in Innesti | Treat one local trauma grade for 600 credits |
 | R or H, then Enter in Innesti | Repair a circuit or treat injuries |
+| Shift + F7 in the field | Toggle the controlled agent’s route through a breach or around a fire with `--ambiente` |
 | Shift + F10 in the field | Toggle the controlled agent’s visor |
 | O or the visor button in Innesti or Moduli during a mission | Toggle the selected agent’s visor |
 | U while on standby in Innesti | Queue or cancel a single pulse |
@@ -432,6 +456,12 @@ Run the following from the repository root after building.
 ./analysis/verifica-clinica.sh 1280x720
 ```
 
+Run `./analysis/cattura-percorso.sh` to reproduce the [route guide check](analysis/opengl/prove/percorso-tattico.txt) at 1280 × 720 and export the crop above. The hidden drill displays a scripted flanking route around a virtual target. The tactical tests cover player orders and the shortcut.
+
+To check [fire detours in London](analysis/opengl/prove/deviazione-incendio.txt), run `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente`. The hidden scene tests eight routes at turn 8 and checks them again after the first spread at turn 20. Five routes change, two goals catch fire and one route stays clear. The tactical test separately follows the order step by step and checks three simultaneous orders against the two-search limit.
+
+The workshop check compares the budget proposal with all 64 weapon subsets for each balance from 0 to 303 credits. It tests manual edits, cancellation, changes to the loadout and payment at the veteran threshold.
+
 The clinic test compares 1,840 priority and energy combinations against expected costs with and without a battery. It checks monitor placement below medals and weapon timers, agent selection, injury priority, empty slots, pending quotes and draft history. Seven frames compare the monitor pixel by pixel at 1×, 2× and 3× while the Uzi cools and reloads. It exercises research, purchases, repairs and legacy saves. For all three optical modes it checks Shift + F10 with a different agent selected, key repeats, modifiers, loss of neural power and unchanged energy. It checks all 12 Squadra drafts, undo and redo across tabs, profile button boundaries and single-profile saves. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. At frame 60 the [thermal test](analysis/opengl/thermal_test.inc) compares the same scene with and without the new heat markers, both in normal colour and through the visor. At frame 180 the [magnifier test](analysis/opengl/ocular_test.inc) compares the image before and after the optical pass, including the reticle, the HUD and the area outside the lens. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also compares a locked and an unlocked medal in Traguardi, the Squadra portrait, the promotion forecast in Carriera and the damage table at matching animation steps.
 
 Run `./analysis/verifica-ottica.sh` after building to [check animation continuity](analysis/opengl/prove/continuita-ottica.txt) on a 480 × 270 test image. It uses X11 and the game’s OpenGL shader. It samples 13 transitions per effect, including the former reset and the full clock rollover, then checks that a paused image stays identical and a running image changes. For the fire and lamp scene, run `SWFX_GL_CAPTURE=1 ./analysis/verifica-gl.sh 960x540 ottica` with game data installed. The captures are in `analysis/work/gl/960x540`.
@@ -442,7 +472,7 @@ For a byte-by-byte check, run `SWFX_MAP_TEST=1 SWFX_VGA_TEST=1 ./analysis/verifi
 
 Run `./analysis/verifica-meteo.sh all` for the [weather checks at three resolutions](analysis/opengl/prove/meteo.txt). The weather test requires X11, OpenGL, installed game data and FFmpeg. It forces rain and snow for the preview and saves PNGs in `analysis/work`. It also runs the Dossier checks with a temporary profile.
 
-The tests cover collision order, selective passage, blocked firing lines, energy loss, route changes, four-sector manoeuvres, fire and debris. [Recorded results](analysis/opengl/prove/navigazione.txt) include an isolated map with controlled targets. The [London capture report](analysis/opengl/prove/aggiramento.txt) records travel, final position errors, palette membership and HUD comparisons.
+The tests cover collision order, selective passage, blocked firing lines, energy loss, route changes, four-sector manoeuvres, fire and debris. [Recorded results](analysis/opengl/prove/navigazione.txt) include an isolated map with controlled targets. The [London capture report](analysis/opengl/prove/aggiramento.txt) records travel, final position errors, palette membership and HUD comparisons. The same drill checks short diagonal crossings in both directions against the actual London street grid, independently of collisions with walls.
 
 To reproduce the London drill, run `./analysis/cattura-aggiramento.sh`. It requires installed game data, an X11 session, working OpenGL, FFmpeg and space for temporary frame captures. It writes the demonstration video under `analysis/grafica`.
 
@@ -503,6 +533,22 @@ Con `--ambiente` prova a perforare due punti vicini alla base dello stesso muro 
 Uzi, minigun e fucile di precisione perdono energia con la distanza. Materiali, angolo e munizioni cambiano la risposta della superficie. I vetri producono schegge e i colpi possono rimbalzare. Un secondo urto da crollo entro 48 turni provoca il 50% di danni aggiuntivi su edifici standard con al massimo il 75% di salute. L’onda secondaria conserva almeno un punto di salute.
 
 La ricerca locale A* considera brecce, pendenze, fuoco, arredi caduti e lastre atterrate.
+
+**Superare un incendio stradale.** Con `--ambiente`, ordina a un agente a piedi di raggiungere un punto sicuro oltre le fiamme. Il pianificatore locale può scegliere una strada laterale anche senza brecce. Se dopo una ricerca fallita divampa un nuovo incendio sulla linea diretta, l’agente può cercare subito una deviazione. Per reindirizzarlo cambia la destinazione. Gli ordini fuori dall’intervallo di 160–3.072 unità, le destinazioni in fiamme e i casi senza una deviazione praticabile restano al sistema originale.
+
+![L’agente passa sotto l’incendio e poi cambia lato quando le fiamme si propagano](analysis/grafica/deviazione-incendio.svg)
+
+**Quando il fuoco si propaga.** Il pianificatore controlla i tratti ancora da percorrere. Se prende fuoco una strada più avanti, l’agente può cambiare lato prima di arrivare alla svolta bloccata. La destinazione rimane la stessa. La squadra condivide due ricerche per turno, quindi un compagno potrebbe dover aspettare. Se entrambe le strade sono chiuse, scegli un’altra meta.
+
+Nella [prova registrata](analysis/opengl/prove/navigazione.txt), la traccia ciano passa sotto il primo incendio nel riquadro 01. Quando la strada prende fuoco nel riquadro 02, il percorso si sposta sopra le fiamme. Il tratteggio indica le alternative bloccate. Ogni quadrato grande misura 256 unità di mappa per lato.
+
+**Passaggi in diagonale.** Con `--ambiente` il pianificatore locale controlla ogni cella attraversata, anche quando il percorso taglia un solo angolo. Un incendio sul tratto successivo può interrompere l’avvicinamento a una breccia. Un agente già tra le fiamme può uscire dalla cella. Se il percorso tocca soltanto un vertice, la diagonale resta disponibile quando muri, detriti e terreno lo consentono.
+
+**Strade libere.** Nella versione OpenGL il controllo delle collisioni riparte senza contatti a ogni cella. In precedenza una cella vuota poteva fermare un agente per più passi durante un cambio di direzione. La correzione vale anche per il movimento ordinario fuori dal pianificatore locale.
+
+**Segui la deviazione.** In giocatore singolo con `--ambiente`, premi **Maiusc + F7** per vedere da quale breccia passerà l’agente che controlli o da che lato aggirerà un incendio. Le frecce pulsanti color ciano portano al rombo dorato. La traccia si aggiorna quando l’agente trova una deviazione e scompare finché il tragitto è bloccato. I movimenti ordinari e i piani nemici restano nascosti. La guida parte spenta a ogni missione. Ripeti il comando per nasconderla. F7 da solo ripristina lo zoom.
+
+![Esercitazione a Londra con percorso fino al lato opposto del bersaglio virtuale arancione](analysis/grafica/percorso-tattico.png)
 
 **Movimento di squadra.** Se ordini a due agenti di superare un muro, il secondo può scegliere una breccia vicina per evitare la coda. Se resta un solo varco praticabile possono condividerlo. Chi aspetta riparte appena si libera il passaggio. Un compagno privo di sensi o su un altro piano non trattiene la fila. Se cambi destinazione, il pianificatore può cercare un altro passaggio al primo turno disponibile anche dopo una ricerca fallita.
 
@@ -613,6 +659,12 @@ Nell’esempio della minigun al 69% di calore, il raffreddamento richiede 20 pas
 **Ripresa del fuoco.** Durante un blocco, l’ultima riga dell’Officina mostra [come sarà l’arma alla ripresa](analysis/grafica/dossier-ripresa.png). Dopo il tempo residuo leggi i colpi o le celle disponibili, il calore previsto, la lunghezza della prossima raffica e la causa del blocco successivo. La stima mantiene costanti i bonus di raffreddamento durante il blocco e suppone che non ci sia dissipazione tra i colpi della raffica. Durante il raffreddamento puoi premere **Q** per confrontare la previsione con e senza ricarica.
 
 **Revisione parziale.** In Equipaggiamento apri Officina, seleziona un’arma in dotazione e premi **S**. Il [preventivo](analysis/grafica/dossier-parziale.png) include solo l’usura oltre la soglia di inceppamento. Per riportare una minigun dal 60% al 55% spendi 100 crediti. Per il fucile di precisione di un Tiratore veterano la soglia sale al 70%. Conferma con **Invio** o annulla con le frecce. Già dal prossimo colpo l’usura può superare di nuovo la soglia. Con **R** puoi ancora azzerarla.
+
+**Più armi con pochi crediti.** In Equipaggiamento apri Officina e premi **B** o fai clic su **RIDUCI ENTRO BUDGET**. L’officina propone di riportare alla soglia di inceppamento il maggior numero possibile di armi dell’agente. Parte dagli interventi meno costosi. A parità di prezzo preferisce l’arma evidenziata, poi segue l’ordine della lista. Nel preventivo vedi il prezzo parziale di ogni arma oltre soglia. **LIM** indica quelle incluse.
+
+Con 110 crediti puoi scegliere fra la sola minigun da 100 e due interventi da 40 e 60. La proposta iniziale include l’Uzi e il fucile di precisione del Tiratore veterano, con 10 crediti residui. Se preferisci la minigun, premi **1**, **3** e **2** o fai clic destro sulle stesse righe. Anche con la selezione vuota resti in modalità parziale. **B** ricalcola, una freccia annulla e **Invio** paga solo se il saldo copre tutte le righe LIM. Un preventivo troppo caro resta modificabile.
+
+![Due armi su tre alla soglia per 100 crediti, con 10 residui](analysis/grafica/dossier-budget.png)
 
 **Preventivo personalizzato.** Apri Officina da Equipaggiamento. Ogni arma usurata mostra il prezzo della revisione. Con il **tasto destro** sulla riga o i numeri **1–6** puoi aggiungerla o toglierla dalla revisione completa senza spostare la selezione. Il clic sinistro seleziona la riga e annulla il preventivo. Puoi anche partire da **R**, **G** o **T**. Per esempio, premi **T** e poi **2** per escludere la minigun se è marcata REV. Il preventivo mostra il saldo residuo o i crediti mancanti. **Invio** conferma le righe REV e una freccia annulla tutto. Entrambi i comandi ignorano le armi assenti o integre e lasciano invariato un preventivo parziale aperto con **S**.
 
@@ -750,13 +802,15 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | F in Officina durante la missione | Ricarica anticipata dell’arma in mano |
 | A / M in Officina | Accessorio / carica |
 | S, poi Invio in Officina | Riduci l’usura alla soglia di inceppamento dell’arma selezionata |
-| 1–6 o clic destro, poi Invio in Officina | Scegli le armi da revisionare completamente |
+| B in Officina, poi Invio | Calcola gli interventi alla soglia entro il budget e conferma le righe LIM |
+| 1–6 o clic destro in Officina | Modifica la proposta di B o scegli le armi da revisionare completamente |
 | G, poi Invio in Officina | Revisiona le armi in dotazione oltre la soglia di inceppamento |
 | R / T, poi Invio in Officina | Revisiona l’arma scelta / tutte le armi usurate dell’agente |
 | V / C / Z | Vista anatomica / strato / ingrandimento |
 | Clic sinistro / destro sul modello anatomico | Alterna lo zoom 2× / seleziona il punto diagnostico più vicino, anche con lo zoom attivo |
 | L in Innesti / E poi Invio nel laboratorio | Cambia pannello / sviluppa un progetto |
 | + o −, poi Invio due volte in Innesti | Cambia livello o modulo, prepara e conferma |
+| Maiusc + F7 sul campo | Mostra o nasconde il percorso tra brecce e incendi con `--ambiente` |
 | Maiusc + F10 sul campo | Alterna visore e vista normale per l’agente controllato |
 | O o pulsante del visore in Innesti o Moduli durante la missione | Alterna visore e vista normale per l’agente selezionato |
 | U in Innesti durante la sospensione | Prenota o annulla un singolo impulso |
@@ -813,9 +867,15 @@ Per confrontare ogni byte esegui `SWFX_MAP_TEST=1 SWFX_VGA_TEST=1 ./analysis/ver
 
 Con `./analysis/verifica-meteo.sh all` puoi ripetere le [prove di pioggia e neve](analysis/opengl/prove/meteo.txt) alle tre risoluzioni.
 
+Esegui `./analysis/cattura-percorso.sh` per ripetere la [prova della guida](analysis/opengl/prove/percorso-tattico.txt) a 1280 × 720 ed esportare il ritaglio qui sopra. L’esercitazione nascosta mostra un aggiramento programmato attorno a un bersaglio virtuale. I test tattici verificano gli ordini del giocatore e la scorciatoia.
+
+Per controllare le [deviazioni a Londra](analysis/opengl/prove/deviazione-incendio.txt) esegui `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente`. La scena nascosta prova otto percorsi al turno 8 e li ricontrolla alla prima propagazione del turno 20. Cinque itinerari cambiano, due destinazioni prendono fuoco e un percorso resta libero. Il test tattico segue separatamente l’ordine passo per passo e verifica il limite di due ricerche per turno con tre ordini simultanei.
+
+La prova dell’Officina confronta la proposta di B con tutte le 64 combinazioni di armi per ciascun saldo da 0 a 303 crediti. Verifica modifiche manuali, annullamento, cambi di dotazione e pagamento con la soglia del veterano.
+
 Il test confronta 1.840 combinazioni di priorità ed energia con i consumi attesi con e senza batteria. Controlla la posizione del monitor sotto medaglie e tempi delle armi, la scelta dell’agente, le priorità dei traumi, i posti vacanti, i preventivi in sospeso, le 12 bozze di Squadra, la cronologia fra schede, i bordi dei pulsanti e il salvataggio del singolo profilo. In sette fotogrammi confronta il monitor pixel per pixel a 1×, 2× e 3× durante il raffreddamento e la ricarica dell’Uzi. Con tutti e tre i visori verifica Maiusc + F10 con un altro agente selezionato, la ripetizione del tasto, i modificatori, la perdita di alimentazione neurale e i consumi invariati. Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. Al fotogramma 60 la [prova termografica](analysis/opengl/thermal_test.inc) confronta la stessa scena con e senza i nuovi segnali termici, sia a colori normali sia con il visore. Al fotogramma 180 la [prova della lente](analysis/opengl/ocular_test.inc) confronta la scena prima e dopo l’ingrandimento, comprese le tacche, l’interfaccia e l’area esterna alla lente. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Confronta anche una medaglia sbloccata e una riservata in Traguardi, il ritratto in Squadra, la previsione di promozione in Carriera e la tabella dei danni allo stesso passo di animazione.
 
-Dalla radice del progetto usa `./analysis/verifica-tattica.sh`, `./analysis/verifica-spari.sh` e `./analysis/verifica-macerie.sh` per le prove isolate di navigazione, balistica e detriti. Per ripetere la [manovra di Londra](analysis/opengl/prove/aggiramento.txt) usa `./analysis/cattura-aggiramento.sh`. Il comando rigenera il video in `analysis/grafica` e richiede spazio per i fotogrammi temporanei.
+Dalla radice del progetto usa `./analysis/verifica-tattica.sh`, `./analysis/verifica-spari.sh` e `./analysis/verifica-macerie.sh` per le prove isolate di navigazione, balistica e detriti. Per ripetere la [manovra di Londra](analysis/opengl/prove/aggiramento.txt) usa `./analysis/cattura-aggiramento.sh`. La prova controlla anche le diagonali in entrambi i sensi sulla griglia stradale reale, separatamente dalle collisioni con i muri. Il comando rigenera il video in `analysis/grafica` e richiede spazio per i fotogrammi temporanei.
 
 Gli [script di prova](#verification) controllano balistica, tattica, macerie, salvataggi e resa grafica. Le prove OpenGL richiedono dati installati, X11, driver compatibile e FFmpeg. Le immagini di esempio usano squadre e condizioni controllate. I test coprono singole meccaniche e scene. La campagna completa resta da verificare. Per percorsi lunghi, quote elevate e veicoli rimane il comportamento del port. La simulazione urbana aggiuntiva esclude multigiocatore e replay.
 

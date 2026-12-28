@@ -12,7 +12,9 @@ typedef struct {
 static Route routes[THINGS_LIMIT];
 static unsigned nav_turn;
 static int nav_cursor=1;
+static int guide_enabled;
 static void reset_navigation(void){
+    guide_enabled=0;
     clear_tracks();
     memset(routes,0,sizeof routes);nav_turn=0;nav_cursor=1;
 }
@@ -22,6 +24,40 @@ static int nav_safe(NavPoint a){
     if(a.x<256 || a.z<256 || a.x>=32512 || a.z>=32512)return 0;
     int k=city_index(a.x,a.z);
     return street_walkable(k);
+}
+// Terrain samples can miss a short diagonal through a burning tile. Visit
+// each entered cell in order. A walker may leave an unsafe starting cell.
+// Zero means clear, a positive index identifies the first obstruction,
+// and -1 excludes an invalid origin or an unsafe destination.
+static int nav_first_block(NavPoint a,NavPoint b){
+    int from=city_index(a.x,a.z),to=city_index(b.x,b.z);
+    if(!from || !street_walkable(to))return -1;
+    int x=from%128,z=from/128,end_x=to%128,end_z=to/128;
+    if(x==end_x || z==end_z){
+        if(from==to)return 0;
+        int step=x==end_x?128:1;
+        if(from>to)step=-step;
+        for(int k=from+step;k!=to;k+=step)if(!street_walkable(k))return k;
+        return 0;
+    }
+    int sx=x<end_x?1:-1,sz=z<end_z?1:-1;
+    double dx=fabs((double)b.x-a.x),dz=fabs((double)b.z-a.z);
+    double nx=fabs(256*(x+(sx>0))-(double)a.x);
+    double nz=fabs(256*(z+(sz>0))-(double)a.z);
+    for(;;){
+        // Compare boundary times without dividing. On an exact vertex
+        // both axes advance, so merely touching a side tile never blocks.
+        double tx=nx*dz,tz=nz*dx;
+        int cross_x=x!=end_x && (z==end_z || tx<=tz);
+        int cross_z=z!=end_z && (x==end_x || tz<=tx);
+        if(cross_x){x+=sx;nx+=256;}
+        if(cross_z){z+=sz;nz+=256;}
+        if(x==end_x && z==end_z)return 0;
+        if(!street_walkable(128*z+x))return 128*z+x;
+    }
+}
+static int nav_cells_clear(NavPoint a,NavPoint b){
+    return !nav_first_block(a,b);
 }
 // A solid wall anywhere along the segment blocks it, even past an open gap.
 // Return -1 for a barrier, 0 for open ground or the last crossed portal.
@@ -69,13 +105,12 @@ static int street_fire_path(int from,int to){
 static float nav_edge(struct Thing *t,NavPoint a,NavPoint b,int *portal){
     float dx=b.x-a.x,dz=b.z-a.z,d=hypotf(dx,dz);
     *portal=0;
-    if(!nav_safe(b))return -1;
+    if(!nav_cells_clear(a,b))return -1;
     int samples=1+(int)(d/48),floor=ground_height(a.x,a.z),rough=0;
     for(int i=1;i<=samples;i++){
         float f=i/(float)samples;
         NavPoint p={a.x+dx*f,a.z+dz*f};
         int k=city_index(p.x,p.z);
-        if(k!=city_index(a.x,a.z) && !nav_safe(p))return -1;
         int y=ground_height(p.x,p.z);
         if(abs(y-floor)>52)return -1;
         floor=y;
@@ -180,7 +215,7 @@ static NavPoint ordered_point(struct Thing *t){
 static int needs_distance(struct Thing *t){
     return t->U.UPerson.MaxHealth>0 && t->Health*3<=t->U.UPerson.MaxHealth;
 }
-static int route_valid(struct Thing *t,Route *r){
+static int route_valid(struct Thing *t,const Route *r){
     if(!r->count || env_tick>=r->until || !tactical_walker(t) ||
        r->uid!=t->U.UPerson.UniqueID || r->group!=t->U.UPerson.EffectiveGroup)return 0;
     if(!r->target)return point_order(t) && nav_dist(ordered_point(t),r->goal)<1;
@@ -305,6 +340,38 @@ static int new_crossing(struct Thing *t,const Route *r){
     }
     return 0;
 }
+// Ordinary street orders stay native unless live fire cuts the direct
+// segment. A fire elsewhere in the city must not spend an A* search.
+static int ordered_fire(struct Thing *t){
+    if(!env_live)return 0;
+    NavPoint here=nav_pos(t),goal=ordered_point(t);
+    float distance=nav_dist(here,goal);
+    if(distance<160 || distance>3072)return 0;
+    int k=nav_first_block(here,goal);
+    return k>0 && street_burning(k)?k:0;
+}
+// A fire can spread onto a later turn of a detour without changing the
+// direct line to the destination. Check only the untravelled point order.
+static int fire_ahead(NavPoint from,const Route *r){
+    if(!env_live || r->target)return 0;
+    for(int i=r->next-1;i>=0;i--){
+        NavPoint to=r->path[i];
+        int k=nav_first_block(from,to);
+        if(k<0)k=city_index(to.x,to.z);
+        if(k && street_burning(k))return k;
+        from=to;
+    }
+    return 0;
+}
+static int plan_point_route(struct Thing *t,Route *r,int fire,int busy){
+    r->goal=ordered_point(t);
+    float distance=nav_dist(r->prior,r->goal);
+    if(distance<160 || distance>3072)return 0;
+    if(plan_path(t,r->goal,r,busy) && (r->portal || fire))return 1;
+    r->failed_at=env_tick;
+    r->next=r->count=0;
+    return 0;
+}
 static void navigation_step(void){
     if(nav_turn==env_tick || !game_col_vects || !game_col_vects_list)return;
     nav_turn=env_tick;
@@ -315,27 +382,26 @@ static void navigation_step(void){
         struct Thing *t=things+id;
         Route *r=routes+id;
         if(!tactical_walker(t) || active_retreat(t))continue;
-        if(route_valid(t,r))continue;
-        // A new player destination supersedes the old search cooldown.
+        if(route_valid(t,r)){
+            if(!fire_ahead(nav_pos(t),r))continue;
+            // Re-evaluate the same order within the shared search budget.
+            // If the direct street has reopened, native walking can resume.
+            *r=(Route){0};
+        }
+        int point=point_order(t);
+        int fire=point?ordered_fire(t):0;
+        // A newly lit street can invalidate an earlier fruitless breach
+        // search. The same fire never bypasses the cooldown twice.
+        int ignition=fire && r->failed_at && street[fire].fire>r->failed_at;
         if(env_tick<r->retry && r->uid==t->U.UPerson.UniqueID &&
-           (!point_order(t) || (nav_dist(ordered_point(t),r->goal)<1 && !new_crossing(t,r))))continue;
+           (!point || (nav_dist(ordered_point(t),r->goal)<1 && !ignition && !new_crossing(t,r))))continue;
         int target=combat_target(t);
-        if(!target && (!gap_count || !point_order(t)))continue;
+        if(!target && (!point || (!gap_count && !fire)))continue;
         *r=(Route){.uid=t->U.UPerson.UniqueID,.group=t->U.UPerson.EffectiveGroup,.retry=env_tick+18,.prior=nav_pos(t)};
         budget--;
         if(target){
             if(!plan_manoeuvre(t,r,target))continue;
-        }else{
-            // Remember failed requests too, so a blocked order cannot consume
-            // the planning budget every turn.
-            r->goal=ordered_point(t);
-            float distance=nav_dist(r->prior,r->goal);
-            if(distance<160 || distance>3072)continue;
-            if(!plan_path(t,r->goal,r,squad_bottleneck(t)) || !r->portal){
-                r->failed_at=env_tick;
-                r->next=r->count=0;continue;
-            }
-        }
+        }else if(!plan_point_route(t,r,fire,gap_count?squad_bottleneck(t):0))continue;
         r->until=env_tick+150;
     }
 }
@@ -423,3 +489,5 @@ static void face_sector(struct Thing *t,NavPoint focus){
     int delta=(aim-old+8)&7;
     if(delta)change_person_angle(t,(old+(delta>4?7:1))&7);
 }
+
+#include "route_guide.inc"

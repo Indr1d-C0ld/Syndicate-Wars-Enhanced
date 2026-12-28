@@ -1,0 +1,40 @@
+SWFX_VGA_TEST=1 SWFX_VGA_CAPTURE=1 ./analysis/verifica-gl.sh 960x540 ambiente
+GL street paths clear=25637 blocked=3505 asymmetric=0
+GL fire detours attempted=8 routed=8 legs=32 mismatches=0
+GL fire spread tick=20 clear=1 unsafe_goals=2 affected=5 rerouted=5 mismatches=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL city frame=240 tick=86 live=7 spread=6 bursts=4 steps=25223 slow=8 weather=1
+GL VGA frame=240 changed=418873 colors=165 outside=0 HUD mismatches=0 lamps=7 sparks=0
+SWFX_VGA_TEST=1 SWFX_VGA_CAPTURE=1 ./analysis/verifica-gl.sh 1280x720 ambiente
+GL street paths clear=25637 blocked=3505 asymmetric=0
+GL fire detours attempted=8 routed=8 legs=32 mismatches=0
+GL fire spread tick=20 clear=1 unsafe_goals=2 affected=5 rerouted=5 mismatches=0
+GL street cooling tick=99 age=91 burning=1 walkable=0 rubble=1
+GL street cooling tick=100 age=92 burning=0 walkable=1 rubble=1
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL city frame=240 tick=120 live=4 spread=6 bursts=4 steps=35315 slow=8 weather=1
+GL VGA frame=240 changed=759574 colors=135 outside=0 HUD mismatches=0 lamps=4 sparks=0
+SWFX_VGA_TEST=1 SWFX_VGA_CAPTURE=1 ./analysis/verifica-gl.sh 1920x1080 ambiente
+GL street paths clear=25637 blocked=3505 asymmetric=0
+GL fire detours attempted=8 routed=8 legs=32 mismatches=0
+GL fire spread tick=20 clear=1 unsafe_goals=2 affected=5 rerouted=5 mismatches=0
+GL street cooling tick=99 age=91 burning=1 walkable=0 rubble=1
+GL street cooling tick=100 age=92 burning=0 walkable=1 rubble=1
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600
+GL city frame=240 tick=120 live=4 spread=6 bursts=4 steps=35315 slow=8 weather=1
+GL VGA frame=240 changed=1737206 colors=141 outside=0 HUD mismatches=0 lamps=4 sparks=0
+SWFX_NAV_TEST=1 SWFX_GUIDE_TEST=1 SWFX_RIPARO=3 ./analysis/verifica-gl.sh 1280x720 riparo
+GL route corners clear=56787 blocked=75 mismatches=0
+GL guide frame=60 marks=16 pixels=3190 HUD mismatches=0
+GL guide frame=120 marks=9 pixels=2011 HUD mismatches=0
+GL guide frame=180 marks=3 pixels=917 HUD mismatches=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL formation actor=28 sector=0 travel=222 remaining=2 prints=29
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL formation actor=14 sector=2 travel=492 remaining=6 prints=29
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL formation actor=47 sector=1 travel=750 remaining=9 prints=29
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL formation actor=49 sector=3 travel=952 remaining=0 prints=29
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL VGA frame=240 changed=787703 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0

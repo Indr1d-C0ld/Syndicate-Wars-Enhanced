@@ -41,6 +41,33 @@ TbBool two4_line_intersection(int a,int b,int c,int d,int x,int z,int ex,int ez)
     return x>=a && x<=c && z<b && ez>=b;
 }
 #include "tactical-collision.inc"
+// Exercise the actual GL tile scan on an empty cell, a contact and a
+// non-blocking occupant. Only coincident positions are used for collisions.
+static short occupant;
+short bad_mapwho_tl_x,bad_mapwho_tl_z;
+struct SimpleThing *sthings;
+short static_radii[1];
+short get_mapwho_thing_index(short x,short z){return occupant;}
+u32 map_distance_deltas_fast(int x,int y,int z){return abs(x)+abs(y)+abs(z);}
+void should_i_get_item(struct Thing *t,struct SimpleThing *item){assert(0);}
+TbBool can_i_enter_vehicle(struct Thing *t,struct Thing *vehicle){return 0;}
+#include "tactical-contact.inc"
+static void test_tile_contacts(void){
+    struct Thing walker={.Type=TT_PERSON,.Radius=48};
+    pool[7]=(struct Thing){.ThingOffset=7,.Type=TT_PERSON,.Radius=48};
+    for(int i=0;i<32;i++){
+        occupant=7;
+        walker.Flag=0;
+        assert(check_for_other_people_on_tile(0,0,0,1,1,&walker)==7);
+        occupant=0;
+        assert(!check_for_other_people_on_tile(0,0,0,1,1,&walker));
+        occupant=7;
+        walker.Flag=TngF_PlayerAgent;
+        assert(!check_for_other_people_on_tile(0,0,0,1,1,&walker));
+    }
+    occupant=0;pool[7]=(struct Thing){0};
+    puts("PASS native tile scan clears contacts on empty and non-blocking cells");
+}
 static int obstruction,casts;
 int bul_path_end(int x,int y,int z,int *ex,int *ey,int *ez,int radius,struct Thing *src,ubyte *status){
     casts++;
@@ -53,6 +80,7 @@ int bul_path_end(int x,int y,int z,int *ex,int *ey,int *ez,int radius,struct Thi
 }
 #include "test-navigation.inc"
 int main(void){
+    test_tile_contacts();
     clear_cover();
     env_on=execute_commands=1;
     env_tick=10;render_anim_turn=2560;
