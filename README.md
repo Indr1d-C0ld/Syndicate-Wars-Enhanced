@@ -191,6 +191,7 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | R, then Enter in Officina | Review and confirm a repair for the selected weapon |
 | T, then Enter in Officina | Review and repair all worn weapons equipped by the selected agent |
 | V / C / Z in Innesti | Rotate view / change anatomy layer / magnify selection |
+| Left / right click on the anatomical model | Toggle 2× zoom / select the nearest diagnostic point, including while zoomed |
 | L / E in Innesti | Switch to lab / research a design |
 | + or −, then Enter twice | Select level or module, review and confirm |
 | R or H, then Enter in Innesti | Repair a circuit or treat injuries |
@@ -353,6 +354,7 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | R / T in Officina | Revisione singola / multipla |
 | ← → / ↑ ↓ in Innesti | Cambia agente / zona o ramo |
 | V / C / Z | Vista anatomica / strato / ingrandimento |
+| Clic sinistro / destro sul modello anatomico | Alterna lo zoom 2× / seleziona il punto diagnostico più vicino, anche con lo zoom attivo |
 | L / E nel laboratorio | Cambia pannello / sviluppa progetto |
 | + e − / Invio | Cambia livello o modulo / prepara e conferma |
 | P in Innesti durante la missione | Imposta o annulla la priorità energetica |

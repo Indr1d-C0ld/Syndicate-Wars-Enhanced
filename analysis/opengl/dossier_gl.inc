@@ -178,20 +178,19 @@ int __wrap_SDL_PollEvent(SDL_Event *event){
             }
             if(staff_edit)continue;
             if(event->type==SDL_MOUSEWHEEL)arc_key(event->wheel.y>0?(arc_tab?SDLK_UP:SDLK_q):(arc_tab?SDLK_DOWN:SDLK_e));
-            if(event->type==SDL_MOUSEBUTTONDOWN && event->button.button==SDL_BUTTON_LEFT){
+            if(event->type==SDL_MOUSEBUTTONDOWN){
                 int ww,hh;SDL_GetWindowSize(window,&ww,&hh);
                 float s=SDL_min(w/(float)AW,h/(float)AH);
                 if(s>=1)s=floorf(s);
                 if(!ww || !hh || s<=0)continue;
                 int x=(event->button.x*w/(float)ww-w*.5f)/s+320,y=(event->button.y*h/(float)hh-h*.5f)/s+180;
+                if(arc_tab==3)scanner_click(event->button.button,x,y);
+                if(event->button.button!=SDL_BUTTON_LEFT)continue;
                 if(y>7 && y<35 && x>=150 && x<635){arc_tab=(x-150)/97;bench_confirm=0;clinic_select();arc_confirm=0;arc_msg="";}
                 if(arc_tab==4 && y>=75 && y<291 && x>=18 && x<172){bench_cursor=(y-75)/36;bench_confirm=0;arc_msg="";}
                 if(arc_tab==3 && !clinic_lab && y>=74 && y<209 && x>=230 && x<623){clinic_zone=(y-74)/27;clinic_select();}
-                if(arc_tab==3 && clinic_lab && y>=84 && y<212 && x>=230 && x<623){branch=(y-84)/16;clinic_select();}
-                if(arc_tab==3 && x>=22 && x<214 && y>=68 && y<308)arc_key(SDLK_z);
                 if(!arc_tab && y>=87 && x>=16 && x<170 && y<307)arc_group=(y-87)/20;
                 if(arc_tab==3 && clinic_lab && y>=84 && y<212 && x>=230 && x<623){branch=(y-84)/16;clinic_select();}
-                if(arc_tab==3 && x>=22 && x<214 && y>=68 && y<308)arc_key(SDLK_z);
                 if(!arc_tab && y>=87 && y<232 && x>=184 && x<618)arc_choice=(y-87)/75*4+(x-184)/110;
                 if(arc_tab==1 && y>=84 && y<106 && x>=16 && x<348)arc_key(SDLK_1+(x-16)/112);
             }

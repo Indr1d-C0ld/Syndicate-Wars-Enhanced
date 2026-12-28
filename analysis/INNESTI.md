@@ -40,7 +40,9 @@ Il modello diagnostico usa pixel interi, giunti, piastre, pistoni, contatti e un
 
 ## Anatomia e laboratorio
 
-**V** alterna fronte, dorso e profilo. **C** passa da corazza a scheletro, muscoli e circuiti. **Z** o un clic sul modello ingrandisce la zona selezionata. Il punto di osservazione segue la selezione. Il modello si anima durante l’intervento. I riquadri colorati segnalano usura e traumi. Le cicatrici rimangono visibili anche dopo le cure.
+**V** alterna fronte, dorso e profilo. **C** passa da corazza a scheletro, muscoli e circuiti. **Z** o un clic sinistro sul modello ingrandisce la zona selezionata. Il punto di osservazione segue la selezione. Il modello si anima durante l’intervento. I riquadri colorati segnalano usura e traumi. Le cicatrici rimangono visibili anche dopo le cure.
+
+Con il **clic destro** vicino a un punto diagnostico selezioni la zona corrispondente. In vista frontale e dorsale puoi scegliere entrambi i lati del corpo. La selezione funziona anche a 2× e annulla eventuali preventivi in attesa di conferma. In laboratorio, se la zona cambia, si apre il ramo principale della nuova zona. Se stai esaminando un ramo secondario come la colonna, un clic destro sul torace lo mantiene selezionato. I clic lontani dai punti diagnostici lasciano invariata la selezione.
 
 **L** alterna la clinica standard e il laboratorio. Seleziona un ramo con ↑ e ↓ oppure con un clic. Usa + e − per passare tra i progetti. La posizione 0 rimuove il modulo senza rimborso. Ogni ramo ospita un solo modulo, ogni agente ha la propria configurazione. Il laboratorio è consultabile in missione. Gli acquisti e le cure richiedono il criolaboratorio alla base.
 

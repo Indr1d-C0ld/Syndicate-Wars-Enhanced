@@ -2,6 +2,26 @@
     int old_screen=screentype;
     arc_key(SDLK_TAB);
     CHECK(arc_tab==3 && clinic_order(1));
+    scanner_click(SDL_BUTTON_LEFT,21,68);CHECK(!clinic_zoom);
+    scanner_click(SDL_BUTTON_LEFT,22,68);CHECK(clinic_zoom);
+    scanner_click(SDL_BUTTON_LEFT,213,307);CHECK(!clinic_zoom);
+    for(int view=0;view<3;view++){
+        clinic_view=view;
+        for(int z=0;z<5;z++){
+            clinic_confirm=1;
+            scanner_click(SDL_BUTTON_RIGHT,22+scan_x(z),68+scan_y[z]);
+            CHECK(clinic_zone==z && !clinic_confirm);
+        }
+    }
+    clinic_view=0;
+    scanner_click(SDL_BUTTON_RIGHT,22+47,68+103);CHECK(clinic_zone==1);
+    scanner_click(SDL_BUTTON_RIGHT,23,69);CHECK(clinic_zone==1);
+    clinic_lab=1;branch=SPINE;clinic_select();clinic_zoom=1;
+    scanner_click(SDL_BUTTON_RIGHT,212,68+2*(103-40));CHECK(branch==ARMS && clinic_zone==1);
+    clinic_view=2;branch=SPINE;clinic_select();
+    scanner_click(SDL_BUTTON_RIGHT,118,68+2*(79-40));CHECK(branch==SPINE && clinic_zone==2);
+    scanner_click(SDL_BUTTON_RIGHT,118,68+2*(143-40));CHECK(branch==SHELL && clinic_zone==4);
+    clinic_zoom=clinic_view=clinic_lab=branch=0;
     screentype=SCRT_CRYO;research.ModsCompleted=0;
     clinic_zone=2;clinic_select();
     CHECK(clinic_order(1) && !implant_level(0,2));

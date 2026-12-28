@@ -90,22 +90,51 @@ static void anatomy_model(int a,int tick){
     int scan=tick*3;
     for(int x=6;x<186;x+=4)ink(22+x,68+scan,2,1,137);
 }
+// Shared logical coordinates for drawing and picking, before the 2x crop.
+static const int scan_y[]={174,103,79,29,143};
+static int scan_x(int z){
+    static const int anchor[]={114,145,96,96,114};
+    return clinic_view==2?99:anchor[z];
+}
+static int scan_focus_y(void){
+    if(clinic_lab && branch==BLOOD)return 87;
+    if(clinic_lab && branch==SPINE)return 100;
+    return scan_y[clinic_zone];
+}
+static int scan_left(void){return SDL_clamp(scan_x(clinic_zone)-48,0,96);}
+static int scan_top(void){return SDL_clamp(scan_focus_y()-60,0,120);}
+static void scanner_click(int button,int x,int y){
+    if(x<22 || x>=214 || y<68 || y>=308 || !arc_roster(arc_agent))return;
+    if(button==SDL_BUTTON_LEFT){clinic_key(SDLK_z);return;}
+    if(button!=SDL_BUTTON_RIGHT)return;
+    x-=22;y-=68;
+    if(clinic_zoom){x=x/2+scan_left();y=y/2+scan_top();}
+    int best=-1,distance=24*24+1;
+    for(int z=0;z<5;z++){
+        int dx=abs(x-scan_x(z)),dy=y-scan_y[z];
+        if(clinic_view!=2 && (z==0 || z==1 || z==4))
+            dx=SDL_min(dx,abs(x-(192-scan_x(z))));
+        int d=dx*dx+dy*dy;
+        if(d<distance){best=z;distance=d;}
+    }
+    if(best<0)return;
+    if(clinic_lab && socket_for[branch]!=best)branch=best;
+    clinic_zone=best;
+    clinic_select();
+}
 static void scanner(int a){
     int tick=arc_tick%80,z=clinic_zone;
     if(!clinic_view && !clinic_layer)clinic_body(a);
     else anatomy_model(a,tick);
-    int target[]={174,103,79,29,143},anchor[]={114,145,96,96,114};
-    int x=clinic_view==2?99:anchor[z],y=target[z];
-    if(clinic_lab && branch==BLOOD)y=87;
-    if(clinic_lab && branch==SPINE)y=100;
+    int x=scan_x(z),y=scan_focus_y();
     Anatomy *p=body_of(a);
     for(int i=0;i<5;i++)if(p->wear[i] || p->trauma[i]){
-        int u=22+(clinic_view==2?99:anchor[i]),v=68+target[i];
+        int u=22+scan_x(i),v=68+scan_y[i];
         edge(u-7,v-7,15,15,p->wear[i]>=75 || p->trauma[i]?222:251);
     }
     if(clinic_zoom){
         Uint32 detail[120][96];
-        int left=SDL_clamp(x-48,0,96),top=SDL_clamp(y-60,0,120);
+        int left=scan_left(),top=scan_top();
         for(int j=0;j<120;j++)memcpy(detail[j],&arc_buf[68+top+j][22+left],sizeof detail[j]);
         for(int j=0;j<240;j++)for(int i=0;i<192;i++)arc_buf[68+j][22+i]=detail[j/2][i/2];
         x=(x-left)*2;y=(y-top)*2;
