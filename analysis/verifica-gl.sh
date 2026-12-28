@@ -242,6 +242,13 @@ if [[ $profile == azione ]]; then
 fi
 
 if [[ $profile == ambiente ]]; then
+    grep -Eq '^GL street paths clear=[1-9][0-9]* blocked=[1-9][0-9]* asymmetric=0$' "$log"
+    # The fixture lights at tick 8. Even in dry weather it goes out by tick 100.
+    # A fast renderer may finish the capture before that simulation turn.
+    if grep -Eq '^GL city frame=240 tick=[1-9][0-9]{2,} ' "$log"; then
+        grep -Eq '^GL street cooling .* burning=1 walkable=0 rubble=1$' "$log"
+        grep -Eq '^GL street cooling .* burning=0 walkable=1 rubble=1$' "$log"
+    fi
     grep -Eq 'GL city frame=240 .*spread=[1-9][0-9]* bursts=[1-9][0-9]* steps=[1-9][0-9]* slow=[1-9]' "$log"
     grep -Eq 'GL street frame=120 fires=[1-9][0-9]* piles=[1-9]' "$log"
     grep -Eq 'GL street .*blasts=[1-9]' "$log"

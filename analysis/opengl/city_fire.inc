@@ -4,7 +4,7 @@
 static void building_fire(int id,int k,int depth){
     if(fire_links[id].start || !k)return;
     light_street(k,depth);
-    if(!street[k].fire || env_tick-street[k].fire>=(unsigned)burn_time())return;
+    if(!street_burning(k))return;
     fire_links[id].start=env_tick;
     fire_links[id].cell=k;
     fire_links[id].depth=depth;
@@ -57,8 +57,7 @@ static void heat_structure(int id){
     int n=city_blocks[id].levels;
     if(!f->start || !n || t->SubType!=SubTT_BLD_STANDARD ||
        t->Health<=0 || (t->Flag&(TngF_Destroyed|TngF_Unkn00040000)))return;
-    Street *s=street+f->cell;
-    if(!s->fire || env_tick-s->fire>=(unsigned)burn_time())return;
+    if(!street_burning(f->cell))return;
     // Fire climbs one storey every eight turns. Only weakened buildings
     // can fail, and the original process_building handles the actual collapse.
     for(int l=0;l<n;l++)if(env_tick-f->start>=(unsigned)(8*l))f->heat[l]++;
@@ -71,7 +70,7 @@ static void heat_car(int id){
     struct Thing *t=things+id;
     int k=sites[id].site;
     if(!k || t->SubType!=SubTT_VEH_GROUND || t->Health<=0 ||
-       (t->Flag&TngF_Destroyed) || !street[k].fire || env_tick-street[k].fire>=(unsigned)burn_time() ||
+       (t->Flag&TngF_Destroyed) || !street_burning(k) ||
        (t->Flag2&TgF2_ExistsOffMap) || t->Health*100>sites[id].peak*(street[k].embers?55:27) || abs((t->Y>>5)-ground_height(t->X>>8,t->Z>>8))>146){
         fuel[id].start=0;return;
     }

@@ -168,7 +168,7 @@ static void city_collapse(int id){
     *w=(Wreck){.born=env_tick,.owner=id,.levels=r->box.levels};
     for(int k=0;k<6*r->box.levels;k++)
         if(r->fire.lit[k] && env_tick-r->fire.lit[k]<98)w->hot=1;
-    if(fire_links[id].start && street[fire_links[id].cell].fire)w->hot=1;
+    if(fire_links[id].start && street_burning(fire_links[id].cell))w->hot=1;
     for(int l=0;l<r->box.levels;l++)for(int j=0;j<4;j++){
         if(!wing_part(r,j))continue;
         PanelPoint p=ruin_piece(r,l,j,1);

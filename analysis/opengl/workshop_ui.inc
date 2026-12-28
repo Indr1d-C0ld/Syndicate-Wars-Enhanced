@@ -174,10 +174,17 @@ static void draw_workshop(void){
         ink(244,y,143*v/1000,6,v>700?220:i?251:139);
         label(396,y,1,15,"%d.%d%%",v/10,v%10);
     }
-    label(452,250,1,s->delay?222:142,"%s",reasons_gun[s->reason]);
-    if(s->delay)label(452,267,1,254,"%d T",s->delay);
-    else if(field)label(452,267,1,45,"RICARICA %d T",feed_time(j,g));
-    else label(452,267,1,45,"REVISIONE %d CR",repair_cost(g));
+    int charge=field && field->U.UPerson.CurrentWeapon==bench_types[j]?shot_charge(field):-1;
+    if(charge>=0 && !s->delay){
+        label(452,250,1,254,"CARICA %d / 15",charge);
+        for(int i=0;i<15;i++)ink(452+10*i,261,8,4,i<charge?254:38);
+        label(452,272,1,142,"ENERGIA %d / %d",field->U.UPerson.Energy,field->U.UPerson.MaxEnergy);
+    }else{
+        label(452,250,1,s->delay?222:142,"%s",reasons_gun[s->reason]);
+        if(s->delay)label(452,267,1,254,"%d T",s->delay);
+        else if(field)label(452,267,1,45,"RICARICA %d T",feed_time(j,g));
+        else label(452,267,1,45,"REVISIONE %d CR",repair_cost(g));
+    }
     if(field){
         const char *err=service_error(a,j,0);
         if(s->feed_after_vent)
@@ -193,7 +200,9 @@ static void draw_workshop(void){
             label(x+6,307,1,result.burst.shots==1?222:15,"RAFFICA %d   %d.%d%% CAL.",
                 result.burst.shots,result.heat/10,result.heat%10);
         }
-        label(18,339,1,143,"< > AGENTE   SU GIU ARMA   F RICARICA   V RAFFREDDA DAL 60%%   TAB PAGINA   ESC");
+        if(service_restriction(field))
+            label(18,339,1,143,"< > AGENTE   SU GIU ARMA   U IN MANO   TAB PAGINA   ESC");
+        else label(18,339,1,143,"< > AGENTE   SU GIU ARMA   F RICARICA   V RAFFREDDA DAL 60%%   TAB PAGINA   ESC");
         if(arm_amount(a,bench_types[j])){
             if(burst.shots)
                 label(18,351,1,burst.shots==1?222:45,"SENZA DISSIPAZIONE   COLPI %d   POI %s   BLOCCO TOTALE %d T",

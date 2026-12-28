@@ -44,9 +44,27 @@ Un alleato con Uzi o minigun fuori da una manovra attiva può fornire fuoco di s
 
 ## Crolli ravvicinati e macerie
 
-Se un edificio standard conserva al massimo il 75% della salute e riceve un secondo urto da crollo entro 48 turni, il nuovo danno aumenta del 50% arrotondato per difetto. L’onda lascia sempre almeno un punto di salute. La memoria degli urti si azzera a inizio missione e al cambio di edificio.
+Se un edificio standard conserva al massimo il 75% della salute e riceve un secondo urto da crollo entro 48 turni, il nuovo danno aumenta del 50% arrotondato per difetto. L’onda lascia sempre almeno un punto di salute. Un incendio successivo può però provocare il cedimento di un edificio standard già indebolito. Servono almeno 56 turni di calore al piano inferiore, 48 al successivo e una salute al massimo pari al 55% del valore di picco. La memoria degli urti si azzera a inizio missione e al cambio di edificio.
 
 Il pianificatore controlla anche le singole lastre, dal loro atterraggio fino a 420 turni dalla nascita del gruppo. Usa lo stesso raggio della collisione, così una persona già dentro l’ingombro può uscirne.
+
+## Incendi e passaggi a terra
+
+Un muro può proteggere un percorso di ritirata. Se la cella accanto prende fuoco, considera anche l’effetto di una breccia prima di sfondare. Al dodicesimo turno del focolaio, il gioco controlla le quattro direzioni cardinali a partire da quella del vento. Il fuoco può raggiungere due celle vicine, una con la pioggia, fino a due generazioni. Un ostacolo lascia disponibile il tentativo per la direzione successiva. Una breccia aperta dopo quel turno non riattiva il focolaio.
+
+Per ogni coppia di celle il controllo segue la linea tra i centri e usa la quota del terreno al confine. Verifica le pareti con la stessa geometria dei percorsi A*. Una barriera attraversabile o un’apertura già libera a livello stradale lascia passare una scintilla, a meno che intervenga un secondo muro. Il margine per le spalle serve soltanto agli agenti. Restano validi i vincoli sulla superficie stradale e sul dislivello. Questo modello riguarda il contagio tra celle. Incendi interni, danni diretti e detriti incandescenti possono accendere focolai indipendenti.
+
+![Fiamme e fumo nella prova guidata su una strada di Londra](grafica/vga-incendio-strada.png)
+
+Da `analysis` esegui `./verifica-macerie.sh` per simulare una parete con un impianto carico dall’altro lato e verificare la propagazione prima e dopo il distacco del pannello. Con `SWFX_VGA_TEST=1 SWFX_VGA_CAPTURE=1 ./verifica-gl.sh 960x540 ambiente` puoi controllare le coppie di celle in entrambe le direzioni sulla mappa di Londra. La scena guidata mostra un incendio all’aperto. Il fotogramma 120 è in `work/gl/960x540/vga-sprite.bmp`. [Prove registrate](opengl/prove/incendi.txt).
+
+### Quando torna percorribile la strada
+
+Il tempo si conta dall’accensione di ciascuna cella. Con la pioggia il primo turno libero dal fuoco è il 48°, con la neve il 60° e all’asciutto il 92°. Da quel turno A*, la scelta di un fianco e il passo di ritirata accettano la cella se non ci sono altri ostacoli. Rimangono il rallentamento delle macerie e la collisione con le lastre. Gli ordini già terminati non ripartono da soli. Per altri 50 turni la traccia a terra impedisce una nuova accensione. Da sola non riscalda più automobili, detriti o edifici.
+
+Nella [sequenza di Londra](grafica/vga-riapertura.png) il focolaio iniziale nasce al turno 8. Al turno 99 brucia ancora, al 100 il terreno è percorribile con le macerie presenti. Al turno 120 restano quattro incendi sui sette della prima immagine. Le registrazioni a parità di fotogramma possono raggiungere turni diversi. Il log riporta il tempo di simulazione nel campo `tick`.
+
+Da `analysis` puoi ripetere la prova a 1280 × 720 con `SWFX_VGA_TEST=1 SWFX_PANEL_CLIP=1 ./verifica-gl.sh 1280x720 ambiente`. Le immagini del confronto sono ritagli dei fotogrammi 180 e 240, salvati come `city-060.bmp` e `city-090.bmp` in `work/gl/1280x720`. Le prove isolate `./verifica-tattica.sh` e `./verifica-macerie.sh` controllano anche la ritirata con le altre due vie in fiamme e il limite di riaccensione nei tre climi.
 
 ## Passi e meteo
 

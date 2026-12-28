@@ -84,6 +84,14 @@ static void reset_city(void){
 static int burn_time(void){
     return env_weather==MWeathr_Rainy?48:env_weather==MWeathr_Snowy?60:92;
 }
+// Keep the timestamp for 50 turns after burnout to draw the scorch mark
+// and suppress immediate reignition. Only live flames obstruct a route.
+static int street_burning(int k){
+    return street[k].fire && env_tick-street[k].fire<(unsigned)burn_time();
+}
+static int street_walkable(int k){
+    return street_open(k) && !street_burning(k);
+}
 #include "city_fire.inc"
 #include "street_fall_step.inc"
 static void plan_street_falls(int first);
@@ -91,6 +99,27 @@ static void room_city_step(void);
 static void room_new_site(int);
 static void room_site_hit(int,int,int);
 static void test_london_passages(void);
+static int street_fire_path(int from,int to);
+static int street_neighbour(int k,int n){
+    return street_open(n) && abs(game_my_big_map[n].Alt-game_my_big_map[k].Alt)<=24;
+}
+// Hidden London regression. Check each eligible pair once in both directions
+// without lighting a cell, moving a character or changing collision vectors.
+static void test_street_paths(void){
+    int clear=0,blocked=0,asymmetric=0;
+    for(int k=129;k<127*128;k++){
+        if(!street_open(k))continue;
+        for(int i=0;i<2;i++){
+            int n=k+(i?128:1);
+            if(!street_neighbour(k,n))continue;
+            int pass=street_fire_path(k,n);
+            if(pass)clear++;else blocked++;
+            asymmetric+=pass!=street_fire_path(n,k);
+        }
+    }
+    fprintf(stderr,"GL street paths clear=%d blocked=%d asymmetric=%d\n",clear,blocked,asymmetric);
+}
+static void street_fires_step(void);
 static void city_step(void){
     if(!env_tick || env_map!=current_map || env_mission!=ingame.CurrentMission || gameturn<env_turn)reset_city();
     if(env_tick && gameturn==env_turn)return;
@@ -152,6 +181,7 @@ static void city_step(void){
         if(sites[id].type==TT_VEHICLE)heat_car(id);
     }
     if(env_test && env_tick==8){
+        test_street_paths();
         // Isolated fixture on a London street. Never modify a Thing or the map.
         int k=nearby_street(city_index(18366,15719));
         if(k){
@@ -160,6 +190,9 @@ static void city_step(void){
             light_street(k,0);
         }
     }
+    street_fires_step();
+}
+static void street_fires_step(void){
     static const int step[]={1,128,-1,-128};
     for(int k=129;k<127*128;k++){
         Street *s=street+k;
@@ -169,12 +202,14 @@ static void city_step(void){
         int age=env_tick-s->fire;
         if(age>=burn_time()+50){s->fire=0;continue;}
         if(age==burn_time())env_live--;
+        if(env_test && s->fire==8 && !s->depth && (age==burn_time()-1 || age==burn_time()))
+            fprintf(stderr,"GL street cooling tick=%u age=%d burning=%d walkable=%d rubble=%d\n",
+                env_tick,age,street_burning(k),street_walkable(k),!!s->rubble);
         if(age!=12 || s->depth>=2)continue;
         int sent=0;
         for(int j=0;j<4 && sent<(env_weather==MWeathr_Rainy?1:2);j++){
             int n=k+step[(j+env_gust)&3];
-            if(street[n].fire || !street_open(n) ||
-               abs(game_my_big_map[n].Alt-game_my_big_map[k].Alt)>24)continue;
+            if(street[n].fire || !street_neighbour(k,n) || !street_fire_path(k,n))continue;
             light_street(n,s->depth+1);
             sent++;
         }

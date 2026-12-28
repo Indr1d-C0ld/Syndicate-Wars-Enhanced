@@ -138,7 +138,7 @@ static void seek_flank(struct Thing *t,const Gap *g,Retreat *r){
         float offset=sign*(g->half+radius+56),back=SDL_max(radius+42,fabsf(side)+35);
         float ex=g->p.x+g->ux*offset+r->back_x*back,ez=g->p.z+g->uz*offset+r->back_z*back;
         int cell=city_index(ex,ez);
-        if(!flank_clear(g,ex,ez,radius) || !street_open(cell) || street[cell].fire ||
+        if(!flank_clear(g,ex,ez,radius) || !street_walkable(cell) ||
            fabsf(ground_height(ex,ez)-g->p.y)>48 || hypotf(ex-x,ez-z)>495)continue;
         if(sweep_piece((PanelPoint){x,g->p.y,z},ex-x,ez-z,0,0,-1)<1)continue;
         r->side=sign;r->x=ex;r->z=ez;r->go=1;return;
@@ -203,7 +203,7 @@ static void retreat_motion(struct Thing *t,Retreat *r,unsigned age,int *dx,int *
         return;
     }
     int cell=city_index(x+vx,z+vz);
-    if(!street_open(cell) || street[cell].fire){r->start=0;return;}
+    if(!street_walkable(cell)){r->start=0;return;}
     *dx=lrintf(256*vx);*dz=lrintf(256*vz);
     if(age>=SHOCK_TURNS && age%3==0)
         gap_dust((PanelPoint){x,(t->Y>>5)+5,z},W_STONE,env_tick+t->ThingOffset,1);

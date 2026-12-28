@@ -17,6 +17,14 @@ Avvia `./avvia-gl.sh --vga --ambiente 1280x720` dalla radice. In partita singola
 
 Nell’esempio della minigun al 69% di calore, il raffreddamento richiede 20 passi e permette una raffica stimata di otto colpi. Con la sola ricarica bastano 30 passi per nove colpi. Combinando le due operazioni servono 50 passi per dieci colpi. La stima presuppone che i bonus di raffreddamento restino attivi durante la manutenzione e che tra i colpi non ci sia dissipazione.
 
+**Officina in sola consultazione.** Se l’agente è privo di sensi o fuori mappa, puoi ancora ispezionare le armi e premere **U** per trovare quella in mano. La riga sotto il pannello spiega perché i comandi **F**, **V**, **C** e **Q** sono sospesi. Il calore continua a scendere e gli interventi già avviati, compresa una ricarica in coda, proseguono senza mostrare gesti di manutenzione. Quando l’agente torna operativo a piedi, puoi di nuovo intervenire sull’arma impugnata.
+
+![Raffreddamento della minigun con ricarica in coda e agente privo di sensi](grafica/dossier-consultazione.png)
+
+**Colpo in carica.** Quando un laser, un elettrolaser o un fascio sta caricando un colpo, premi **U** in **05 Officina** per leggere la carica su una barra di 15 segmenti e controllare l’energia rimasta all’agente. Il Dossier mette in pausa l’azione. Premi **Esc** per tornare in missione e completare il tiro. **F**, **V** e **C** restano sospesi finché il gioco non ha elaborato lo sparo, anche se hai già rilasciato il grilletto. Consultare la barra conserva la carica e non costa energia. Sulle armi automatiche puoi ancora avviare la manutenzione tenendo premuto il grilletto.
+
+![Laser a 11 segmenti su 15 con 480 unità di energia su 1000 e interventi sospesi](grafica/dossier-carica.png)
+
 **Ricarica tattica.** Prima di lasciare un riparo, apri **05 Officina** in missione, seleziona l’arma contrassegnata da **USO** e premi **F**. Il caricatore o la cella si riempie dopo il normale tempo di ricarica indicato in passi di simulazione. Il caricatore maggiorato aggiunge sette passi. Il conto alla rovescia parte alla ripresa del gioco e nel frattempo l’arma resta bloccata. L’agente deve essere a piedi e aver già sparato con quell’arma. La ricarica non interrompe il raffreddamento e non risolve gli inceppamenti. La ricarica automatica resta disponibile.
 
 **Raffreddamento anticipato.** Dal 60% di calore, se l’agente è a piedi, seleziona l’arma contrassegnata da **USO** in Officina e premi **V**. L’arma resta bloccata per 20 passi di simulazione e alla fine il calore scende al 17,5% o meno. Puoi così sfruttare una pausa nel combattimento per evitare il blocco automatico di 32 passi al 100%. Restano invariati munizioni, usura e rischio di inceppamento accumulato. Il comando non interrompe altre operazioni sull’arma.

@@ -51,3 +51,85 @@ static void test_street_falls(void){
     clear_debris();assert(!fallout.hits && !f->born);
     puts("PASS protected last HP, rain suppresses ignition, reset clears contact queue");
 }
+static void test_street_fire(void){
+    memset(test_map,0,sizeof test_map);
+    int from=city_index(1152,1408),to=from+1;
+    obstacles[1]=(struct ColVect){.X1=1280,.Z1=1152,.X2=1280,.Z2=1664};
+    links[1]=(struct ColVectList){.Vect=1,.Object=9};
+    pool[9]=(struct Thing){.Type=TT_BUILDING};
+    test_map[to].ColHead=1;
+    gap_count=0;
+    assert(!street_fire_path(from,to) && !street_fire_path(to,from));
+    links[1].NextColList=0x8000;
+    assert(street_fire_path(from,to));
+    links[1].NextColList=0;
+    obstacles[1].Y1=obstacles[1].Y2=256;
+    assert(street_fire_path(from,to));
+    obstacles[1].Y1=obstacles[1].Y2=0;
+    gap_count=1;
+    gaps[0]=(Gap){.owner=9,.vector=1,.p={1280,0,1408},.uz=1,.half=115,.ready=412};
+    env_tick=412;
+    assert(street_fire_path(from,to) && street_fire_path(to,from));
+    gaps[0].p.y=53;assert(!street_fire_path(from,to));gaps[0].p.y=0;
+    gaps[0].p.z+=120;assert(!street_fire_path(from,to));gaps[0].p.z-=120;
+    pool[9].U.UObject.Object=77;assert(!street_fire_path(from,to));pool[9].U.UObject.Object=0;
+    obstacles[2]=obstacles[1];obstacles[2].X1=obstacles[2].X2=1344;
+    links[2]=(struct ColVectList){.Vect=2,.Object=9};
+    links[1].NextColList=2;
+    assert(!street_fire_path(from,to));
+    links[1].NextColList=0;
+    puts("PASS street fire checks both cells, passable edges, height, live breach and second wall");
+
+    // At turn 12 a still falling panel must protect the utility on the other side.
+    // A blocked direction does not consume the one available spread in rain.
+    for(int wet=0;wet<=1;wet++)for(int open=0;open<=1;open++){
+        memset(street,0,sizeof street);
+        env_gust=env_live=env_spread=env_bursts=0;
+        env_weather=wet?MWeathr_Rainy:0;
+        env_tick=400;
+        gaps[0].ready=open?412:413;
+        street[to].charge=1;
+        light_street(from,0);
+        env_tick+=11;street_fires_step();
+        assert(!env_spread && !env_bursts && street[to].charge);
+        env_tick++;street_fires_step();
+        assert(env_spread==(wet?1:2) && env_bursts==open);
+        assert(!!street[to].fire==open && !!street[to].burst==open && street[to].charge==!open);
+        assert(!!street[from+128].fire==(!wet || !open));
+        assert(!!street[from-1].fire==(!wet && !open));
+        env_tick++;street_fires_step();
+        assert(env_spread==(wet?1:2) && !!street[to].fire==open);
+    }
+    puts("PASS intact panel protects charged street, open gap transmits fire, dry and rainy wind fallback");
+}
+static void test_street_burnout(void){
+    const int weather[]={MWeathr_Sunny,MWeathr_Rainy,MWeathr_Snowy};
+    const int duration[]={92,48,60};
+    NavPoint start={1152,1408},end={1408,1408};
+    int k=city_index(end.x,end.z),portal;
+    memset(test_map,0,sizeof test_map);
+    gap_count=0;env_on=1;
+    for(int i=0;i<3;i++){
+        memset(street,0,sizeof street);
+        env_tick=200;env_weather=weather[i];env_live=0;
+        light_street(k,2);
+        street[k].rubble=env_tick;
+        for(int age=0;age<=duration[i]+50;age++,env_tick++){
+            street_fires_step();
+            int live=age<duration[i];
+            assert(env_live==live && street_burning(k)==live);
+            assert(touches_fire((PanelPoint){end.x,0,end.z})==live);
+            assert(nav_safe(end)==!live);
+            float cost=nav_edge(pool+4,start,end,&portal);
+            assert(live?cost<0:cost>256); // Rubble still slows an otherwise open route.
+            if(age<duration[i]+50){
+                light_street(k,0);
+                assert(street[k].fire==200 && street[k].depth==2 && env_live==live);
+            }
+        }
+        assert(!street[k].fire && street[k].rubble==200);
+        light_street(k,0);
+        assert(street_burning(k) && !nav_safe(end) && env_live==1);
+        printf("PASS street reopens at %d, rubble remains, reignition blocked for 50 turns\n",duration[i]);
+    }
+}

@@ -127,11 +127,26 @@ static int weapon_details(const struct Thing *t){
     GunCycle *s=cycle_gun[a]+j;
     return g.fitting|(g.load<<2)|(s->heat<<4)|(s->reason<<14)|((g.wear/125)<<16);
 }
+// The native charge flag stays set through trigger release until the shot
+// resolves. A held trigger alone also occurs during ordinary automatic fire.
+static int shot_charge(const struct Thing *t){
+    if(!t || !(t->Flag&TngF_WepCharging) || bench_index(t->U.UPerson.CurrentWeapon)<3)return -1;
+    return SDL_clamp((int)t->U.UPerson.WeaponTimer,0,15);
+}
+// Only manual orders need an available operator. Passive cooling and work
+// already in progress continue while the agent is unable to handle the gun.
+static const char *service_restriction(const struct Thing *t){
+    if(t && (t->Flag2&TgF2_ExistsOffMap))return "AGENTE FUORI MAPPA - SOLO CONSULTAZIONE";
+    if(t && (t->Flag2&TgF2_KnockedOut))return "AGENTE PRIVO DI SENSI - SOLO CONSULTAZIONE";
+    if(!t || !arc_active() || t->Health<=0 || (t->Flag&TngF_InVehicle))return "MANUTENZIONE DISPONIBILE A PIEDI";
+    if(shot_charge(t)>=0)return "COLPO IN CARICA - ESC PER RIPRENDERE IL GIOCO";
+    return NULL;
+}
 static int service_frame(const struct Thing *t,int weapon){
     int a=career_slot(t),j=bench_index(weapon);
     if(a<0 || j<0)return -1;
     GunCycle *s=cycle_gun[a]+j;
-    if(!s->delay || (t->Flag&TngF_InVehicle))return -1;
+    if(!s->delay || service_restriction(t))return -1;
     hands[t->ThingOffset].start=s->stamp;
     int frame=(s->period-s->delay)*12/s->period;
     if(s->reason==VENT_GUN)return SDL_min(3,SDL_min(frame,11-frame));
@@ -169,7 +184,8 @@ static int priority_repairs(int a){
 enum { VENT_MIN_HEAT=600, VENT_EARLY_TIME=20 };
 static const char *handling_error(int a,int j){
     struct Thing *t=arc_person(a);
-    if(!t || !arc_active() || t->Health<=0 || (t->Flag&TngF_InVehicle))return "MANUTENZIONE DISPONIBILE A PIEDI";
+    const char *restriction=service_restriction(t);
+    if(restriction)return restriction;
     if(t->U.UPerson.CurrentWeapon!=bench_types[j] || !arm_amount(a,bench_types[j]))return "SELEZIONA L'ARMA IN MANO";
     return NULL;
 }

@@ -164,6 +164,62 @@
     agent->U.UPerson.Energy=544;drive_pulse(0,agent);
     CHECK(bus[0].online==31 && agent->U.UPerson.Energy==500);
     arc_key(SDLK_b);CHECK(!bus[0].reserve_mode && drive_margin(0,agent)==400);
+    {
+        struct Thing original=*agent;
+        Bus previous=bus[0];
+        int id=staff_id(0),saved_lab=clinic_lab,saved_zone=clinic_zone;
+        Augment requests=aug[id];
+        Anatomy prior=*body_of(0);
+        *body_of(0)=(Anatomy){0};
+        clinic_lab=0;clinic_zone=MODGRP_CHEST;
+        const int caps[]={1000,1536,2048,2560,32255};
+        for(int i=0;i<5;i++)for(int mode=0;mode<3;mode++){
+            bus[0]=(Bus){.reserve_mode=mode};
+            agent->U.UPerson.MaxEnergy=caps[i];
+            int minimum=drive_reserve(0,agent),target=caps[i]*reserve_pct[mode];
+            CHECK(minimum*100>=target && (minimum-1)*100<target);
+            agent->U.UPerson.Energy=minimum-1;
+            CHECK(!drive_margin(0,agent));
+        }
+        agent->U.UPerson.MaxEnergy=1536;
+        agent->U.UPerson.UMod.Mods=1<<6;
+        aug[id]=(Augment){.enabled=4};
+        bus[0]=(Bus){0};
+        agent->U.UPerson.Energy=161;
+        preview=plan_after_ticks(0,agent,ticks_to_pulse(0));
+        CHECK(drive_reserve(0,agent)==154 && drive_margin(0,agent)==7);
+        CHECK(!preview.mask && !preview.cost && preview.demand==8);
+        arc_draw();
+        CHECK(arc_buf[60][483]==arc_rgb[254]);
+        SDL_Surface *reserve=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+        CHECK(reserve && !SDL_SaveBMP(reserve,"clinica-riserva.bmp"));
+        SDL_FreeSurface(reserve);
+        drive_pulse(0,agent);
+        CHECK(!bus[0].online && agent->U.UPerson.Energy==161);
+        agent->U.UPerson.Energy=162;
+        drive_pulse(0,agent);
+        CHECK(bus[0].online==4 && agent->U.UPerson.Energy==154);
+        // Chest priority, isolation and a one-shot restart share the same floor.
+        agent->U.UPerson.UMod.Mods|=1;
+        aug[id].enabled=5;
+        for(int mode=0;mode<3;mode++){
+            for(int enough=0;enough<=1;enough++){
+                bus[0]=(Bus){.priority=mode==0?3:0,.solo=mode?3:0,.standby=mode==2,.one_pulse=mode==2};
+                agent->U.UPerson.Energy=161+enough;
+                preview=pulse_plan(0,agent);
+                CHECK(preview.cost==8*enough && preview.mask==4*enough);
+                drive_pulse(0,agent);
+                CHECK(bus[0].online==4u*enough && agent->U.UPerson.Energy==(enough?154:161));
+                CHECK(!bus[0].one_pulse && bus[0].standby==(mode==2));
+            }
+        }
+        agent->U.UPerson.Energy=153;
+        clinic_lab=1;arc_draw();
+        CHECK(arc_buf[60][483]==arc_rgb[222] && agent->U.UPerson.Energy==153);
+        *agent=original;bus[0]=previous;aug[id]=requests;*body_of(0)=prior;
+        clinic_lab=saved_lab;clinic_zone=saved_zone;
+        fprintf(stderr,"GL cyber whole-unit reserves, threshold, priority, isolation and single pulse checked\n");
+    }
     clinic_zone=MODGRP_LEGS;
     {
         int tab=arc_tab,slot=staff_fault_slot,dirty=arc_dirty;

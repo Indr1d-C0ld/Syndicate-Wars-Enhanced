@@ -223,8 +223,12 @@ static void draw_clinic(void){
     if(power_controls(a))draw_power_controls(a,z);
     label(230,49,2,15,"%.19s",callsign(a));
     struct Thing *t=arc_person(a);
-    if(t)label(483,53,1,142,"ENERGIA %d / %d",t->U.UPerson.Energy,t->U.UPerson.MaxEnergy);
-    else label(482,53,1,254,"CREDITI %ld",ingame.Credits);
+    if(t){
+        int minimum=drive_reserve(a,t);
+        label(483,49,1,142,"ENERGIA %d / %d",t->U.UPerson.Energy,t->U.UPerson.MaxEnergy);
+        label(483,60,1,t->U.UPerson.Energy<minimum?222:254,"RISERVA %d%%  MIN %d",
+            reserve_pct[bus[a].reserve_mode],minimum);
+    }else label(482,53,1,254,"CREDITI %ld",ingame.Credits);
     Anatomy *p=body_of(a);
     int h=clinic_color(a,z);
     ink(230,214,393,96,33);ink(230,214,3,96,h+12);

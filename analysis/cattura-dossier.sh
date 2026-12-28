@@ -26,6 +26,7 @@ ffmpeg -y -loglevel error -start_number 143 -i "$dir/dossier-%03d.bmp" -vf 'vfli
 grep -q '^GL cyber clinic' "$log"
 ffmpeg -y -loglevel error -i "$dir/confronto-cure.bmp" -frames:v 1 grafica/dossier-confronto-cure.png
 ffmpeg -y -loglevel error -i "$dir/fisioterapia.bmp" -frames:v 1 grafica/dossier-fisioterapia.png
+ffmpeg -y -loglevel error -i "$dir/clinica-riserva.bmp" -frames:v 1 grafica/dossier-riserva.png
 ffmpeg -y -loglevel error -i "$dir/avviso-carriera.bmp" -frames:v 1 grafica/dossier-avviso-carriera.png
 ffmpeg -y -loglevel error -i "$dir/clinica-016.bmp" -vf vflip -frames:v 1 grafica/dossier-sospensione.png
 ffmpeg -y -loglevel error -i "$dir/clinica-037.bmp" -vf vflip -frames:v 1 grafica/dossier-innesti.png
@@ -33,6 +34,8 @@ ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/clinica-%03d
 grep -q '^GL workshop six weapons' "$log"
 ffmpeg -y -loglevel error -i "$dir/officina-revisione.bmp" -frames:v 1 grafica/dossier-revisione.png
 ffmpeg -y -loglevel error -i "$dir/officina-parziale.bmp" -frames:v 1 grafica/dossier-parziale.png
+ffmpeg -y -loglevel error -i "$dir/officina-consultazione.bmp" -frames:v 1 grafica/dossier-consultazione.png
+ffmpeg -y -loglevel error -i "$dir/officina-carica.bmp" -frames:v 1 grafica/dossier-carica.png
 ffmpeg -y -loglevel error -i "$dir/officina-075.bmp" -vf vflip -frames:v 1 grafica/dossier-ripresa.png
 ffmpeg -y -loglevel error -i "$dir/officina-002.bmp" -vf vflip -frames:v 1 grafica/dossier-officina.png
 ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/officina-%03d.bmp" -frames:v 80 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 9 -movflags +faststart grafica/dossier-officina.mp4

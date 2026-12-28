@@ -84,6 +84,30 @@ int main(void){
     assert(gap_count==1 && !tactical_pass(a,1,1,0,30));
     assert(!retreats[3].start && !braces[3].strong && !tactical_trigger(guard));
     guard->Flag2&=~TgF2_KnockedOut;
+    {
+        unsigned saved=env_tick;
+        env_tick=200;
+        Retreat first={0},alternate={0},again={0};
+        seek_flank(guard,gaps,&first);assert(first.go);
+        int side=city_index(first.x,first.z),step=city_index(1200,1312);
+        assert(side!=step);
+        street[side].fire=street[step].fire=env_tick-burn_time()+1;
+        seek_flank(guard,gaps,&alternate);
+        assert(alternate.go && alternate.side==-first.side);
+        int mx=0,mz=0;
+        first.start=env_tick;
+        retreat_motion(guard,&first,0,&mx,&mz);
+        assert(!first.start && !mx && !mz);
+        env_tick++;
+        seek_flank(guard,gaps,&again);
+        assert(again.go && again.side==first.side);
+        again.start=env_tick;
+        retreat_motion(guard,&again,0,&mx,&mz);
+        assert(again.start && !mx && mz==12*256);
+        street[side].fire=street[step].fire=0;
+        env_tick=saved;
+        puts("PASS flanking and retreat resume on the first turn without flames");
+    }
     alert_gap(gaps,0,1);
     assert(!retreats[2].start && !retreats[4].start && !retreats[5].start && !retreats[6].start);
     assert(retreats[3].start && retreats[3].go && braces[3].strong && tactical_trigger(guard)<0);

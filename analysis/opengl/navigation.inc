@@ -21,10 +21,51 @@ static float nav_dist(NavPoint a,NavPoint b){return hypotf(a.x-b.x,a.z-b.z);}
 static int nav_safe(NavPoint a){
     if(a.x<256 || a.z<256 || a.x>=32512 || a.z>=32512)return 0;
     int k=city_index(a.x,a.z);
-    return street_open(k) && !street[k].fire;
+    return street_walkable(k);
+}
+// A solid wall anywhere along the segment blocks it, even past an open gap.
+// Return -1 for a barrier, 0 for open ground or the last crossed portal.
+static int wall_passage(NavPoint a,NavPoint b,int floor,int radius){
+    float dx=b.x-a.x,dz=b.z-a.z;
+    int portal=0;
+    int x0=(int)SDL_min(a.x,b.x)>>8,x1=(int)SDL_max(a.x,b.x)>>8;
+    int z0=(int)SDL_min(a.z,b.z)>>8,z1=(int)SDL_max(a.z,b.z)>>8;
+    for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++){
+        int k=game_my_big_map[z*128+x].ColHead;
+        for(int n=0;k && n<128;n++){
+            if(k>=next_vects_list || !game_col_vects_list)return -1;
+            struct ColVectList link=game_col_vects_list[k];
+            k=link.NextColList&32767;
+            if(link.NextColList&32768)continue;
+            if(!link.Vect || link.Vect>=next_col_vect || !game_col_vects)return -1;
+            struct ColVect c=game_col_vects[link.Vect];
+            float tx=c.X2-c.X1,tz=c.Z2-c.Z1,den=dx*tz-dz*tx;
+            if(fabsf(den)<.001f || abs(c.Y1-floor)>=208)continue;
+            float u=((c.X1-a.x)*tz-(c.Z1-a.z)*tx)/den;
+            float v=((c.X1-a.x)*dz-(c.Z1-a.z)*dx)/den;
+            if(u<0 || u>1 || v<0 || v>1)continue;
+            int open=0;
+            for(unsigned j=0;j<gap_count;j++){
+                Gap *g=gaps+j;
+                if(g->vector==link.Vect && g->owner==link.Object && env_tick>=g->ready &&
+                   fabsf(g->p.y-floor)<=52 && gap_live(g) &&
+                   gap_cut(g,a.x,a.z,dx,dz,radius)){open=j+1;break;}
+            }
+            if(!open)return -1;
+            portal=open;
+        }
+    }
+    return portal;
+}
+static int street_fire_path(int from,int to){
+    NavPoint a={(from%128)*256+128,(from/128)*256+128};
+    NavPoint b={(to%128)*256+128,(to/128)*256+128};
+    // A spark crosses the cell boundary at ground level without needing
+    // shoulder clearance. Never use nav_safe here: the source is on fire.
+    int floor=ground_height((a.x+b.x)*.5f,(a.z+b.z)*.5f);
+    return wall_passage(a,b,floor,0)>=0;
 }
 // Return the traversal cost, including rubble, and the crossed portal if any.
-// Query all links in the swept rectangle, even after finding an open wall.
 static float nav_edge(struct Thing *t,NavPoint a,NavPoint b,int *portal){
     float dx=b.x-a.x,dz=b.z-a.z,d=hypotf(dx,dz);
     *portal=0;
@@ -60,33 +101,9 @@ static float nav_edge(struct Thing *t,NavPoint a,NavPoint b,int *portal){
             if(deflect(a.x-s->stop.x,a.z-s->stop.z,42+s->radius,&vx,&vz))return -1;
         }
     }
-    int x0=(int)SDL_min(a.x,b.x)>>8,x1=(int)SDL_max(a.x,b.x)>>8;
-    int z0=(int)SDL_min(a.z,b.z)>>8,z1=(int)SDL_max(a.z,b.z)>>8;
-    for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++){
-        int k=game_my_big_map[z*128+x].ColHead;
-        for(int n=0;k && n<128;n++){
-            if(k>=next_vects_list || !game_col_vects_list)return -1;
-            struct ColVectList link=game_col_vects_list[k];
-            k=link.NextColList&32767;
-            if(link.NextColList&32768)continue;
-            if(!link.Vect || link.Vect>=next_col_vect || !game_col_vects)return -1;
-            struct ColVect c=game_col_vects[link.Vect];
-            float tx=c.X2-c.X1,tz=c.Z2-c.Z1,den=dx*tz-dz*tx;
-            if(fabsf(den)<.001f || abs(c.Y1-floor)>=208)continue;
-            float u=((c.X1-a.x)*tz-(c.Z1-a.z)*tx)/den;
-            float v=((c.X1-a.x)*dz-(c.Z1-a.z)*dx)/den;
-            if(u<0 || u>1 || v<0 || v>1)continue;
-            int open=0;
-            for(unsigned j=0;j<gap_count;j++){
-                Gap *g=gaps+j;
-                if(g->vector==link.Vect && g->owner==link.Object && env_tick>=g->ready &&
-                   fabsf(g->p.y-floor)<=52 && gap_live(g) &&
-                   gap_cut(g,a.x,a.z,dx,dz,SDL_max(48,t->Radius)+6)){open=j+1;break;}
-            }
-            if(!open)return -1;
-            *portal=open;
-        }
-    }
+    int crossing=wall_passage(a,b,floor,SDL_max(48,t->Radius)+6);
+    if(crossing<0)return -1;
+    *portal=crossing;
     return d*(1+1.6f*rough/samples);
 }
 typedef struct {NavPoint p;float cost,estimate;int prev,via,closed;} NavNode;

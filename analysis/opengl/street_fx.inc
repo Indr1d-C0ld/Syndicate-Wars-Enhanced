@@ -71,7 +71,7 @@ static void prepare_street(void){
         int depth=SDL_clamp(128+p.Depth/48,2,255);
         fx_depth=depth;
         float age=env_tick-s->fire;
-        float burn=s->fire?SDL_clamp((burn_time()-age)/14.f,0.f,1.f):0.f;
+        float burn=street_burning(k)?SDL_clamp((burn_time()-age)/14.f,0.f,1.f):0.f;
         mote(p.X,p.Y,size*.94f,size*.49f,0,0,k%81,0x231e21,.84f);
         if(s->burst || burn>0)leave_mark(x,y,z,FIRE_FX);
         if(s->rubble){

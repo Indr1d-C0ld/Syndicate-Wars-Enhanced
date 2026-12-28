@@ -95,6 +95,88 @@
         bench_click(SDL_BUTTON_LEFT,368,316);bench_click(SDL_BUTTON_LEFT,622,316);
         bench_click(SDL_BUTTON_LEFT,18,317);bench_click(SDL_BUTTON_LEFT,18,293);
         CHECK(!s->delay && service_time(0,j,2)==combined);
+        {
+            struct Thing prior=*agent;
+            GunCycle ready=*s;
+            Tuning original=*g;
+            agent->Flag|=TngF_TriggerUse;
+            CHECK(shot_charge(agent)<0 && service_time(0,j,2)==combined);
+            if(j>=3){
+                agent->Flag|=TngF_WepCharging;
+                agent->U.UPerson.Energy=480;agent->U.UPerson.MaxEnergy=1000;
+                for(int tick=0;tick<=16;tick++){
+                    agent->U.UPerson.WeaponTimer=tick;
+                    CHECK(shot_charge(agent)==SDL_min(tick,15));
+                    CHECK(!service_time(0,j,0) && !service_time(0,j,1) && !service_time(0,j,2));
+                }
+                agent->U.UPerson.WeaponTimer=11;
+                bench_cursor=0;arc_key(SDLK_u);
+                CHECK(bench_cursor==j);
+                for(int i=0;i<3;i++){
+                    arc_key(service_buttons[i].key);
+                    bench_click(SDL_BUTTON_LEFT,service_buttons[i].x,294);
+                    CHECK(!memcmp(&ready,s,sizeof ready) && !memcmp(&original,g,sizeof original));
+                }
+                arc_tick=2;arc_frame();draw_workshop();
+                for(int i=0;i<15;i++)CHECK(arc_buf[261][452+10*i]==arc_rgb[i<11?254:38]);
+                if(j==3){
+                    SDL_Surface *view=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+                    CHECK(view && SDL_SaveBMP(view,"officina-carica.bmp")==0);
+                    SDL_FreeSurface(view);
+                }
+                CHECK(agent->U.UPerson.Energy==480 && agent->U.UPerson.WeaponTimer==11 && (agent->Flag&TngF_TriggerUse));
+                agent->Flag&=~TngF_TriggerUse;
+                arc_key(SDLK_f);CHECK(!s->delay && shot_charge(agent)==11);
+                workshop_fired(agent,bench_types[j]);
+                agent->Flag&=~TngF_WepCharging;
+                CHECK(s->used==ready.used+1 && s->heat==ready.heat+heat_gain(j,*g));
+                CHECK(shot_charge(agent)<0 && service_time(0,j,2)==combined);
+                bench_click(SDL_BUTTON_LEFT,372,294);
+                CHECK(s->delay==VENT_EARLY_TIME && s->feed_after_vent);
+            }
+            *agent=prior;*s=ready;*g=original;
+        }
+        for(int state=0;state<2;state++){
+            GunCycle ready=*s;
+            unsigned flag=state?TgF2_ExistsOffMap:TgF2_KnockedOut;
+            agent->Flag2|=flag;
+            bench_cursor=(j+1)%BENCH_COUNT;arc_key(SDLK_u);
+            CHECK(bench_cursor==j && bench_in_hand(0)==j && handling_error(0,j));
+            for(int i=0;i<3;i++){
+                CHECK(!service_time(0,j,i));
+                arc_key(service_buttons[i].key);
+                CHECK(!memcmp(s,&ready,sizeof ready));
+                bench_click(SDL_BUTTON_LEFT,service_buttons[i].x,294);
+                CHECK(!memcmp(s,&ready,sizeof ready));
+            }
+            workshop_step(0);
+            CHECK(s->heat==ready.heat-cooling_rate(0,j,*g) && s->used==ready.used && !s->delay);
+            for(int queued=0;queued<2;queued++){
+                agent->Flag2&=~flag;
+                *s=ready;
+                arc_key(queued?SDLK_c:SDLK_v);
+                CHECK(can_queue_reload(0,j) && s->feed_after_vent==queued);
+                Uint32 last=hands[agent->ThingOffset].start;
+                CHECK(service_frame(agent,bench_types[j])==0);
+                hands[agent->ThingOffset].start=last;
+                agent->Flag2|=flag;
+                CHECK(service_frame(agent,bench_types[j])<0 && hands[agent->ThingOffset].start==last);
+                GunCycle pending=*s;
+                arc_key(SDLK_q);CHECK(!can_queue_reload(0,j) && !memcmp(s,&pending,sizeof pending));
+                bench_click(SDL_BUTTON_LEFT,412,158);CHECK(!memcmp(s,&pending,sizeof pending));
+                if(j==1 && queued && !state){
+                    arc_tick=2;arc_frame();draw_workshop();
+                    SDL_Surface *view=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+                    CHECK(view && SDL_SaveBMP(view,"officina-consultazione.bmp")==0);
+                    SDL_FreeSurface(view);
+                }
+                for(int step=0;step<(queued?combined:VENT_EARLY_TIME);step++)workshop_step(0);
+                CHECK(!s->delay && !s->feed_after_vent && s->used==(queued?0:ready.used));
+            }
+            agent->Flag2&=~flag;
+            *s=ready;
+            CHECK(service_time(0,j,2)==combined && g->wear==230);
+        }
         for(int i=0;i<3;i++){
             GunCycle original=*s;
             ServiceForecast plan=preview_service(0,j,service_buttons[i].key);
@@ -273,4 +355,6 @@
     arc_key(SDLK_t);CHECK(!bench_confirm && !arc_shop());
     tuning(0,0)->wear=0;arc_tab=2;
     fprintf(stderr,"GL workshop six weapons, loads, heat, manual venting, automatic and manual feed, stoppages, single, priority and batch repairs and persistence checked\n");
+    fprintf(stderr,"GL workshop unconscious and off-map agents, inspection, manual controls, passive service and recovery checked\n");
+    fprintf(stderr,"GL workshop three energy weapons, charge meter, service lock through trigger release and normal fire checked\n");
 }

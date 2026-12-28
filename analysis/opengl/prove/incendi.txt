@@ -1,0 +1,47 @@
+./verifica-macerie.sh
+PASS street fire checks both cells, passable edges, height, live breach and second wall
+PASS intact panel protects charged street, open gap transmits fire, dry and rainy wind fallback
+PASS street reopens at 92, rubble remains, reignition blocked for 50 turns
+PASS street reopens at 48, rubble remains, reignition blocked for 50 turns
+PASS street reopens at 60, rubble remains, reignition blocked for 50 turns
+Verifica macerie superata
+./verifica-tattica.sh
+PASS flanking and retreat resume on the first turn without flames
+PASS wounded defender takes the first extinguished exit while both other cells still burn
+SWFX_VGA_TEST=1 SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./verifica-gl.sh 960x540 ambiente
+GL street paths clear=25637 blocked=3505 asymmetric=0
+GL street frame=120 fires=7 piles=5 blasts=2 wind=3
+GL city frame=120 tick=45 live=7 spread=6 bursts=4 steps=13054 slow=8 weather=1
+GL VGA frame=120 changed=422360 colors=160 outside=0 HUD mismatches=0 lamps=8 sparks=28
+GL street frame=180 fires=7 piles=5 blasts=0 wind=3
+GL city frame=180 tick=67 live=7 spread=6 bursts=4 steps=19583 slow=8 weather=1
+GL VGA frame=180 changed=418882 colors=161 outside=0 HUD mismatches=0 lamps=7 sparks=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL street frame=240 fires=7 piles=5 blasts=0 wind=1
+GL city frame=240 tick=88 live=7 spread=6 bursts=4 steps=25817 slow=8 weather=1
+GL VGA frame=240 changed=419045 colors=165 outside=0 HUD mismatches=0 lamps=7 sparks=0
+SWFX_VGA_TEST=1 SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./verifica-gl.sh 1280x720 ambiente
+GL street paths clear=25637 blocked=3505 asymmetric=0
+GL street frame=120 fires=7 piles=5 blasts=0 wind=3
+GL city frame=120 tick=60 live=7 spread=6 bursts=4 steps=17506 slow=8 weather=1
+GL VGA frame=120 changed=759492 colors=165 outside=0 HUD mismatches=0 lamps=7 sparks=0
+GL street frame=180 fires=7 piles=5 blasts=0 wind=1
+GL city frame=180 tick=90 live=7 spread=6 bursts=4 steps=26410 slow=8 weather=1
+GL VGA frame=180 changed=759597 colors=169 outside=0 HUD mismatches=0 lamps=7 sparks=0
+GL street cooling tick=99 age=91 burning=1 walkable=0 rubble=1
+GL street cooling tick=100 age=92 burning=0 walkable=1 rubble=1
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL street frame=240 fires=4 piles=5 blasts=0 wind=0
+GL city frame=240 tick=120 live=4 spread=6 bursts=4 steps=35313 slow=8 weather=1
+GL VGA frame=240 changed=759574 colors=135 outside=0 HUD mismatches=0 lamps=4 sparks=0
+SWFX_TACTICAL_TEST=1 ./verifica-gl.sh 960x540 riparo
+GL London walls=12 pass=9 flank=12 other=3
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL VGA frame=240 changed=435348 colors=134 outside=0 HUD mismatches=0 lamps=0 sparks=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 ./verifica-gl.sh 1280x720 riparo
+GL formation actor=28 sector=0 travel=222 remaining=2 prints=29
+GL formation actor=14 sector=2 travel=492 remaining=6 prints=29
+GL formation actor=47 sector=1 travel=750 remaining=9 prints=29
+GL formation actor=49 sector=3 travel=952 remaining=0 prints=29
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL VGA frame=240 changed=787699 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0

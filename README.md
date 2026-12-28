@@ -34,6 +34,12 @@ Uzi, minigun and long-range rifle shots lose energy as they travel. The impact a
 
 **Try it in London.** Perforate two nearby points low on the same long wall. Wait for the panel to release, then give a ground-level move order beyond the opening. Leave some room between the aim points. Hitting the same hole repeatedly will not widen it. Narrow cuts can admit bullets while stopping a larger character.
 
+**Street fires and breaches.** With `--ambiente`, an intact wall can keep fire away from a charged installation across the street. Opening a gap may give both your team and the flames a new route. Each burning cell tries to spread once, after 12 simulation turns. The wind sets the order of the four neighbouring cells. If a wall blocks one direction the fire tries another, reaching up to two cells, or one in rain. A breach must already be open where the line between cell centres crosses the wall. A spark needs less room than an agent. [Street fire in London](analysis/grafica/vga-incendio-strada.png) · [Test results](analysis/opengl/prove/incendi.txt)
+
+**Moving after a fire.** On the first turn without flames, the route planner and retreating guards can use that patch of street again. Each patch burns for 48 turns in rain, 60 in snow or 92 in dry weather. The dark mark remains for another 50 turns and prevents immediate reignition. Loose rubble still slows movement and solid slabs can block the way. A secondary pressure wave leaves a building at least one health point. A prolonged fire can still bring down a weakened structure.
+
+![London street at turns 90 and 120, with seven burning patches on the left and four on the right](analysis/grafica/vga-riapertura.png)
+
 [Ballistics clip](analysis/grafica/coperture.mp4) · [Retreat drill](analysis/grafica/tattica.mp4) · [Encirclement drill](analysis/grafica/aggiramento.mp4)
 
 ### Routes, flanking and coordination
@@ -112,6 +118,10 @@ The squad page holds three loadout plans for each of four positions. Buying equi
 
 In the minigun example at 69% heat, cooling takes 20 steps and gives an estimated eight shots. Reloading takes 30 steps and gives nine. Combining both takes 50 steps and gives ten. These estimates assume the current cooling bonuses stay active throughout service and no cooling occurs between shots.
 
+**[Inspection only](analysis/grafica/dossier-consultazione.png).** If the agent is unconscious or off the map, you can still inspect weapons and press **U** to find the one in hand. The line below the weapon panel explains why **F**, **V**, **C** and **Q** are unavailable. Heat continues to dissipate. Work already in progress, including a queued reload, continues without playing handling animations. Once the agent is active and on foot again, you can resume servicing the weapon in hand.
+
+**[Charging a shot](analysis/grafica/dossier-carica.png).** When a laser, electrolaser or beam weapon is charging, press **U** in **05 Officina** to see the charge on a 15-segment meter alongside the agent’s remaining energy. The Dossier pauses the action. Press **Esc** to return to the mission and finish the shot. **F**, **V** and **C** stay unavailable until the game resolves the shot, even if you have already released the trigger. Checking the meter costs no energy and leaves the charge intact. Holding the trigger on an automatic weapon still allows normal servicing.
+
 **Tactical reload.** Before leaving cover, open **05 Officina** in a mission, select the weapon marked **USO** and press **F**. The magazine or cell refills after the normal reload time shown in simulation steps. An extended magazine adds seven steps. The countdown runs when play resumes, so the agent cannot fire that weapon immediately. Reloading requires an agent on foot and a partially used weapon. It cannot interrupt cooling or clear a jam. Automatic reload remains available.
 
 **Early cooling.** At 60% heat or above, select the weapon marked **USO** in Officina and press **V** while on foot. The weapon stops firing for 20 simulation steps and finishes at or below 17.5% heat. Use a lull in combat to avoid the automatic 32-step shutdown at 100%. Cooling leaves ammunition, wear and accumulated jam risk unchanged. It cannot interrupt another action on the weapon.
@@ -162,6 +172,10 @@ Designs are shared across the campaign. Research stages cost 1, 3 and 5 componen
 **Field diagnostics.** A power check runs every 16 simulation steps and protects 10% of maximum energy by default. ON indicates a request. ATTIVO means the circuit actually received power. A circuit can also be in recovery, waiting for energy or temporarily disabled. Electrical hits on installed neural hardware can interrupt neighbouring circuits. Ion filtering applies to electrical interference. Neither camouflage nor soft steps changes enemy detection.
 
 **Adjustable reserve.** During a mission, press **B** in Innesti to cycle through 10%, 25% and 50% of maximum energy. Each agent starts at 10% every mission. Raise the reserve to keep energy available for weapons. With 270 energy out of 1,000 and a 25% reserve, implants can spend up to 20, including the priority circuit. The preview updates immediately and the next pulse uses the new limit. Other equipment can still draw on the reserve.
+
+**Reading the minimum.** In a mission, **MIN** below the energy gauge shows how many whole units the implants must leave available. The game rounds the reserve up. With 1,536 capacity, a 10% reserve protects 154 units. At 161 energy a level-one chest circuit that needs 8 waits. At 162 it can run and leave exactly 154. The same limit applies to priority, isolation and a single pulse. If another device draws energy below this minimum, the reserve indicator turns orange and the implants wait.
+
+![Chest circuit waiting with 161 energy, 154 reserved and 7 available for an 8-unit pulse](analysis/grafica/dossier-riserva.png)
 
 **Emergency power.** During a mission, select an enabled circuit in Innesti and press P. If the whole bank would drain the selected reserve, only that circuit and its attached modules can draw power. The energy margin and the cost of the selected circuit are shown separately. A damaged or unaffordable circuit stays off. In group mode, the full bank resumes automatically when there is enough energy. Press P again to clear the priority. Each agent starts a new mission with no priority.
 
@@ -392,6 +406,12 @@ Per uno schermo grande puoi avviare `./avvia-gl.sh --vga --ambiente 1920x1080 --
 
 Con `--ambiente` prova a perforare due punti vicini alla base dello stesso muro lungo. Lascia un intervallo tra gli impatti. I colpi successivi attraverso lo stesso foro non lo allargano. Attendi il distacco del pannello, poi assegna un punto di arrivo a terra oltre la breccia. Un’apertura utile per il tiro può essere ancora troppo stretta per attraversarla.
 
+**Incendi stradali e brecce.** Con `--ambiente` un muro intatto può proteggere dalle fiamme un impianto carico sull’altro lato. Una breccia può aprire una strada sia alla squadra sia al fuoco. Ogni cella in fiamme tenta di propagare l’incendio una sola volta, dopo 12 turni di simulazione. Il vento stabilisce l’ordine delle quattro celle vicine. Se trova un muro, il fuoco cerca un’altra direzione e può raggiungere fino a due celle, una sola sotto la pioggia. La breccia deve essere già aperta dove la linea fra i centri delle celle incontra la parete. A una scintilla basta meno spazio che a un agente. [Incendio stradale a Londra](analysis/grafica/vga-incendio-strada.png) · [Risultati delle prove](analysis/opengl/prove/incendi.txt)
+
+**Passaggio dopo un incendio.** Dal primo turno senza fiamme, il pianificatore e le guardie in ritirata possono tornare a usare quel tratto di strada. Ogni cella brucia per 48 turni sotto la pioggia, 60 sulla neve o 92 all’asciutto. La traccia scura resta per altri 50 turni e impedisce la riaccensione immediata. Le macerie rallentano ancora il passo e le lastre possono chiudere il passaggio. Un’onda di pressione secondaria lascia all’edificio almeno un punto di salute. Un incendio prolungato può comunque far crollare una struttura indebolita.
+
+![Strada di Londra ai turni 90 e 120, con sette focolai a sinistra e quattro a destra](analysis/grafica/vga-riapertura.png)
+
 Uzi, minigun e fucile di precisione perdono energia con la distanza. Materiali, angolo e munizioni cambiano la risposta della superficie. I vetri producono schegge e i colpi possono rimbalzare. Un secondo urto da crollo entro 48 turni provoca il 50% di danni aggiuntivi su edifici standard con al massimo il 75% di salute. L’onda secondaria conserva almeno un punto di salute.
 
 La ricerca locale A* considera brecce, pendenze, fuoco, arredi caduti e lastre atterrate.
@@ -464,6 +484,10 @@ A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle
 
 Nell’esempio della minigun al 69% di calore, il raffreddamento richiede 20 passi e permette una raffica stimata di otto colpi. Con la sola ricarica bastano 30 passi per nove colpi. Combinando le due operazioni servono 50 passi per dieci colpi. La stima presuppone che i bonus di raffreddamento restino attivi durante la manutenzione e che tra i colpi non ci sia dissipazione.
 
+**[Officina in sola consultazione](analysis/grafica/dossier-consultazione.png).** Se l’agente è privo di sensi o fuori mappa, puoi ancora ispezionare le armi e premere **U** per trovare quella in mano. La riga sotto il pannello spiega perché i comandi **F**, **V**, **C** e **Q** sono sospesi. Il calore continua a scendere e gli interventi già avviati, compresa una ricarica in coda, proseguono senza mostrare gesti di manutenzione. Quando l’agente torna operativo a piedi, puoi di nuovo intervenire sull’arma impugnata.
+
+**[Colpo in carica](analysis/grafica/dossier-carica.png).** Quando un laser, un elettrolaser o un fascio sta caricando un colpo, premi **U** in **05 Officina** per leggere la carica su una barra di 15 segmenti e controllare l’energia rimasta all’agente. Il Dossier mette in pausa l’azione. Premi **Esc** per tornare in missione e completare il tiro. **F**, **V** e **C** restano sospesi finché il gioco non ha elaborato lo sparo, anche se hai già rilasciato il grilletto. Consultare la barra conserva la carica e non costa energia. Sulle armi automatiche puoi ancora avviare la manutenzione tenendo premuto il grilletto.
+
 **Ricarica tattica.** Prima di lasciare un riparo, apri **05 Officina** in missione, seleziona l’arma contrassegnata da **USO** e premi **F**. Il caricatore o la cella si riempie dopo il normale tempo di ricarica indicato in passi di simulazione. Il caricatore maggiorato aggiunge sette passi. Il conto alla rovescia parte alla ripresa del gioco e nel frattempo l’arma resta bloccata. L’agente deve essere a piedi e aver già sparato con quell’arma. La ricarica non interrompe il raffreddamento e non risolve gli inceppamenti. La ricarica automatica resta disponibile.
 
 **Raffreddamento anticipato.** Dal 60% di calore, se l’agente è a piedi, seleziona l’arma contrassegnata da **USO** in Officina e premi **V**. L’arma resta bloccata per 20 passi di simulazione e alla fine il calore scende al 17,5% o meno. Puoi così sfruttare una pausa nel combattimento per evitare il blocco automatico di 32 passi al 100%. Restano invariati munizioni, usura e rischio di inceppamento accumulato. Il comando non interrompe altre operazioni sull’arma.
@@ -495,6 +519,10 @@ Apri il criolaboratorio e seleziona **04 Innesti**. I cinque circuiti nativi ali
 **Priorità energetica.** In missione seleziona un circuito richiesto e premi P. Se alimentare tutti gli innesti intaccherebbe la riserva, il sistema prova ad alimentare soltanto la zona prioritaria e i moduli collegati. Il margine mostra l’energia disponibile oltre la riserva. Un circuito guasto o troppo costoso resta spento. In modalità gruppo, appena torna energia sufficiente si riattivano tutti i circuiti richiesti e pronti. Premi di nuovo P per annullare la priorità. Ogni agente riparte senza priorità a inizio missione.
 
 **Riserva regolabile.** In missione premi **B** in Innesti per passare dal 10% al 25%, poi al 50% e di nuovo al 10%. La scelta vale per il singolo agente e si azzera a fine missione. Alza la soglia per conservare energia per le armi. Anche il circuito prioritario rispetta la soglia. Con capacità 1.000, energia 270 e riserva al 25%, restano 20 unità per gli innesti. Il margine cambia subito, il consumo dal prossimo impulso. La riserva limita solo gli innesti.
+
+**Come leggere il minimo.** In missione, sotto l’energia, **MIN** indica quante unità intere gli innesti devono lasciare disponibili. Il gioco arrotonda la riserva per eccesso. Con una capacità di 1.536, il 10% protegge 154 unità. A 161 il circuito toracico di livello 1, che ne richiede 8, resta in attesa. A 162 può attivarsi e lasciarne esattamente 154. Il limite vale anche per priorità, isolamento e impulso singolo. Se un altro dispositivo porta l’energia sotto questo minimo, la riserva diventa arancione e gli innesti restano in attesa.
+
+![Torace in attesa con 161 unità di energia, 154 riservate e 7 disponibili per un impulso da 8](analysis/grafica/dossier-riserva.png)
 
 **Alimentazione con il mouse.** In missione seleziona con un clic sinistro una zona in Innesti o un ramo in Moduli, poi usa i pulsanti sotto il pannello diagnostico. **P** assegna la priorità, **I** isola il circuito, **B** cambia la riserva e **S** sospende o riattiva l’alimentazione. **U** diventa disponibile durante la sospensione. I pulsanti evidenziati indicano le impostazioni attive. I pulsanti rimangono utilizzabili anche quando compare un avviso di salvataggio.
 

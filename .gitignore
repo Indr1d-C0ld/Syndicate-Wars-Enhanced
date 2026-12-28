@@ -36,6 +36,7 @@
 !/analysis/opengl/prove/coperture.txt
 !/analysis/opengl/prove/cyber.txt
 !/analysis/opengl/prove/dossier.txt
+!/analysis/opengl/prove/incendi.txt
 !/analysis/opengl/prove/meteo.txt
 !/analysis/opengl/prove/navigazione.txt
 !/analysis/opengl/prove/officina.txt
@@ -51,6 +52,8 @@
 !/analysis/grafica/officina-impatti.mp4
 !/analysis/grafica/tattica.mp4
 !/analysis/grafica/vga-anteprima.png
+!/analysis/grafica/vga-incendio-strada.png
+!/analysis/grafica/vga-riapertura.png
 !/analysis/grafica/vga-ruin-130.png
 !/analysis/grafica/vga-folla-dopo.png
 !/analysis/grafica/vga-tiro-062.png

@@ -61,7 +61,7 @@ static int touches_fire(PanelPoint p){
     if(reaction_test)return frames>=175 && frames<189 &&
         hypotf(p.x-fixture_origin.x,p.z-fixture_origin.z)<550;
     int k=city_index(p.x,p.z);
-    if(env_on && k && street[k].fire && env_tick-street[k].fire<(unsigned)burn_time() &&
+    if(env_on && k && street_burning(k) &&
         fabsf(p.y-ground_height(p.x,p.z))<92)return 1;
     for(int i=0;i<floor_fire_count;i++){
         PanelPoint a=floor_fires[i].pos;

@@ -7,11 +7,11 @@ static struct Thing pool[THINGS_LIMIT];
 struct Thing *things=pool;
 static struct MyMapElement test_map[128*128];
 struct MyMapElement *game_my_big_map=test_map;
-static struct ColVect obstacles[2];
-static struct ColVectList links[2];
+static struct ColVect obstacles[3];
+static struct ColVectList links[3];
 struct ColVect *game_col_vects=obstacles;
 struct ColVectList *game_col_vects_list=links;
-ushort next_col_vect=2,next_vects_list=2;
+ushort next_col_vect=3,next_vects_list=3;
 __typeof__(render_anim_turn) render_anim_turn;
 int alt_at_point(short x,short z){return 0;}
 TbBool floor_texture_is_fluid(ushort t){return 0;}
@@ -248,4 +248,6 @@ int main(void){
     clear_debris();assert(!wall_stress[3].turn);
     puts("PASS repeated structural shock, stress expiry and reset");
     test_street_falls();
+    test_street_fire();
+    test_street_burnout();
 }

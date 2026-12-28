@@ -30,9 +30,13 @@ static int bio_pose(const struct Thing *t){
 }
 typedef struct { int mask, cost, demand; } PulsePlan;
 static const int reserve_pct[]={10,25,50};
+// Energy is integral. Keep the smallest whole amount that meets the
+// selected percentage, including the native 1536 and 2048 energy banks.
+static int drive_reserve(int a,const struct Thing *t){
+    return (t->U.UPerson.MaxEnergy*reserve_pct[bus[a].reserve_mode]+99)/100;
+}
 static int drive_margin(int a,const struct Thing *t){
-    int floor_energy=t->U.UPerson.MaxEnergy*reserve_pct[bus[a].reserve_mode]/100;
-    return SDL_max(0,t->U.UPerson.Energy-floor_energy);
+    return SDL_max(0,t->U.UPerson.Energy-drive_reserve(a,t));
 }
 // Preview and simulation share the same eligibility, discount and reserve rules.
 static PulsePlan active_plan_after_ticks(int a,const struct Thing *t,int ticks){

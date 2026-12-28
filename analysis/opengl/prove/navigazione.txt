@@ -1,3 +1,4 @@
+PASS flanking and retreat resume on the first turn without flames
 PASS native collision scan preserves a second wall in either order
 PASS selective movement, width, floor, delayed entry, exit, network exclusion
 PASS inactive guards skip breach reaction, retreat and fire until recovery
@@ -13,6 +14,7 @@ sector 1 remaining 0 distance 1.8
 sector 2 remaining 0 distance 1.8
 sector 3 remaining 1 distance 4.6
 PASS routing around landed wreckage until expiry
+PASS wounded defender takes the first extinguished exit while both other cells still burn
 PASS wounded retreat ranks clear diagonals ahead of rubble, avoids fire and preserves straight ties
 PASS routed steps use collision displacement, preserve manual cadence and skip stationary turns
 PASS spatial stride spacing, split moves, side alternation and cornering
@@ -57,4 +59,9 @@ PASS first impact, agent 70 -> 58, shield 6 -> 0, car 65 -> 47, civilian fled on
 PASS car escapes heat, renewed exposure burns through chassis, single crash
 PASS actual resting footprint diverts walking, exit clear and street reopens
 PASS protected last HP, rain suppresses ignition, reset clears contact queue
+PASS street fire checks both cells, passable edges, height, live breach and second wall
+PASS intact panel protects charged street, open gap transmits fire, dry and rainy wind fallback
+PASS street reopens at 92, rubble remains, reignition blocked for 50 turns
+PASS street reopens at 48, rubble remains, reignition blocked for 50 turns
+PASS street reopens at 60, rubble remains, reignition blocked for 50 turns
 Verifica macerie superata
