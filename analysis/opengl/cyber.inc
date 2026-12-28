@@ -35,7 +35,7 @@ static int drive_margin(int a,const struct Thing *t){
     return SDL_max(0,t->U.UPerson.Energy-floor_energy);
 }
 // Preview and simulation share the same eligibility, discount and reserve rules.
-static PulsePlan plan_after_ticks(int a,const struct Thing *t,int ticks){
+static PulsePlan active_plan_after_ticks(int a,const struct Thing *t,int ticks){
     Bus *b=bus+a;
     Augment *c=aug+staff_id(a);
     int total=0,mask=0;
@@ -59,6 +59,9 @@ static PulsePlan plan_after_ticks(int a,const struct Thing *t,int ticks){
     if(!total || available<total)return (PulsePlan){0,0,demand};
     return (PulsePlan){mask,total,demand};
 }
+static PulsePlan plan_after_ticks(int a,const struct Thing *t,int ticks){
+    return bus[a].standby && !bus[a].one_pulse?(PulsePlan){0}:active_plan_after_ticks(a,t,ticks);
+}
 static PulsePlan pulse_plan(int a,const struct Thing *t){
     return plan_after_ticks(a,t,0);
 }
@@ -68,6 +71,8 @@ static int ticks_to_pulse(int a){
 }
 static void drive_pulse(int a,struct Thing *t){
     PulsePlan plan=pulse_plan(a,t);
+    // A missed opportunity must not trigger an unexpected later charge.
+    bus[a].one_pulse=0;
     bus[a].online=plan.mask;
     t->U.UPerson.Energy-=plan.cost;
 }
@@ -224,6 +229,20 @@ static void clinic_key(SDL_Keycode k){
     }
     if(k==SDLK_g){clinic_triage();return;}
     if(!arc_roster(arc_agent))return;
+    if(k==SDLK_s && arc_person(arc_agent)){
+        Bus *b=bus+arc_agent;
+        b->one_pulse=0;
+        b->standby=!b->standby;
+        arc_msg=b->standby?"SOSPENSIONE DAL PROSSIMO IMPULSO":"RIPRESA DAL PROSSIMO IMPULSO";
+        return;
+    }
+    if(k==SDLK_u && arc_person(arc_agent)){
+        Bus *b=bus+arc_agent;
+        if(!b->standby){arc_msg="PREMI S PER SOSPENDERE I CIRCUITI";return;}
+        b->one_pulse=!b->one_pulse;
+        arc_msg=b->one_pulse?"UN SOLO IMPULSO IN CODA":"IMPULSO SINGOLO ANNULLATO";
+        return;
+    }
     if(k==SDLK_b && arc_person(arc_agent)){
         Bus *b=bus+arc_agent;
         b->reserve_mode=(b->reserve_mode+1)%SDL_arraysize(reserve_pct);

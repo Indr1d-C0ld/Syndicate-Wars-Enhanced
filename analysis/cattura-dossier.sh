@@ -26,6 +26,7 @@ ffmpeg -y -loglevel error -start_number 143 -i "$dir/dossier-%03d.bmp" -vf 'vfli
 grep -q '^GL cyber clinic' "$log"
 ffmpeg -y -loglevel error -i "$dir/confronto-cure.bmp" -frames:v 1 grafica/dossier-confronto-cure.png
 ffmpeg -y -loglevel error -i "$dir/fisioterapia.bmp" -frames:v 1 grafica/dossier-fisioterapia.png
+ffmpeg -y -loglevel error -i "$dir/clinica-016.bmp" -vf vflip -frames:v 1 grafica/dossier-sospensione.png
 ffmpeg -y -loglevel error -i "$dir/clinica-037.bmp" -vf vflip -frames:v 1 grafica/dossier-innesti.png
 ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/clinica-%03d.bmp" -frames:v 80 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 9 -movflags +faststart grafica/dossier-innesti.mp4
 grep -q '^GL workshop six weapons' "$log"

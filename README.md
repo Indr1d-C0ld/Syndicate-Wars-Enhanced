@@ -147,6 +147,18 @@ Designs are shared across the campaign. Research stages cost 1, 3 and 5 componen
 
 **Emergency power.** During a mission, select an enabled circuit in Innesti and press P. If the whole bank would drain the selected reserve, only that circuit and its attached modules can draw power. The energy margin and the cost of the selected circuit are shown separately. A damaged or unaffordable circuit stays off. In group mode, the full bank resumes automatically when there is enough energy. Press P again to clear the priority. Each agent starts a new mission with no priority.
 
+**Power controls with the mouse.** In a mission, left-click a zone in Innesti or a branch in Moduli, then use the buttons below the diagnostic panel. **P** sets priority, **I** isolates the circuit, **B** cycles the reserve, and **S** suspends or resumes power. **U** becomes available on standby. Highlighted buttons show the current settings. If a profile warning occupies this row, use the keyboard shortcuts.
+
+**Switch a circuit directly.** During a mission, right-click a row in Innesti or Moduli to select it and toggle its circuit, just like pressing **Space**. Branches that share a circuit switch together. For example, turning off Eyes also cuts power to the neural branch. Switching off takes effect immediately and clears priority and isolation for that circuit. Switching on requests power at the next eligible pulse. Right-clicking the body diagram only selects a zone. In the cryo lab, right-clicking a row still opens the treatment comparison.
+
+**Circuit standby.** During a mission, open Innesti and press **S** to suspend all optional circuits for the selected agent at the next pulse. This saves energy while travelling, at the cost of temporarily losing effects such as ocular modes and movement bonuses. ON requests stay intact. You can adjust the reserve, priority and isolation while on standby. Press **S** again to resume at the next pulse using the current settings, subject to available energy and circuit health. Standby ends with the mission.
+
+**Restart preview.** While on standby, the Innesti zone list shows what would happen if you pressed **S** now. The **SE RIATTIVI** row shows the projected draw against demand at the next pulse, the energy left and whether the selected zone would receive power. Try changing the reserve or priority before restarting. The estimate uses current energy and accounts for faults and recovery timers that expire by that pulse. The preview itself draws no energy.
+
+![Circuit standby with a restart preview](analysis/grafica/dossier-sospensione.png)
+
+**Single pulse.** While on standby, press **U** in Innesti to allow just the next power check. Press **U** again to cancel or **S** to resume continuous operation. For a brief look in the dark, isolate the neural circuit with night vision and queue a pulse. Eligible circuits receive power for up to 16 simulation steps. The usual reserve, priority, isolation and fault rules apply. If the check cannot power anything, the request expires without a charge or an automatic retry.
+
 **Temporary isolation.** In the field, select an ON circuit in Innesti and press **I**. From the next pulse, only that circuit and its modules can draw energy. For example, keep night vision running while scouting without spending energy on leg servos. If the isolated circuit fails or cannot afford the pulse, all optional circuits stay off. Press **I** on a different ON circuit to switch, or on the same one to restore the group. Turning off the isolated circuit with Space also ends isolation. Isolation preserves ON requests and priority. Each agent starts every mission in group mode.
 
 **Power preview.** In the field, open Innesti and try different circuits while the game is paused. **IMPULSO TRA** counts simulation steps until the next power check. A `+` beside ON predicts power at that check and a `-` predicts standby. With 5 steps left, a circuit that clears a fault in 5 steps can already count towards demand. One needing 6 steps must wait. The two numbers after the countdown show projected cost and total demand, including any battery discount. For example, `9 / 44` with 109 energy and a reserve of 100 means only the priority circuit would run, leaving 100. The preview spends no energy. Conditions can change before the next pulse.
@@ -275,6 +287,8 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | F, then Enter in Innesti | Shorten recovery by one victory for 900 credits |
 | T, then Enter in Innesti | Treat one local trauma grade for 600 credits |
 | R or H, then Enter in Innesti | Repair a circuit or treat injuries |
+| U while on standby in Innesti | Queue or cancel a single pulse |
+| S during a mission in Innesti | Suspend or resume the selected agent’s optional circuits |
 | I during a mission in Innesti | Isolate one enabled circuit or restore group power |
 | B during a mission in Innesti | Cycle the selected agent’s implant reserve through 10%, 25% and 50% |
 | P during a mission in Innesti | Set or clear emergency power priority for the selected circuit |
@@ -438,6 +452,18 @@ Apri il criolaboratorio e seleziona **04 Innesti**. I cinque circuiti nativi ali
 
 **Riserva regolabile.** In missione premi **B** in Innesti per passare dal 10% al 25%, poi al 50% e di nuovo al 10%. La scelta vale per il singolo agente e si azzera a fine missione. Alza la soglia per conservare energia per le armi. Anche il circuito prioritario rispetta la soglia. Con capacità 1.000, energia 270 e riserva al 25%, restano 20 unità per gli innesti. Il margine cambia subito, il consumo dal prossimo impulso. La riserva limita solo gli innesti.
 
+**Alimentazione con il mouse.** In missione seleziona con un clic sinistro una zona in Innesti o un ramo in Moduli, poi usa i pulsanti sotto il pannello diagnostico. **P** assegna la priorità, **I** isola il circuito, **B** cambia la riserva e **S** sospende o riattiva l’alimentazione. **U** diventa disponibile durante la sospensione. I pulsanti evidenziati indicano le impostazioni attive. Se la riga ospita un avviso sul profilo, usa i tasti corrispondenti.
+
+**Commutazione diretta.** In missione fai clic destro su una riga di Innesti o Moduli per selezionarla e commutare il circuito, come con **Spazio**. I rami che condividono il circuito cambiano insieme. Per esempio, spegnere Occhi toglie corrente anche al ramo neurale. Lo spegnimento è immediato e annulla priorità e isolamento della zona. La riaccensione richiede corrente al prossimo impulso utile. Il clic destro sulla figura anatomica seleziona soltanto la zona. Nel criolaboratorio il clic destro sulla riga continua ad aprire il confronto delle cure.
+
+**Sospensione dei circuiti.** In missione apri Innesti e premi **S** per sospendere tutti i circuiti opzionali dell’agente selezionato al prossimo impulso. Puoi così risparmiare energia durante uno spostamento, rinunciando temporaneamente anche ai moduli oculari e ai bonus di movimento. Le richieste ON restano memorizzate. Puoi modificare la riserva, la priorità e l’isolamento durante la pausa. Premi di nuovo **S** per riprendere al prossimo impulso con le impostazioni correnti, nei limiti dell’energia disponibile e dello stato dei circuiti. La sospensione termina a fine missione.
+
+**Anteprima della riattivazione.** Durante la sospensione, nell’elenco delle zone di Innesti la riga **SE RIATTIVI** mostra cosa accadrebbe premendo **S** ora. Leggi il consumo previsto rispetto alla richiesta al prossimo impulso, l’energia residua e se la zona selezionata riceverebbe corrente. Puoi provare riserve e priorità diverse prima di riattivare i circuiti. La stima usa l’energia attuale e tiene conto di guasti e recuperi in scadenza entro l’impulso. Consultarla non consuma energia.
+
+![Circuiti sospesi con anteprima della riattivazione](analysis/grafica/dossier-sospensione.png)
+
+**Impulso singolo.** Durante la sospensione premi **U** in Innesti per autorizzare solo il prossimo impulso. Ripeti **U** per annullarlo o premi **S** per tornare all’alimentazione continua. Per una breve occhiata al buio, isola il circuito neurale con visione notturna e prenota un impulso. I circuiti disponibili ricevono corrente per un massimo di 16 passi di simulazione. Restano valide le regole su riserva, priorità, isolamento e guasti. Se nessun circuito può essere alimentato, la richiesta scade senza addebiti né nuovi tentativi automatici.
+
 **Isolamento temporaneo.** In missione seleziona un circuito ON in Innesti e premi **I**. Dal prossimo impulso solo quella zona e i moduli collegati potranno consumare energia. Per esempio, durante una ricognizione puoi tenere la visione notturna senza alimentare le gambe. Se il circuito è guasto o il margine è insufficiente, tutti i circuiti opzionali restano spenti. Premi **I** su un’altra zona ON per trasferire l’isolamento o sulla stessa per tornare al gruppo. Anche spegnere la zona isolata con Spazio annulla l’isolamento. Le richieste ON e la priorità restano memorizzate durante l’isolamento. Ogni agente inizia la missione in modalità gruppo.
 
 **Anteprima energetica.** In missione apri Innesti e prova diverse combinazioni a gioco sospeso. **IMPULSO TRA** indica quanti passi mancano al prossimo controllo. Accanto a ON, `+` indica che il circuito dovrebbe ricevere energia a quel controllo, `-` che resterà spento. Se mancano 5 passi, la previsione include un circuito che termina il recupero fra 5 passi ed esclude quello che ne richiede 6. Dopo il conto alla rovescia leggi il consumo previsto e la richiesta totale, incluso lo sconto della batteria. Con 109 unità di energia e 100 di riserva, `9 / 44` indica che funzionerebbe solo il circuito prioritario e resterebbero 100 unità. L’anteprima non consuma energia. Le condizioni possono cambiare prima del prossimo impulso.
@@ -519,6 +545,8 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Clic sinistro / destro sul modello anatomico | Alterna lo zoom 2× / seleziona il punto diagnostico più vicino, anche con lo zoom attivo |
 | L / E nel laboratorio | Cambia pannello / sviluppa progetto |
 | + e − / Invio | Cambia livello o modulo / prepara e conferma |
+| U in Innesti durante la sospensione | Prenota o annulla un singolo impulso |
+| S in Innesti durante la missione | Sospendi o riattiva i circuiti opzionali dell’agente |
 | I in Innesti durante la missione | Isola un circuito ON o ripristina il gruppo |
 | B in Innesti durante la missione | Cambia la riserva energetica del singolo agente fra 10%, 25% e 50% |
 | P in Innesti durante la missione | Imposta o annulla la priorità energetica |

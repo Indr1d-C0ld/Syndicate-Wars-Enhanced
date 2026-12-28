@@ -139,11 +139,34 @@ static void trauma_marker(int y,int grade){
     ink(240,y+19,5,1,color);ink(242,y+17,1,5,color);
     for(int i=0;i<grade;i++)ink(248+12*i,y+18,10,3,color);
 }
+// Keep the warning strip free when the profile cannot be saved.
+static int power_controls(int a){
+    return !staff_fault && !arc_fault && !arc_dirty && arc_person(a);
+}
+static const SDL_Keycode power_keys[]={SDLK_p,SDLK_i,SDLK_b,SDLK_s,SDLK_u};
+static void draw_power_controls(int a,int z){
+    const Bus *b=bus+a;
+    const char *names[]={"P PRIORITA",b->solo==z+1?"I GRUPPO":"I ISOLA","B RISERVA",
+        b->standby?"S RIATTIVA":"S SOSPENDI",b->one_pulse?"U ANNULLA":"U IMPULSO"};
+    int active[]={b->priority==z+1,b->solo==z+1,b->reserve_mode,b->standby,b->one_pulse};
+    for(int i=0;i<5;i++){
+        int x=230+i*79,disabled=i==4 && !b->standby;
+        ink(x,312,76,15,active[i]?166:20);
+        edge(x,312,76,15,disabled?32:active[i]?174:43);
+        label(x+6,316,1,disabled?39:active[i]?15:142,"%s",names[i]);
+    }
+}
 static void clinic_click(int button,int x,int y){
     scanner_click(button,x,y);
     if(x<230 || x>=623)return;
+    if(button==SDL_BUTTON_LEFT && y>=312 && y<327 && power_controls(arc_agent)){
+        int i=(x-230)/79;
+        if((x-230)%79<76 && (i!=4 || bus[arc_agent].standby))clinic_key(power_keys[i]);
+        return;
+    }
     int right=button==SDL_BUTTON_RIGHT;
-    if(right && (ingame.DisplayMode!=DpM_PURPLEMNU || screentype!=SCRT_CRYO || !arc_roster(arc_agent)))return;
+    int field=arc_person(arc_agent)!=NULL;
+    if(right && !field && (ingame.DisplayMode!=DpM_PURPLEMNU || screentype!=SCRT_CRYO || !arc_roster(arc_agent)))return;
     if(!right && button!=SDL_BUTTON_LEFT)return;
     if(!clinic_lab && y>=74 && y<209){
         if(right && (y-74)%27>=24)return;
@@ -161,7 +184,7 @@ static void clinic_click(int button,int x,int y){
         return;
     }else return;
     clinic_select();
-    if(right)clinic_key(SDLK_q);
+    if(right)clinic_key(field?SDLK_SPACE:SDLK_q);
 }
 static void draw_care_quotes(int z){
     const int ops[]={LOCAL_OP,PHYSIO_OP,REHAB_OP};
@@ -186,17 +209,19 @@ static void draw_clinic(void){
     label(20,49,1,142,"< >   AGENTE %02d    /    04",a+1);
     const char *panel=clinic_lab?"INNESTI":"MODULI";
     if(arc_person(a)){
-        label(17,336,1,143,"L %s   V VISTA   C STRATO   Z ZOOM   P PRIORITA  B RISERVA %d%%   SPAZIO CIRCUITO   TAB OFFICINA",
+        label(17,336,1,143,"L %s  V VISTA  C STRATO  Z ZOOM  P PRIORITA  B RISERVA %d%%  SPAZIO O CLIC DX ON/OFF  TAB OFFICINA",
             panel,reserve_pct[bus[a].reserve_mode]);
-        int solo=bus[a].solo;
-        label(17,350,1,solo?254:45,"< > AGENTE   SU GIU ZONA   G TRAUMI   I ISOLA / RIPRISTINA   ALIMENTAZIONE %s   ESC",
-            solo?zones_ui[solo-1]:"GRUPPO");
+        int solo=bus[a].solo,paused=bus[a].standby;
+        const char *power=!paused?"S SOSPENDI":bus[a].one_pulse?"S RIATTIVA  U ANNULLA":"S RIATTIVA  U IMPULSO";
+        label(17,350,1,paused?222:solo?254:45,"< > AGENTE  SU GIU ZONA  G TRAUMI  I ISOLA / RIPRISTINA  %s  %s  ESC",
+            solo?zones_ui[solo-1]:"GRUPPO",power);
     }else{
         label(17,336,1,143,"L %s  V VISTA  C STRATO  Z ZOOM  R RIPARA  T TRAUMA  F FISIO  H TERAPIA  Q CURE  SPAZIO ON/OFF",panel);
         label(17,350,1,45,"< > AGENTE  SU GIU ZONA  G TRAUMI  + - %s  INVIO CONFERMA  TAB OFFICINA  ESC  SALVA LA CAMPAGNA",clinic_lab?"MODULO":"LIVELLO");
     }
     if(!arc_roster(a)){label(224,150,2,28,"POSTO VACANTE");return;}
     scanner(a);
+    if(power_controls(a))draw_power_controls(a,z);
     label(230,49,2,15,"%.19s",callsign(a));
     struct Thing *t=arc_person(a);
     if(t)label(483,53,1,142,"ENERGIA %d / %d",t->U.UPerson.Energy,t->U.UPerson.MaxEnergy);
@@ -243,11 +268,21 @@ static void draw_clinic(void){
     if(t)label(241,233,1,142,"%s %+d%%   CONSUMO %d / 16 T",effects_ui[z],drive_level(a,z)*drive_pct[z],drive_level(a,z)?circuit_cost(a,z,cur):0);
     else label(241,233,1,142,"%s %+d%% > %+d%%    CONSUMO %d > %d / 16 T",effects_ui[z],cur*drive_pct[z],level*drive_pct[z],
         cur?circuit_cost(a,z,cur):0,level?circuit_cost(a,z,level):0);
-    if(t)label(241,246,1,plan.cost<plan.demand?254:46,"IMPULSO TRA %d T   %d / %d   ENERGIA DOPO %d   RISERVA %d%%",
+    if(t && bus[a].one_pulse)
+        label(241,246,1,plan.cost?254:222,"IMPULSO SINGOLO TRA %d T   %d / %d   POI SOSPENSIONE",ticks,plan.cost,plan.demand);
+    else if(t && bus[a].standby)
+        label(241,246,1,222,"TRA %d T   ALIMENTAZIONE SOSPESA   CONSUMO 0   S RIATTIVA",ticks);
+    else if(t)label(241,246,1,plan.cost<plan.demand?254:46,"IMPULSO TRA %d T   %d / %d   ENERGIA DOPO %d   RISERVA %d%%",
         ticks,plan.cost,plan.demand,t->U.UPerson.Energy-plan.cost,reserve_pct[bus[a].reserve_mode]);
     else label(241,246,1,254,"COSTO %d CR   RECUPERO %d T    ATTUALE LV %d",10*mod_defs[cybmod_type(z,level)].Cost,64+32*level,cur);
     const char *err=clinic_order(0);
-    if(t){
+    if(t && bus[a].standby){
+        PulsePlan resume=active_plan_after_ticks(a,t,ticks);
+        int ready=resume.mask&(1<<z);
+        label(241,259,1,ready?142:254,"%s  %d / %d   ENERGIA %d   %s %s",
+            bus[a].one_pulse?"IN CODA":"SE RIATTIVI",
+            resume.cost,resume.demand,t->U.UPerson.Energy-resume.cost,zones_ui[z],ready?"SI":"NO");
+    }else if(t){
         int available=drive_margin(a,t);
         int draw=cur?circuit_cost(a,z,cur):0;
         label(241,259,1,draw>available?222:142,"MARGINE %d   /   SOLO %s %d OGNI 16 T",available,zones_ui[z],draw);
