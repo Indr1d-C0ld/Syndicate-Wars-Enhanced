@@ -75,7 +75,41 @@ static int burst_caption(BurstEstimate b,char *text,size_t size){
     SDL_snprintf(text,size,"%d %s",b.shots,b.shots==1?"COLPO":"COLPI");
     return b.shots==1?254:142;
 }
+// Rendering and hit testing use the same eligibility checks and rectangles.
+static const struct {int x,w;SDL_Keycode key;const char *name;} service_buttons[]={
+    {18,198,SDLK_f,"F  RICARICA ANTICIPATA"},
+    {220,148,SDLK_v,"V  RAFFREDDA"},
+    {372,250,SDLK_c,"C  RAFFREDDA E RICARICA"}
+};
+static int service_time(int a,int j,int i){
+    int ticks=0;
+    if(i!=0){
+        if(service_error(a,j,1))return 0;
+        ticks+=VENT_EARLY_TIME;
+    }
+    if(i!=1){
+        if(service_error(a,j,0))return 0;
+        ticks+=feed_time(j,*tuning(a,j));
+    }
+    return ticks;
+}
 static void bench_click(int button,int x,int y){
+    if(button==SDL_BUTTON_LEFT && x>=412 && x<616 && y>=158 && y<177){
+        bench_key(SDLK_q);return;
+    }
+    if(button==SDL_BUTTON_LEFT && y>=294 && y<317 && arc_person(arc_agent)){
+        for(int i=0;i<3;i++){
+            int dx=x-service_buttons[i].x;
+            if(dx>=0 && dx<service_buttons[i].w && service_time(arc_agent,bench_cursor,i)){
+                bench_key(service_buttons[i].key);
+                return;
+            }
+        }
+        return;
+    }
+    if(button==SDL_BUTTON_LEFT && x>=460 && x<622 && y>=49 && y<70){
+        bench_key(SDLK_u);return;
+    }
     if(x<18 || x>=172 || y<75 || y>=75+36*BENCH_COUNT)return;
     int row=(y-75)/36;
     if(button==SDL_BUTTON_LEFT){
@@ -90,7 +124,12 @@ static void draw_workshop(void){
     struct Thing *field=arc_person(a);
     label(18,55,2,15,"OFFICINA");
     label(186,58,1,142,"AGENTE %02d   /   %.18s",a+1,arc_roster(a)?callsign(a):"POSTO VACANTE");
-    label(467,58,1,254,"CREDITI %ld",ingame.Credits);
+    if(field){
+        int hand=bench_in_hand(a);
+        ink(460,49,162,21,hand==j?166:20);
+        edge(460,49,162,21,hand<0?32:hand==j?174:43);
+        label(467,56,1,hand<0?45:hand==j?15:142,"U  IN MANO  %s",hand<0?"---":gun_titles[hand]);
+    }else label(467,58,1,254,"CREDITI %ld",ingame.Credits);
     BurstEstimate burst={0};
     for(int i=0;i<BENCH_COUNT;i++){
         int y=75+i*36,owned=arm_amount(a,bench_types[i]);
@@ -117,6 +156,12 @@ static void draw_workshop(void){
     }
     gun_art(j,g,arc_tick);
     label(193,83,1,43,"SIM  /  %s",gun_titles[j]);
+    if(field && can_queue_reload(a,j)){
+        ink(412,158,204,19,s->feed_after_vent?166:20);
+        edge(412,158,204,19,s->feed_after_vent?174:43);
+        label(418,164,1,15,"Q  %s RICARICA  %s%d T",s->feed_after_vent?"ANNULLA":"ACCODA",
+            s->feed_after_vent?"-":"+",feed_time(j,g));
+    }
     ink(184,188,438,104,33);
     label(194,197,1,15,"A   %-14s",fittings[g.fitting]);
     label(323,197,1,142,"%s",benefits[g.fitting]);
@@ -137,17 +182,28 @@ static void draw_workshop(void){
         const char *err=service_error(a,j,0);
         if(s->feed_after_vent)
             label(302,306,1,142,"POI RICARICA AUTOMATICA   %d T",feed_time(j,g));
-        else if(!service_error(a,j,1)){
-            label(220,306,1,142,"V  RAFFREDDA %d T",VENT_EARLY_TIME);
-            if(!err)label(372,306,1,142,"C  RAFFREDDA E RICARICA %d T",VENT_EARLY_TIME+feed_time(j,g));
+        if(err)label(18,306,1,254,"%s",err);
+        for(int i=0;i<3;i++){
+            int ticks=service_time(a,j,i);
+            if(!ticks)continue;
+            int x=service_buttons[i].x,w=service_buttons[i].w;
+            ServiceForecast result=preview_service(a,j,service_buttons[i].key);
+            ink(x,294,w,23,20);edge(x,294,w,23,43);
+            label(x+6,297,1,i?142:254,"%s  %d T",service_buttons[i].name,ticks);
+            label(x+6,307,1,result.burst.shots==1?222:15,"RAFFICA %d   %d.%d%% CAL.",
+                result.burst.shots,result.heat/10,result.heat%10);
         }
-        label(18,306,1,254,"%s",err?err:"F  RICARICA ANTICIPATA");
         label(18,339,1,143,"< > AGENTE   SU GIU ARMA   F RICARICA   V RAFFREDDA DAL 60%%   TAB PAGINA   ESC");
         if(arm_amount(a,bench_types[j])){
             if(burst.shots)
                 label(18,351,1,burst.shots==1?222:45,"SENZA DISSIPAZIONE   COLPI %d   POI %s   BLOCCO TOTALE %d T",
                     burst.shots,reasons_gun[burst.reason],burst.steps);
-            else label(18,351,1,254,"BLOCCO RESIDUO INCLUSA EVENTUALE RICARICA   %d T",burst.steps);
+            else {
+                ServiceForecast next=after_service(a,j);
+                label(18,351,1,254,"TRA %d T   %s %d   CALORE %d.%d%%   RAFFICA STIMATA %d   POI %s",
+                    burst.steps,j<3?"COLPI":"CELLE",next.remaining,next.heat/10,next.heat%10,
+                    next.burst.shots,reasons_gun[next.burst.reason]);
+            }
         }else label(18,351,1,45,"T = PASSI DI SIMULAZIONE   /   ACCESSORI E REVISIONI IN EQUIPAGGIAMENTO");
         return;
     }

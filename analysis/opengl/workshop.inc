@@ -23,20 +23,26 @@ static void begin_service(GunCycle *s,int kind,int ticks){
 static int needs_followup(const GunCycle *s,int capacity){
     return s->reason!=FEED_GUN && (s->feed_after_vent || s->used>=capacity);
 }
+static int cooling_rate(int a,int j,Tuning g){
+    return (g.fitting==1?21:10)+(j<2 && expertise(a,1)?4:0)+(powered(a,CORE,3)?5:0);
+}
+static void service_step(GunCycle *s,int j,Tuning g,int cooling){
+    s->heat=SDL_max(0,s->heat-cooling);
+    if(s->delay && !--s->delay){
+        if(s->reason==FEED_GUN)s->used=0;
+        if(s->reason==VENT_GUN)s->heat=SDL_min(s->heat,175);
+        int reload=needs_followup(s,mag_size(j,g));
+        s->feed_after_vent=0;
+        s->reason=READY_GUN;
+        if(reload)begin_service(s,FEED_GUN,feed_time(j,g));
+    }
+}
 static void workshop_step(int a){
     for(int j=0;j<BENCH_COUNT;j++){
         GunCycle *s=cycle_gun[a]+j;
         if(!s->heat && !s->delay)continue;
         Tuning g=*tuning(a,j);
-        s->heat=SDL_max(0,s->heat-(g.fitting==1?21:10)-(j<2 && expertise(a,1)?4:0)-(powered(a,CORE,3)?5:0));
-        if(s->delay && !--s->delay){
-            if(s->reason==FEED_GUN)s->used=0;
-            if(s->reason==VENT_GUN)s->heat=SDL_min(s->heat,175);
-            int reload=needs_followup(s,mag_size(j,g));
-            s->feed_after_vent=0;
-            s->reason=READY_GUN;
-            if(reload)begin_service(s,FEED_GUN,feed_time(j,g));
-        }
+        service_step(s,j,g,cooling_rate(a,j,g));
     }
 }
 int workshop_blocked(struct Thing *p,int w){
@@ -64,9 +70,7 @@ void workshop_fired(struct Thing *p,int w){
 }
 typedef struct {int shots,reason,steps;} BurstEstimate;
 // Worst thermal case: no cooling between rounds. Never mutate the live gun.
-static BurstEstimate burst_estimate(int a,int j){
-    Tuning g=*tuning(a,j);
-    GunCycle s=cycle_gun[a][j];
+static BurstEstimate burst_from(int a,int j,Tuning g,GunCycle s){
     int shots=0,capacity=mag_size(j,g);
     while(!s.delay && shots<capacity){
         apply_shot(a,j,&g,&s);
@@ -75,6 +79,19 @@ static BurstEstimate burst_estimate(int a,int j){
     int steps=s.delay;
     if(needs_followup(&s,capacity))steps+=feed_time(j,g);
     return (BurstEstimate){shots,s.reason,steps};
+}
+static BurstEstimate burst_estimate(int a,int j){
+    return burst_from(a,j,*tuning(a,j),cycle_gun[a][j]);
+}
+typedef struct {int remaining,heat;BurstEstimate burst;} ServiceForecast;
+// Hold the current cooling bonuses constant until the weapon is ready.
+static ServiceForecast forecast_cycle(int a,int j,Tuning g,GunCycle s){
+    int cooling=cooling_rate(a,j,g);
+    while(s.delay>0)service_step(&s,j,g,cooling);
+    return (ServiceForecast){mag_size(j,g)-s.used,s.heat,burst_from(a,j,g,s)};
+}
+static ServiceForecast after_service(int a,int j){
+    return forecast_cycle(a,j,*tuning(a,j),cycle_gun[a][j]);
 }
 short workshop_damage(struct Thing *src,struct Thing *dst,short hp,ushort type){
     if(!src || !dst || src==dst || hp<=0 || src->Type!=TT_PERSON)return hp;
@@ -150,17 +167,58 @@ static int priority_repairs(int a){
     return mask;
 }
 enum { VENT_MIN_HEAT=600, VENT_EARLY_TIME=20 };
-static const char *service_error(int a,int j,int vent){
+static const char *handling_error(int a,int j){
     struct Thing *t=arc_person(a);
     if(!t || !arc_active() || t->Health<=0 || (t->Flag&TngF_InVehicle))return "MANUTENZIONE DISPONIBILE A PIEDI";
     if(t->U.UPerson.CurrentWeapon!=bench_types[j] || !arm_amount(a,bench_types[j]))return "SELEZIONA L'ARMA IN MANO";
+    return NULL;
+}
+static int can_queue_reload(int a,int j){
+    GunCycle *s=cycle_gun[a]+j;
+    return s->reason==VENT_GUN && s->delay && s->used>0 &&
+        s->used<mag_size(j,*tuning(a,j)) && !handling_error(a,j);
+}
+static const char *service_error(int a,int j,int vent){
+    const char *err=handling_error(a,j);
+    if(err)return err;
     GunCycle *s=cycle_gun[a]+j;
     if(s->delay)return "ATTENDI LA FINE DEL BLOCCO";
     if(vent)return s->heat<VENT_MIN_HEAT?"CALORE INFERIORE AL 60%":NULL;
     if(!s->used)return "CARICA COMPLETA";
     return NULL;
 }
+// Preview and execution start the same operation on a copy or on the live gun.
+static void start_field_service(GunCycle *s,int j,Tuning g,SDL_Keycode key){
+    if(key==SDLK_f)begin_service(s,FEED_GUN,feed_time(j,g));
+    else begin_service(s,VENT_GUN,VENT_EARLY_TIME);
+    s->feed_after_vent=key==SDLK_c;
+}
+static ServiceForecast preview_service(int a,int j,SDL_Keycode key){
+    Tuning g=*tuning(a,j);
+    GunCycle s=cycle_gun[a][j];
+    start_field_service(&s,j,g,key);
+    return forecast_cycle(a,j,g,s);
+}
+static int bench_in_hand(int a){
+    struct Thing *t=arc_person(a);
+    if(!t)return -1;
+    int j=bench_index(t->U.UPerson.CurrentWeapon);
+    return j>=0 && arm_amount(a,bench_types[j])?j:-1;
+}
 static void bench_key(SDL_Keycode k){
+    if(k==SDLK_q){
+        if(can_queue_reload(arc_agent,bench_cursor)){
+            GunCycle *s=cycle_gun[arc_agent]+bench_cursor;
+            s->feed_after_vent=!s->feed_after_vent;
+        }
+        return;
+    }
+    // Inspection only. Never change weapons or disturb a repair quote.
+    if(k==SDLK_u){
+        int j=bench_in_hand(arc_agent);
+        if(j>=0){bench_cursor=j;arc_msg="";}
+        return;
+    }
     int yes=k==SDLK_RETURN || k==SDLK_KP_ENTER;
     int previous=bench_confirm;
     int pending=yes?previous:0;
@@ -175,12 +233,7 @@ static void bench_key(SDL_Keycode k){
         const char *err=service_error(a,j,vent);
         if(!err && k==SDLK_c)err=service_error(a,j,0);
         if(err){arc_msg=err;return;}
-        if(vent){
-            GunCycle *s=cycle_gun[a]+j;
-            begin_service(s,VENT_GUN,VENT_EARLY_TIME);
-            s->feed_after_vent=k==SDLK_c;
-        }
-        else begin_service(cycle_gun[a]+j,FEED_GUN,feed_time(j,*tuning(a,j)));
+        start_field_service(cycle_gun[a]+j,j,*tuning(a,j),k);
         return;
     }
     if(!arc_shop()){arc_msg="MODIFICHE SOLO IN EQUIPAGGIAMENTO";return;}

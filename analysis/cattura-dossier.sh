@@ -32,6 +32,7 @@ ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/clinica-%03d
 grep -q '^GL workshop six weapons' "$log"
 ffmpeg -y -loglevel error -i "$dir/officina-revisione.bmp" -frames:v 1 grafica/dossier-revisione.png
 ffmpeg -y -loglevel error -i "$dir/officina-parziale.bmp" -frames:v 1 grafica/dossier-parziale.png
+ffmpeg -y -loglevel error -i "$dir/officina-075.bmp" -vf vflip -frames:v 1 grafica/dossier-ripresa.png
 ffmpeg -y -loglevel error -i "$dir/officina-002.bmp" -vf vflip -frames:v 1 grafica/dossier-officina.png
 ffmpeg -y -loglevel error -framerate 125/6 -start_number 0 -i "$dir/officina-%03d.bmp" -frames:v 80 -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 9 -movflags +faststart grafica/dossier-officina.mp4
 ffmpeg -y -loglevel error -i "$dir/clinica-053.bmp" -vf vflip -frames:v 1 grafica/dossier-laboratorio.png

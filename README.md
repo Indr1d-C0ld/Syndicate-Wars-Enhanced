@@ -98,15 +98,25 @@ The squad page holds three loadout plans for each of four positions. Buying equi
 
 **Fit a plan to the available budget.** In Equipment, open Squadra, highlight a weapon in your draft and press F. The planner allocates credits and slots to that weapon first, then works through the other requested items in catalogue order. It trims quantities that cannot be bought, including unavailable research, and keeps requested equipment you already own. It never sells or buys anything. Press Z to undo, S to save the adjusted profile or Enter twice to purchase the missing items.
 
+**Weapon in hand.** After comparing weapons during a mission, press **U** in Officina or click **IN MANO** at the top right to inspect the weapon held by the selected agent. This works even during a reload or jam. It only moves the cursor. If the agent is unarmed or holds a weapon outside the workshop’s six types, the button shows three dashes and the selection stays unchanged. At base, the header still shows credits.
+
+**Mouse controls for field service.** During a mission, click **IN MANO** and compare the times on the buttons below the weapon panel. **F** reloads, **V** cools the weapon and **C** cools it before reloading. Each button shows the total downtime in simulation steps (**T**). The second line compares the expected burst length (**RAFFICA**) and residual heat (**CAL.**) as soon as the weapon is ready. Read these values before committing to see whether a longer stop buys extra shots. Only available actions appear. A left click starts service immediately and the buttons disappear until the weapon is ready.
+
+In the minigun example at 69% heat, cooling takes 20 steps and gives an estimated eight shots. Reloading takes 30 steps and gives nine. Combining both takes 50 steps and gives ten. These estimates assume the current cooling bonuses stay active throughout service and no cooling occurs between shots.
+
 **Tactical reload.** Before leaving cover, open **05 Officina** in a mission, select the weapon marked **USO** and press **F**. The magazine or cell refills after the normal reload time shown in simulation steps. An extended magazine adds seven steps. The countdown runs when play resumes, so the agent cannot fire that weapon immediately. Reloading requires an agent on foot and a partially used weapon. It cannot interrupt cooling or clear a jam. Automatic reload remains available.
 
 **Early cooling.** At 60% heat or above, select the weapon marked **USO** in Officina and press **V** while on foot. The weapon stops firing for 20 simulation steps and finishes at or below 17.5% heat. Use a lull in combat to avoid the automatic 32-step shutdown at 100%. Cooling leaves ammunition, wear and accumulated jam risk unchanged. It cannot interrupt another action on the weapon.
 
 **Cool and reload.** If you have time behind cover, press **C** in Officina with the weapon in hand while on foot. The weapon needs at least 60% heat and a partially spent magazine or cell. Check the combined downtime beside C before committing. After 20 cooling steps, the normal reload starts automatically. A standard minigun takes 50 steps in total, or 57 with an extended magazine. The weapon stays blocked through both phases. Wear and accumulated jam risk carry over.
 
+**Queued reload.** During manual or automatic cooling, press **Q** or click the button on the weapon diagram to add or cancel the follow-up reload. The button shows how many steps you add or save. If you need to fire sooner, cancel the reload and use the remaining rounds once cooling ends. You must be on foot with the weapon in hand and a partially spent magazine or cell. Cooling continues unchanged. A mandatory reload when empty or a reload already in progress cannot be cancelled.
+
 **Compare weapons in the field.** In Officina, the list shows the estimated burst without cooling beside each carried weapon’s wear. Yellow `1 COLPO` means the next shot would trigger a stoppage. Red `42 T` means the weapon is already blocked for another 42 steps, including any follow-up reload. Compare alternatives at a glance while paused. Selecting a row leaves the weapon in hand unchanged.
 
 **Burst estimate.** Select a carried weapon in Officina during a mission. The bottom line predicts how many shots you could fire before the first interruption if the weapon had no time to cool between shots. The count includes the shot that triggers the interruption. The panel names the cause and totals the downtime in simulation steps, including any follow-up reload. If the weapon is already blocked, it shows the remaining time. Actual firing cadence and cooling can change the outcome.
+
+**Returning to fire.** During a stoppage, the last line in Officina previews [the weapon when it is ready again](analysis/grafica/dossier-ripresa.png). After the remaining time, it shows rounds or cells available, expected heat, the next burst length and what would interrupt it. The estimate holds current cooling bonuses constant during service and assumes no cooling between shots in the burst. While venting, use **Q** to compare the forecast with and without a follow-up reload.
 
 **Partial repair.** In Equipment, open Officina, select a carried weapon and press **S**. The [quote](analysis/grafica/dossier-parziale.png) covers only wear above the jam threshold. Taking a minigun from 60% to 55% costs 100 credits. A veteran marksman’s precision rifle uses a 70% threshold. Press **Enter** to pay or use the arrows to cancel. The next shot can put wear over the threshold again. Use **R** for a full repair.
 
@@ -271,6 +281,8 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | B / V in Squadra | Copy / paste a loadout draft |
 | C in Officina during a mission | Cool and then reload the weapon in hand |
 | V in Officina during a mission | Cool the weapon in hand at 60% heat or above |
+| U in Officina during a mission | Inspect the weapon in hand |
+| Q in Officina while cooling | Add or cancel a follow-up reload |
 | F in Officina during a mission | Reload the weapon in hand early |
 | A / M in Officina | Change accessory / ammunition |
 | R, then Enter in Officina | Review and confirm a repair for the selected weapon |
@@ -424,15 +436,25 @@ A 650 XP si raggiunge il grado Veterano. Assalto aumenta il raffreddamento delle
 
 **Officina** gestisce sei famiglie di armi. Gli accessori modificano dissipazione, capacità o potenza. Le cariche cambiano il rendimento su persone, edifici e veicoli. In Equipaggiamento usa R per la revisione singola o T per tutte le armi usurate dell’agente. Il preventivo indica il totale e contrassegna le armi con REV. Invio conferma, una freccia annulla. Se il saldo è insufficiente, l’intero intervento viene annullato.
 
+**Arma in mano.** Dopo aver confrontato più armi in missione, premi **U** in Officina o fai clic su **IN MANO** in alto a destra per tornare alla scheda dell’arma impugnata dall’agente selezionato. Funziona anche durante una ricarica o un inceppamento. Il comando sposta solo il cursore. Se l’agente è disarmato o impugna un’arma non gestita dall’Officina, il pulsante mostra tre trattini e la selezione resta invariata. Alla base rimangono visibili i crediti.
+
+**Manutenzione con il mouse.** In missione fai clic su **IN MANO** e confronta i tempi sui pulsanti sotto il pannello dell’arma. **F** avvia la ricarica, **V** il raffreddamento e **C** entrambi in sequenza. Il tempo in **T** indica la durata totale dell’operazione in passi di simulazione. La seconda riga di ogni pulsante mostra i colpi stimati della prossima raffica (**RAFFICA**) e il calore residuo (**CAL.**) alla ripresa. Confronta i valori prima di impegnare l’arma per capire se una sosta più lunga permette di sparare più colpi. Appaiono solo le azioni disponibili. Un clic sinistro avvia subito l’operazione e i pulsanti scompaiono fino alla fine del blocco.
+
+Nell’esempio della minigun al 69% di calore, il raffreddamento richiede 20 passi e permette una raffica stimata di otto colpi. Con la sola ricarica bastano 30 passi per nove colpi. Combinando le due operazioni servono 50 passi per dieci colpi. La stima presuppone che i bonus di raffreddamento restino attivi durante la manutenzione e che tra i colpi non ci sia dissipazione.
+
 **Ricarica tattica.** Prima di lasciare un riparo, apri **05 Officina** in missione, seleziona l’arma contrassegnata da **USO** e premi **F**. Il caricatore o la cella si riempie dopo il normale tempo di ricarica indicato in passi di simulazione. Il caricatore maggiorato aggiunge sette passi. Il conto alla rovescia parte alla ripresa del gioco e nel frattempo l’arma resta bloccata. L’agente deve essere a piedi e aver già sparato con quell’arma. La ricarica non interrompe il raffreddamento e non risolve gli inceppamenti. La ricarica automatica resta disponibile.
 
 **Raffreddamento anticipato.** Dal 60% di calore, se l’agente è a piedi, seleziona l’arma contrassegnata da **USO** in Officina e premi **V**. L’arma resta bloccata per 20 passi di simulazione e alla fine il calore scende al 17,5% o meno. Puoi così sfruttare una pausa nel combattimento per evitare il blocco automatico di 32 passi al 100%. Restano invariati munizioni, usura e rischio di inceppamento accumulato. Il comando non interrompe altre operazioni sull’arma.
 
 **Raffreddamento con ricarica.** Se hai tempo al riparo, premi **C** in Officina con l’arma in uso, a piedi, dal 60% di calore e con almeno un colpo o una cella consumata. Il pannello mostra la durata complessiva prima del comando. Dopo 20 passi di raffreddamento parte la ricarica normale. Una minigun standard richiede 50 passi in tutto, 57 con il caricatore maggiorato. L’arma rimane bloccata fino alla fine di entrambe le fasi. Usura e rischio di inceppamento accumulato restano invariati.
 
+**Ricarica in coda.** Durante il raffreddamento manuale o automatico, a piedi e con l’arma in mano, premi **Q** o fai clic sul pulsante nel disegno dell’arma per aggiungere o annullare la ricarica successiva. Il pulsante indica quanti passi aggiungi o risparmi. Se devi tornare a sparare, puoi così terminare il raffreddamento e usare subito i colpi rimasti. Il comando richiede un caricatore o una cella parzialmente consumati. Non interrompe il raffreddamento, la ricarica obbligatoria ad arma scarica o una ricarica già iniziata.
+
 **Confronto delle armi in missione.** In Officina, accanto all’usura di ogni arma in dotazione, leggi la raffica stimata senza dissipazione. `1 COLPO` in giallo indica che il prossimo tiro provocherebbe un blocco. Per le armi già bloccate, `42 T` in rosso indica 42 passi residui, compresa la ricarica successiva se prevista. Puoi così confrontare le alternative senza scorrere tutte le schede. La selezione in Officina non cambia l’arma in mano.
 
 **Stima della raffica.** In missione seleziona un’arma in dotazione in Officina. L’ultima riga stima quanti colpi puoi sparare prima del primo blocco se l’arma non ha tempo di dissipare calore tra un tiro e l’altro. Il conteggio include il colpo che provoca il blocco. Il pannello indica la causa e la durata totale in passi di simulazione, compresa l’eventuale ricarica successiva. Se l’arma è già bloccata mostra il tempo residuo. La cadenza effettiva e il raffreddamento possono cambiare il risultato.
+
+**Ripresa del fuoco.** Durante un blocco, l’ultima riga dell’Officina mostra [come sarà l’arma alla ripresa](analysis/grafica/dossier-ripresa.png). Dopo il tempo residuo leggi i colpi o le celle disponibili, il calore previsto, la lunghezza della prossima raffica e la causa del blocco successivo. La stima mantiene costanti i bonus di raffreddamento durante il blocco e suppone che non ci sia dissipazione tra i colpi della raffica. Durante il raffreddamento puoi premere **Q** per confrontare la previsione con e senza ricarica.
 
 **Revisione parziale.** In Equipaggiamento apri Officina, seleziona un’arma in dotazione e premi **S**. Il [preventivo](analysis/grafica/dossier-parziale.png) include solo l’usura oltre la soglia di inceppamento. Per riportare una minigun dal 60% al 55% spendi 100 crediti. Per il fucile di precisione di un Tiratore veterano la soglia sale al 70%. Conferma con **Invio** o annulla con le frecce. Già dal prossimo colpo l’usura può superare di nuovo la soglia. Con **R** puoi ancora azzerarla.
 
@@ -534,6 +556,8 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | U / J / K in Traguardi | Ultimo sblocco / precedente / successivo |
 | C in Officina durante la missione | Raffredda e poi ricarica l’arma in mano |
 | V in Officina durante la missione | Raffredda l’arma in mano dal 60% di calore |
+| U in Officina durante la missione | Mostra la scheda dell’arma in mano |
+| Q in Officina durante il raffreddamento | Accoda o annulla la ricarica successiva |
 | F in Officina durante la missione | Ricarica anticipata dell’arma in mano |
 | A / M in Officina | Accessorio / carica |
 | S, poi Invio in Officina | Riduci l’usura alla soglia di inceppamento dell’arma selezionata |
