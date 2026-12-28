@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "people.h"
+#include "pepgroup.h"
 #include "campaign.h"
 typedef struct {
     char alias[13];
     Uint8 face,tint,role,module;
     Uint32 xp,wins,kills,voices;
 } Career;
-typedef struct {Uint32 kills,voices;} Sortie;
+typedef struct {Uint32 kills,voices,recruits;} Sortie;
 enum { BENCH_COUNT=6 };
 typedef struct {Uint8 fitting,load;Uint16 wear;} Tuning;
 typedef struct {int heat,used,delay,period,reason,jam;Uint32 stamp;} GunCycle;
@@ -164,8 +165,12 @@ static int stride_penalty(int a){
 void career_action(struct Thing *src,struct Thing *dst,int voice){
     int a=career_slot(src);
     if(a<0 || !dst || dst==src)return;
-    if(voice)duty[a].voices++;
-    else if(dst->U.UPerson.EffectiveGroup!=ingame.MyGroup && person_type_is_any_major_faction(dst->SubType))
+    if(voice){
+        duty[a].voices++;
+        // Native persuasion has already changed EffectiveGroup at this hook.
+        if((dst->U.UPerson.Group & PEOPLE_GROUPS_INDEX_MASK)!=ingame.MyGroup &&
+            person_type_is_any_major_faction(dst->SubType))duty[a].recruits++;
+    }else if(dst->U.UPerson.EffectiveGroup!=ingame.MyGroup && person_type_is_any_major_faction(dst->SubType))
         duty[a].kills++;
 }
 ushort career_persuasion(struct Thing *src,ushort energy){
@@ -173,6 +178,9 @@ ushort career_persuasion(struct Thing *src,ushort energy){
     int pct=100-6*drive_level(a,MODGRP_BRAIN)-10*!!powered(a,MIND,1);
     if(a>=0 && member(a)->role==2 && grade(member(a))>0)pct-=15;
     return (energy*pct+50)/100;
+}
+static unsigned duty_parts(int a){
+    return SDL_min(4u,duty[a].kills+duty[a].recruits);
 }
 static int duty_xp(int a){
     return 100+SDL_min(duty[a].kills,5u)*8+SDL_min(duty[a].voices,5u)*10;
@@ -205,7 +213,7 @@ static void career_finish(PlayerInfo *pl,int won){
     if(won){
         recovery_step(pl);
         unsigned salvage=1;
-        for(int a=0;a<playable_agents && a<4;a++)salvage+=SDL_min(4u,duty[a].kills);
+        for(int a=0;a<playable_agents && a<4;a++)salvage+=duty_parts(a);
         laboratory.parts=SDL_min(9999u,laboratory.parts+salvage);
     }
     for(int a=0;a<playable_agents && a<4;a++){

@@ -17,15 +17,34 @@
     ingame.DisplayMode=DpM_ENGINEPLY;
     struct Thing *agent=arc_person(0);
     struct Thing target={.Type=TT_PERSON,.SubType=SubTT_PERS_AGENT};
+    target.U.UPerson.Group=(ingame.MyGroup+1)&PEOPLE_GROUPS_INDEX_MASK;
+    target.U.UPerson.EffectiveGroup=ingame.MyGroup;
+    target.SubType=SubTT_PERS_BRIEFCASE_M;
+    career_action(agent,&target,1);
+    CHECK(duty[0].voices==1 && !duty_parts(0));
+    target.SubType=SubTT_PERS_AGENT;
+    target.U.UPerson.Group=ingame.MyGroup;
+    career_action(agent,&target,1);
+    CHECK(duty[0].voices==2 && !duty_parts(0));
+    target.U.UPerson.Group=(ingame.MyGroup+1)&PEOPLE_GROUPS_INDEX_MASK;
+    career_action(agent,&target,1);
+    CHECK(duty[0].voices==3 && duty_parts(0)==1 && !duty[0].kills);
+    duty[0].kills=4;
+    CHECK(duty_parts(0)==4 && !duty_parts(1));
+    duty[0]=(Sortie){0};
     target.U.UPerson.EffectiveGroup=ingame.MyGroup+1;
     career_action(agent,&target,0);career_action(agent,&target,1);
     CHECK(duty[0].kills==1 && duty[0].voices==1);
     career_finish(&pl,0);
-    CHECK(!member(0)->xp && !duty[0].kills);
+    CHECK(!member(0)->xp && !duty[0].kills && !duty_parts(0) && !laboratory.parts);
+    laboratory.parts=9994;
     for(int i=0;i<3;i++){
         career_action(agent,&target,0);career_action(agent,&target,1);
         career_finish(&pl,1);
+        CHECK(laboratory.parts==(i?9999u:9997u) && !duty_parts(0));
     }
+    laboratory.parts=0;
+    fprintf(stderr,"GL career faction persuasion, civilian exclusion, shared salvage cap and reset checked\n");
     CHECK(member(0)->xp==354 && grade(member(0))==2 && member(1)->xp==300);
     CHECK(career_hit(agent,&target,100,DMG_UZI)==118 && career_hit(&target,agent,100,DMG_UZI)==104);
     CHECK(career_hit(agent,agent,100,DMG_UZI)==100);

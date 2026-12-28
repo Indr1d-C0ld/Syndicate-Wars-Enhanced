@@ -41,6 +41,8 @@ Premi due volte Tab da Traguardi. Le frecce orizzontali cambiano agente. **N** m
 
 Ogni missione vinta dà 100 XP ai superstiti presenti. Ciascuno riceve anche 8 XP per ogni nemico delle fazioni principali eliminato direttamente e 10 per ogni persuasione riuscita, fino a cinque di ciascun tipo. Le statistiche registrano anche le azioni oltre il limite. Le eliminazioni di civili non danno XP. Il Dossier in missione mostra una stima condizionata alla vittoria. Una sconfitta non consolida le azioni. La morte rimuove la carriera dell'agente. I traguardi globali già ottenuti restano.
 
+Ogni vittoria assegna un componente alla squadra. Ogni agente schierato può ottenerne fino a quattro in più con eliminazioni valide o persuadendo membri di fazioni provenienti da altri gruppi. Contano agenti, zeloti, alti sacerdoti e punk. I civili non forniscono componenti. La pagina **Carriera** mostra la quota prevista per ciascun agente. Per esempio, se persuadi tre bersagli validi senza sparare e gli altri agenti non contribuiscono, alla vittoria ottieni quattro componenti. La scorta del laboratorio arriva a 9.999 componenti.
+
 | Grado | XP | Effetto |
 |---|---:|---|
 | 0 · Recluta | 0 | Personalizzazione |

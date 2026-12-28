@@ -90,7 +90,9 @@ At the base, open the cryo lab and use **Shift + F9 → 04 Innesti**. Five nativ
 
 **First installation.** Research the basic chest implant in the original game. Select Torace, use + or − to choose a level and press Enter twice to confirm the operation. Win a mission to earn a component. Return to the lab, press L, select Torace, select Cuore and use E followed by Enter to develop the design. Press Enter twice to install it. The heart draws four additional energy units per pulse. When powered, it restores one health point every 32 simulation steps up to 60% of maximum health.
 
-Each victory recovers one component plus one for each qualifying enemy elimination, capped at four extra components per deployed agent. Designs are shared across the campaign. Research stages cost 1, 3 and 5 components and require the previous stage in the same branch. The first choice requires a level-one implant, later choices need at least level two. Installation also costs campaign credits. Choice zero removes the module without a refund. Installation or removal takes at least 32 simulation steps to recover.
+Each victory earns one component for the squad. Each deployed agent can contribute up to four more through qualifying eliminations or successful persuasion of faction members from another group. Agents, zealots, high priests and punks qualify. Civilians grant no components. The **Carriera** page previews each agent’s contribution. For example, persuading three qualifying targets without firing a shot earns four components on victory if the rest of the squad contributes none.
+
+Designs are shared across the campaign. Research stages cost 1, 3 and 5 components and require the previous stage in the same branch. The first choice requires a level-one implant, later choices need at least level two. Installation also costs campaign credits. Choice zero removes the module without a refund. Installation or removal takes at least 32 simulation steps to recover.
 
 | Branch | First design | Second design | Prototype |
 | --- | --- | --- | --- |
@@ -318,7 +320,9 @@ Apri il criolaboratorio e seleziona **04 Innesti**. I cinque circuiti nativi ali
 
 Per il primo intervento completa la ricerca nativa del torace. Seleziona il livello con + o − e premi due volte Invio. Dopo una vittoria, apri il laboratorio con L. Scegli Torace e Cuore, premi E e conferma con Invio. Installa il modulo con due pressioni di Invio. Quando è alimentato, il cuore ripristina un punto salute ogni 32 passi fino al 60% del massimo.
 
-Ogni vittoria fornisce un componente più uno per ciascuna eliminazione valida per la carriera, fino a quattro aggiuntivi per agente. I progetti appartengono alla campagna. Gli stadi di ciascun ramo costano 1, 3 e 5 componenti e richiedono lo stadio precedente. Per installare il primo progetto serve un innesto di livello 1, per i successivi almeno il livello 2. La posizione 0 rimuove il modulo senza rimborso.
+Ogni vittoria assegna un componente alla squadra. Ogni agente schierato può ottenerne fino a quattro in più con eliminazioni valide o persuadendo membri di fazioni provenienti da altri gruppi. Contano agenti, zeloti, alti sacerdoti e punk. I civili non forniscono componenti. La pagina **Carriera** mostra la quota prevista per ciascun agente. Per esempio, se persuadi tre bersagli validi senza sparare e gli altri agenti non contribuiscono, alla vittoria ottieni quattro componenti.
+
+I progetti appartengono alla campagna. Gli stadi di ciascun ramo costano 1, 3 e 5 componenti e richiedono lo stadio precedente. Per installare il primo progetto serve un innesto di livello 1, per i successivi almeno il livello 2. La posizione 0 rimuove il modulo senza rimborso.
 
 | Ramo | Progetti disponibili |
 | --- | --- |

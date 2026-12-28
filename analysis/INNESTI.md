@@ -46,7 +46,7 @@ Con il **clic destro** vicino a un punto diagnostico selezioni la zona corrispon
 
 **L** alterna la clinica standard e il laboratorio. Seleziona un ramo con ↑ e ↓ oppure con un clic. Usa + e − per passare tra i progetti. La posizione 0 rimuove il modulo senza rimborso. Ogni ramo ospita un solo modulo, ogni agente ha la propria configurazione. Il laboratorio è consultabile in missione. Gli acquisti e le cure richiedono il criolaboratorio alla base.
 
-1. Completa la ricerca nativa di livello 1 per il circuito richiesto. Una vittoria fornisce un componente più uno per ogni eliminazione valida per la carriera, fino a quattro per agente.
+1. Completa la ricerca nativa di livello 1 per il circuito richiesto. Una vittoria fornisce un componente alla squadra. Ogni agente può aggiungerne fino a quattro in totale tra eliminazioni e persuasioni di membri delle fazioni principali di altri gruppi. Controlla la stima in [Carriera](DOSSIER.md).
 2. Premi **E**, controlla il preventivo e conferma con **Invio**. I tre stadi costano rispettivamente 1, 3 e 5 componenti. Ogni stadio richiede il precedente. I progetti appartengono alla campagna e sono condivisi.
 3. Il primo modulo di ogni ramo richiede l’innesto di livello 1, i successivi richiedono almeno il livello 2. Usa **Invio** due volte per installare o sostituire. La spesa in crediti è indicata sul pannello. Un cambio di selezione annulla il preventivo. Il circuito viene richiesto automaticamente, con almeno 32 passi di recupero.
 4. **Spazio** commuta il circuito comune. Occhi e neurale condividono l’alimentazione. Torace, colonna e sangue condividono quella toracica. Gli effetti opzionali richiedono corrente. Salva la campagna per mantenere le modifiche.

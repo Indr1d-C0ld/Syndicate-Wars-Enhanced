@@ -76,7 +76,7 @@ static void arc_capture(int w,int h){
         }
         if(frames==147)arc_agent=0;
         if(frames==150){
-            duty[0]=(Sortie){.kills=2,.voices=1};
+            duty[0]=(Sortie){.kills=2,.voices=1,.recruits=1};
             *member(0)=(Career){.alias="VESPERO",.role=4,.module=2,.xp=866,.wins=7,.kills=16,.voices=9};
         }
         if(frames==122)arc_choice=0;

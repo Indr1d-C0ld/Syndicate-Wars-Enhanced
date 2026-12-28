@@ -154,6 +154,8 @@ static void draw_career(void){
     if(staff_free())label(230,287,1,29,"SALVA LA CAMPAGNA PER CONSERVARE LE MODIFICHE");
     else label(230,287,1,254,"SE SOPRAVVIVI E VINCI  +%d XP   /   %u NEMICI   %u PERSUASI",duty_xp(a),duty[a].kills,duty[a].voices);
     if(staff_edit)label(24,307,1,254,"A-Z  0-9  SPAZIO  TRATTINO     INVIO  CONFERMA    ESC  ANNULLA    VUOTO  NOME ORIGINALE");
+    else if(!staff_free() && !*arc_msg)
+        label(230,306,1,142,"COMPONENTI SE VINCI  +%u / 4   RECLUTE DI FAZIONE %u",duty_parts(a),duty[a].recruits);
     else label(24,307,1,46,"%.80s",arc_msg);
     label(18,350,1,45,staff_free()?"R  SPECIALIZZAZIONE    M  MODULO     VALORI IN PERCENTUALE":"SPECIALIZZAZIONE E MODULO MODIFICABILI ALLA BASE");
 }
