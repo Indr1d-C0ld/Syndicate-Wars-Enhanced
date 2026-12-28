@@ -84,10 +84,8 @@ static void bind_frontage(WallArrival a,int probe){
     *m=(Scar){best.p,65536u+face,generation[id],mix_citizen(43u*face+id),
               id,kind,force>.67f?5:4,a.stamp,a.stamp,a.stamp+8*256};
     wall_energy[slot]=hot?force:-force;
-    int chip=spall_cursor++%32;
     float dx=best.p.x-w->x,dz=best.p.z-w->z,d=SDL_max(1.f,hypotf(dx,dz));
-    spall[chip]=(Spall){*m,dx/d,dz/d,hot};
-    memset(loose+SCAR_CHIPS+chip*13,0,13*sizeof *loose);
+    launch_spall(*m,dx/d,dz/d,hot);
     if(best.regular && kind>=W_GLASS && kind<=W_METAL && (kind==W_GLASS || force>.4f)){
         Partial *s=partials+face;
         if(s->owner!=id || s->version!=generation[id])*s=(Partial){.owner=id,.version=generation[id]};

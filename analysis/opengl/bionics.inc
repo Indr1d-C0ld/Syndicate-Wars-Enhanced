@@ -67,10 +67,11 @@ static void surgery(int a,int z){
 }
 // A draft lives only while the clinic holds a PLAN_OP quote. Snapshot the
 // patient and indication so a changed roster or diagnosis cannot be charged.
-typedef struct {int agent,id,zone,grade,left,local,physio;} CarePlan;
+typedef struct {int agent,id,zone,grade,left,local,physio,ceiling,forecast;} CarePlan;
 static CarePlan care_plan;
 static CarePlan care_start(int a,int z){
-    return (CarePlan){a,staff_id(a),z,body_of(a)->trauma[z],wounds[staff_id(a)],0,0};
+    return (CarePlan){.agent=a,.id=staff_id(a),.zone=z,
+                      .grade=body_of(a)->trauma[z],.left=wounds[staff_id(a)]};
 }
 static int care_matches(int a,int z){
     CarePlan p=care_plan;
@@ -79,6 +80,32 @@ static int care_matches(int a,int z){
            p.local>=0 && p.local<=p.grade && p.physio>=0 && p.physio<=p.left;
 }
 static int care_price(int local,int physio){return 600*local+900*physio;}
+// Shared by the actual end of a mission and the clinic's no-new-injury
+// scenario. New trauma and low health are handled only by recovery_step.
+static int after_rest(int amount,int care){return SDL_max(0,amount-care);}
+typedef struct {int grade,left,cost;} CareRemainder;
+static CareRemainder care_after_win(CarePlan plan,int apply,int care){
+    int grade=after_rest(plan.grade-(apply?plan.local:0),care);
+    int left=after_rest(plan.left-(apply?plan.physio:0),care);
+    return (CareRemainder){grade,left,care_price(grade,left)};
+}
+// Zero means the player has not imposed a limit on this draft.
+static long care_budget(void){
+    return care_plan.ceiling?SDL_min(ingame.Credits,care_plan.ceiling):ingame.Credits;
+}
+// Only offer amounts a combination of the available treatments can cost.
+static int care_limit_step(int up){
+    int current=care_plan.ceiling,best=0;
+    if(!current && up)return 0;
+    for(int l=0;l<=care_plan.grade;l++)for(int f=0;f<=care_plan.left;f++){
+        int cost=care_price(l,f);
+        if(cost>ingame.Credits)continue;
+        if(up){
+            if(cost>current && (!best || cost<best))best=cost;
+        }else if(cost<care_budget() && cost>best)best=cost;
+    }
+    return best?best:current;
+}
 static int clinic_cost(int action){
     int a=arc_agent,z=clinic_zone;
     if(action==FIX_OP)return body_of(a)->wear[z]*12;
@@ -140,6 +167,7 @@ static const char *lab_order(int action,int apply){
         if(!cost)return "NESSUNA CONVALESCENZA IN CORSO";
     }else if(action==REHAB_OP || action==PLAN_OP){
         if(!cost)return "NESSUNA TERAPIA NECESSARIA";
+        if(action==PLAN_OP && care_plan.ceiling && cost>care_plan.ceiling)return "OLTRE IL LIMITE DI SPESA";
     }else return "OPERAZIONE NON VALIDA";
     if(ingame.Credits<cost)return "CREDITI INSUFFICIENTI";
     if(!apply)return NULL;

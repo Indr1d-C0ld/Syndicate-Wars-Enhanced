@@ -9,6 +9,70 @@ struct ColVect *game_col_vects=obstacles;
 struct ColVectList *game_col_vects_list=links;
 ushort next_col_vect=2,next_vects_list=2;
 int alt_at_point(short x,short z){return 0;}
+static void test_shards(void){
+    // Sample one complete flight at 1/16 of a turn and again directly at
+    // contact and at rest. Rendering fewer frames must not change the pose.
+    int count=0,stopped=0;
+    for(int kind=W_GLASS;kind<=W_BOARD;kind++)for(int hot=0;hot<2;hot++){
+        ShardMaterial m=shard_material(kind);
+        ShardPose previous={0};
+        for(int frame=0;frame<=24*16;frame++){
+            float t=frame/16.f;
+            ShardPose p=shard_pose(m,hot,t);
+            assert(p.travel>=previous.travel && p.turn>=previous.turn);
+            assert(p.rise>=0 && p.fall>=0 && p.fall<=1);
+            if(frame==0)assert(!p.travel && !p.rise && !p.turn && !p.fall);
+            if(frame==256)assert(p.travel==1 && p.fall==1 && !p.rise);
+            if(t>16 && t<16+m.hop)assert(p.rise>0);
+            if(t>=16+m.hop)assert(!p.rise && p.fall==1);
+            if(t>21)assert(p.travel==previous.travel && p.turn==previous.turn);
+            previous=p;
+        }
+        ShardPose mid=shard_pose(m,hot,8),rest=shard_pose(m,hot,100);
+        assert(mid.travel==.5f && mid.fall==.25f && mid.rise>0);
+        // The i386 FPU may keep the direct sample in extended precision.
+        // Compare both paths within one float rounding at these scales.
+        assert(fabsf(rest.travel-previous.travel)<.0000002f &&
+               fabsf(rest.turn-previous.turn)<.000002f && !rest.rise);
+        float speed=1.f/16;
+        assert(fabsf(rest.travel-(1+speed*m.grip*2.5f))<.0001f);
+        for(unsigned n=0;n<64;n++){
+            Scar hit={.p={284,90,300},.owner=75,.kind=kind,.hits=5,.seed=mix_citizen(n)};
+            test_map[129].ColHead=1;
+            links[1]=(struct ColVectList){1,0,9};
+            obstacles[1]=(struct ColVect){.X1=310,.X2=310,.Z1=100,.Z2=520};
+            launch_spall(hit,1,0,hot);
+            Spall blocked=spall[(spall_cursor-1)%32];
+            links[1].NextColList=0x8000;
+            launch_spall(hit,1,0,hot);
+            Spall *open=spall+(spall_cursor-1)%32;
+            hit.owner=9;
+            launch_spall(hit,1,0,hot);
+            Spall *own=spall+(spall_cursor-1)%32;
+            for(int j=0;j<13;j++){
+                ShardPath path=blocked.path[j];
+                assert(path.dx>0 && path.limit>=0 && path.limit<=rest.travel+.0000002f);
+                assert(284+path.dx*path.limit<=310.001f);
+                assert(fabsf(open->path[j].limit-rest.travel)<.0000002f &&
+                       own->path[j].limit==open->path[j].limit);
+                assert(open->path[j].seed==path.seed && own->path[j].dz==path.dz);
+                if(284+path.dx*rest.travel>310.001f){
+                    assert(path.limit<rest.travel);
+                    stopped++;
+                }
+                count++;
+            }
+        }
+    }
+    ShardMaterial stone=shard_material(W_STONE),glass=shard_material(W_GLASS),metal=shard_material(W_METAL);
+    assert(stone.range<glass.range && glass.range<metal.range && glass.fan>metal.fan);
+    assert(stone.grip<glass.grip && glass.grip<metal.grip);
+    assert(stone.hop<glass.hop && glass.hop<metal.hop);
+    assert(count==8320 && stopped>0);
+    test_map[129].ColHead=0;links[1]=(struct ColVectList){0};obstacles[1]=(struct ColVect){0};
+    reset_scars();assert(!spall_cursor && !spall[0].origin.owner);
+    printf("PASS %d shard paths, %d blocked, five materials, hot and cold, rebound, slide and rest\n",count,stopped);
+}
 static void test_spill(void){
     PanelPoint site={1200,240,1200};
     for(int k=0;k<4;k++){
@@ -170,6 +234,7 @@ static void test_cover(void){
     puts("PASS selective breaches, angle, residual energy, shards, rotating armour, collision samples and reset");
 }
 int main(void){
+    test_shards();
     test_cover();
     float age[3];
     Partial pair={.burnt=27,.ignited={0,18*256,0,8*256,22*256,0}};

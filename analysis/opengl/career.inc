@@ -227,7 +227,7 @@ static int squad_care(const PlayerInfo *pl){
     return care;
 }
 static int projected_wounds(const PlayerInfo *pl,int a,int care){
-    int remaining=SDL_max(0,(int)wounds[staff_id(a)]-care);
+    int remaining=after_rest(wounds[staff_id(a)],care);
     if(a>=4 || a>=playable_agents)return remaining;
     const struct Thing *t=pl->MyAgent[a];
     if(!t || t->Type!=TT_PERSON || (t->Flag&TngF_Destroyed) || t->Health<=0)return remaining;
@@ -243,7 +243,7 @@ static void recovery_step(PlayerInfo *pl){
         for(int z=0;z<5;z++){
             if(a<4 && (bus[a].injured&(1<<z)))continue;
             Uint8 *injury=body_of(a)->trauma+z;
-            *injury=SDL_max(0,(int)*injury-care);
+            *injury=after_rest(*injury,care);
         }
         *remaining=projected_wounds(pl,a,care);
     }

@@ -151,25 +151,58 @@ for n in gauge_frames:
             raise ValueError(f"{name}: {factor}x weapon gauge mismatch")
 print(f"GL weapon gauge captures={len(gauge_frames)} scales=1,2,3 pixel_mismatches=0")
 
-# These two fixtures save the native 640 x 360 buffer before scaling.
+# These fixtures save the native 640 x 360 buffer before scaling.
 # Compare the controls, excluding the animated scan and the credit counter.
 reference = None
 for width, height in ((960, 540), (1280, 720), (1920, 1080)):
-    quotes, plan = (capture(name, width, height, native=True)
-                    for name in ("confronto-cure.bmp", "piano-cure.bmp"))
-    panels = [rectangle(frame, 640, 230, 360-310, 393, 96) for frame in (quotes, plan)]
+    names = ("confronto-cure.bmp", "piano-cure.bmp", "cure-passo.bmp",
+             "cure-danno.bmp", "cure-eccesso.bmp", "cure-limite.bmp",
+             "cure-previsione.bmp", "cure-attesa.bmp")
+    frames = [capture(name, width, height, native=True) for name in names]
+    quotes, plan, stride, damage, over, capped, forecast, waiting = frames
+    panels = [rectangle(frame, 640, 230, 360-327, 393, 113) for frame in frames]
+    panels.extend(rectangle(frame, 640, 230, 360-210, 393, 136) for frame in (forecast, waiting))
+    panels.extend(rectangle(frame, 640, 382, 360-67, 92, 20) for frame in (capped, forecast))
     if reference is None:
         reference = panels
     elif reference != panels:
         raise ValueError(f"Care plan panel changed at {width}x{height}")
     if panels[0] == panels[1]:
         raise ValueError("Treatment comparison did not switch to the plan")
+    if panels[5] != panels[6] or panels[-1] == panels[-2]:
+        raise ValueError("Forecast toggle changed the quote or failed to light up")
+    for y, changed in ((116, False), (132, True), (153, False), (169, True)):
+        rows = [rectangle(f, 640, 394, 360-y-10, 213, 11) for f in (forecast, waiting)]
+        if any(len(set(memoryview(row).cast("I"))) < 2 for row in rows) or (rows[0] != rows[1]) != changed:
+            raise ValueError(f"Wrong residual care row after editing at {y}")
+    for y, h in ((67, 7), (210, 4), (327, 33)):
+        if rectangle(forecast, 640, 230, 360-y-h, 410, h) != rectangle(capped, 640, 230, 360-y-h, 410, h):
+            raise ValueError(f"Forecast overflow at {y}")
+    for x in (236, 336):
+        buttons = [rectangle(frame, 640, x, 360-308, 96, 16) for frame in (stride, damage)]
+        if buttons[0] == buttons[1] or any(len(set(memoryview(b).cast("I"))) < 3 for b in buttons):
+            raise ValueError(f"Missing treatment goal highlight at {x}")
+    if rectangle(stride, 640, 236, 360-290, 385, 72) == rectangle(damage, 640, 236, 360-290, 385, 72):
+        raise ValueError("Selecting damage did not update the quote")
     for x in (356, 410):
         for y in (242, 260):
             button = rectangle(plan, 640, x, 360-y-16, 24, 16)
             if len(set(memoryview(button).cast("I"))) < 3:
                 raise ValueError(f"Missing quantity control at ({x}, {y})")
-    for y, h in ((74, 140), (310, 50)):
-        if rectangle(quotes, 640, 230, 360-y-h, 410, h) != rectangle(plan, 640, 230, 360-y-h, 410, h):
-            raise ValueError(f"Care plan overflow at {width}x{height}")
-print("GL care panels=2 native=640x360 modes=3 controls=4 overflow=0 pixel_mismatches=0")
+    for x, w in ((290, 34), (393, 34), (435, 68)):
+        button = rectangle(capped, 640, x, 360-327, w, 15)
+        if len(set(memoryview(button).cast("I"))) < 3:
+            raise ValueError(f"Missing spending limit button at {x}")
+    if rectangle(plan, 640, 236, 360-277, 385, 35) != rectangle(over, 640, 236, 360-277, 385, 35):
+        raise ValueError("Setting a limit altered the treatment quantities")
+    for x, y, w, h in ((330, 312, 60, 15), (507, 312, 116, 15), (432, 278, 188, 12)):
+        before, after = (rectangle(f, 640, x, 360-y-h, w, h) for f in (plan, over))
+        if before == after:
+            raise ValueError(f"Missing spending limit feedback at {x}, {y}")
+    if rectangle(over, 640, 432, 360-290, 188, 12) == rectangle(capped, 640, 432, 360-290, 188, 12):
+        raise ValueError("Revised quote did not clear the over-limit warning")
+    for y, h in ((74, 140), (327, 33)):
+        for before, after in ((quotes, plan), (stride, damage), (plan, over), (over, capped)):
+            if rectangle(before, 640, 230, 360-y-h, 410, h) != rectangle(after, 640, 230, 360-y-h, 410, h):
+                raise ValueError(f"Care plan overflow at {width}x{height}")
+print("GL care panels=8 native=640x360 modes=3 controls=10 overflow=0 pixel_mismatches=0")

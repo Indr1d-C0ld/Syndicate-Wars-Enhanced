@@ -125,15 +125,29 @@
         cryo_agents.RandomName[0]=1;cryo_agents.RandomName[1]=2;
         member(0)->xp=650;member(0)->role=2;
         CHECK(stride_penalty(0)==6);
+        // Compare both clinic scenarios to real mission settlement, including
+        // a reserve agent. A fresh hit prevents healing only in its own zone.
+        body_of(0)->trauma[0]=3;body_of(0)->trauma[1]=2;
+        bus[0].injured=1u<<1;
+        CareRemainder ordinary=care_after_win(care_start(0,0),0,1);
         patient.Health=100;recovery_step(&sortie);
         CHECK(wounds[staff_id(0)]==1);
+        CHECK(ordinary.grade==body_of(0)->trauma[0] && ordinary.left==wounds[staff_id(0)] &&
+              ordinary.cost==2100 && body_of(0)->trauma[1]==2);
+        bus[0].injured=0;
         member(0)->role=3;wounds[staff_id(1)]=2;
+        body_of(1)->trauma[0]=3;
+        CareRemainder supported=care_after_win(care_start(1,0),0,2);
         CHECK(squad_care(&sortie)==2 && !projected_wounds(&sortie,1,2));
         patient.Health=25;CHECK(projected_wounds(&sortie,0,2)==2);
         patient.Health=0;CHECK(squad_care(&sortie)==1 && projected_wounds(&sortie,1,1)==1);
         patient.Health=100;
         recovery_step(&sortie);
         CHECK(!stride_penalty(0) && !stride_penalty(1));
+        CHECK(!body_of(0)->trauma[0] && !body_of(0)->trauma[1] &&
+              supported.grade==body_of(1)->trauma[0] && supported.left==wounds[staff_id(1)] &&
+              supported.cost==600);
+        body_of(1)->trauma[0]=0;
         member(0)->role=1;cycle_gun[0][0].heat=50;workshop_step(0);
         CHECK(cycle_gun[0][0].heat==36);
         cycle_gun[0][0]=(GunCycle){0};

@@ -156,14 +156,23 @@ static void draw_power_controls(int a,int z){
     }
 }
 static const SDL_Rect energy_button={479,46,144,24};
-static const SDL_Rect visor_button={382,47,92,20};
+static const SDL_Rect visor_button={382,47,92,20}; // Forecast in the cryo lab, visor in the field.
 static const SDL_Rect care_button={236,290,97,16};
+static const SDL_Rect care_goals[]={{236,292,96,16},{336,292,96,16}};
+static const SDL_Rect care_limits[]={{290,312,34,15},{393,312,34,15},{435,312,68,15}};
 static SDL_Rect care_step_button(int row,int plus){
     return (SDL_Rect){356+plus*54,242+row*18,24,16};
 }
 static void clinic_click(int button,int x,int y){
     if(!arc_roster(arc_agent))return;
     SDL_Point mouse={x,y};
+    if(clinic_confirm==PLAN_OP){
+        if(button==SDL_BUTTON_LEFT && SDL_PointInRect(&mouse,&visor_button)){
+            clinic_key(SDLK_7);return;
+        }
+        // No click-through to zone or module rows beneath the preview.
+        if(care_plan.forecast && x>=230 && x<623 && y>=74 && y<212)return;
+    }
     if(button==SDL_BUTTON_LEFT && SDL_PointInRect(&mouse,&energy_button) && arc_person(arc_agent)){
         clinic_key(SDLK_m);return;
     }
@@ -189,6 +198,12 @@ static void clinic_click(int button,int x,int y){
         clinic_key(SDLK_p);return;
     }
     if(!right && clinic_confirm==PLAN_OP){
+        for(int i=0;i<3;i++)if(SDL_PointInRect(&mouse,care_limits+i)){
+            clinic_key(i==0?SDLK_5:i==1?SDLK_6:SDLK_b);return;
+        }
+        for(int i=0;i<2;i++)if(SDL_PointInRect(&mouse,care_goals+i)){
+            clinic_key(i?SDLK_4:SDLK_3);return;
+        }
         for(int i=0;i<2;i++)for(int plus=0;plus<2;plus++){
             SDL_Rect r=care_step_button(i,plus);
             if(SDL_PointInRect(&mouse,&r)){care_adjust(i,plus?1:-1);return;}
@@ -254,11 +269,61 @@ static void draw_care_plan(int z){
         label(451,y,1,n?142:45,"%d > %d %s",limit,limit-n,i?"VITT.":"GRADI");
         label(554,y,1,n?15:45,"%4d CR",i?care_price(0,n):care_price(n,0));
     }
+    int limit=care_plan.ceiling,over=limit && q.cost>limit;
     label(241,281,1,254,"TOTALE %d CR",q.cost);
-    label(432,281,1,q.balance<0?222:142,"%s %ld CR",q.balance<0?"MANCANO":"RESTANO",labs(q.balance));
+    if(over && q.balance>=0)label(432,281,1,222,"OLTRE LIMITE DI %d CR",q.cost-limit);
+    else label(432,281,1,q.balance<0?222:142,"%s %ld CR",q.balance<0?"MANCANO":"RESTANO",labs(q.balance));
+    for(int i=0;i<2;i++){
+        SDL_Rect r=care_goals[i];
+        CareChoice best=care_best(i);
+        int active=best.gain && care_plan.local==best.local && care_plan.physio==best.physio;
+        ink(r.x,r.y,r.w,r.h,active?166:best.gain?20:33);
+        edge(r.x,r.y,r.w,r.h,active?174:best.gain?43:36);
+        label(r.x+6,r.y+4,1,active?15:best.gain?142:45,"%s",i?"4 DANNO":"3 PASSO");
+        if(best.gain)label(r.x+58,r.y+4,1,active?15:254,"+%d%%",best.gain);
+        else label(r.x+58,r.y+4,1,45,"--");
+    }
     const char *action=!current?"DIAGNOSI CAMBIATA":!q.cost?"SCEGLI LE QUANTITA":
-        q.balance<0?"RIDUCI IL TOTALE":"INVIO  CONFERMA";
-    label(241,296,1,15,"1 2  MODIFICA    P  ANNULLA    %s",action);
+        q.balance<0 || over?"RIDUCI IL TOTALE":"INVIO  CONFERMA";
+    label(441,296,1,15,"P ANNULLA  %s",action);
+    label(236,316,1,15,"LIMITE");
+    for(int i=0;i<3;i++){
+        SDL_Rect r=care_limits[i];
+        int enabled=current && (i==2?limit!=0:care_limit_step(i)!=limit);
+        ink(r.x,r.y,r.w,r.h,enabled?20:33);edge(r.x,r.y,r.w,r.h,enabled?43:36);
+        label(r.x+8,r.y+4,1,enabled?142:45,"%s",i==0?"5 -":i==1?"6 +":"B LIBERO");
+    }
+    if(limit){
+        label(333,316,1,over?222:254,"%4d CR",limit);
+        long reserved=ingame.Credits-care_budget();
+        label(510,316,1,142,"%s %ld CR",reserved>9999999?"MIN":"RISERVA",reserved);
+    }else label(336,316,1,45,"LIBERO");
+}
+static void draw_care_forecast(int z){
+    ink(230,74,393,136,19);
+    edge(230,74,393,136,43);
+    if(!care_matches(arc_agent,z)){
+        label(241,83,1,222,"DIAGNOSI CAMBIATA   /   RIAPRI IL PIANO");
+        return;
+    }
+    label(241,82,1,15,"DOPO UNA VITTORIA  /  %s  /  SENZA NUOVE FERITE",zones_ui[z]);
+    label(241,99,1,45,"SQUADRA");
+    label(319,99,1,45,"OGGI");
+    label(394,99,1,45,"TRAUMA");
+    label(449,99,1,45,"RECUPERO");
+    label(530,99,1,45,"CURE RESIDUE");
+    for(int care=1;care<=2;care++)for(int apply=0;apply<2;apply++){
+        CareRemainder r=care_after_win(care_plan,apply,care);
+        int y=116+37*(care-1)+16*apply;
+        int col=apply?142:15;
+        ink(236,y-4,381,15,apply?20:33);
+        if(!apply)label(241,y,1,care==2?254:15,care==2?"VETERANO":"NORMALE");
+        label(319,y,1,col,apply?"PIANO":"ATTENDI");
+        label(402,y,1,col,"%d/3",r.grade);
+        label(449,y,1,col,"%d VITT.",r.left);
+        label(548,y,1,col,"%4d CR",r.cost);
+    }
+    label(241,193,1,254,"VETERANO = SUPPORTO IN MISSIONE SOPRAVVISSUTO");
 }
 static void draw_clinic(void){
     int a=arc_agent,z=clinic_zone;
@@ -280,8 +345,15 @@ static void draw_clinic(void){
     if(power_controls(a))draw_power_controls(a,z);
     struct Thing *t=arc_person(a);
     int visor=t && body_of(a)->fitted[EYES];
-    label(230,49,2,15,visor?"%.12s":"%.19s",callsign(a));
-    if(visor){
+    int planning=clinic_confirm==PLAN_OP;
+    label(230,49,2,15,visor || planning?"%.12s":"%.19s",callsign(a));
+    if(planning){
+        SDL_Rect r=visor_button;
+        int show=care_plan.forecast;
+        ink(r.x,r.y,r.w,r.h,show?166:20);
+        edge(r.x,r.y,r.w,r.h,show?174:43);
+        label(r.x+7,r.y+6,1,show?15:142,show?"7  INDIETRO":"7  PREVISIONE");
+    }else if(visor){
         SDL_Rect r=visor_button;
         int plain=bus[a].plain_view,live=!plain && drive_level(a,MODGRP_BRAIN);
         ink(r.x,r.y,r.w,r.h,live?166:20);
@@ -302,6 +374,11 @@ static void draw_clinic(void){
     Anatomy *p=body_of(a);
     int h=clinic_color(a,z);
     ink(230,214,393,96,33);ink(230,214,3,96,h+12);
+    if(planning && care_plan.forecast){
+        draw_care_forecast(z);
+        draw_care_plan(z);
+        return;
+    }
     if(clinic_lab)lab_panel(a);
     else {
     Augment *c=aug+staff_id(a);

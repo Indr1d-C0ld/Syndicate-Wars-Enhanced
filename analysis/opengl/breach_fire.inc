@@ -132,10 +132,8 @@ static float vent_cell(Partial *s,int k,int face,int kind,PanelPoint pos,float n
                 child->birth=s->ignited[k]+CELL_BLAST*256;
             }
         }
-        unsigned slot=spall_cursor++%32;
         Scar shard={pos,65536u+face,s->version,key,s->owner,kind,5,s->ignited[k]+CELL_BLAST*256,0,0};
-        spall[slot]=(Spall){shard,nx,nz,1};
-        memset(loose+SCAR_CHIPS+slot*13,0,13*sizeof *loose);
+        launch_spall(shard,nx,nz,1);
     }
     if(age<CELL_LIFE+48 && vent_count<6)
         vents[vent_count++]=(Vent){pos,nx,nz,age,heat,blast,key,s->owner,CELL_LIFE};

@@ -393,14 +393,8 @@ elif [[ $profile == impronte ]]; then
         grep -Eq "GL scars frame=${pair%:*} sites=1 hits=${pair#*:} chips=[1-9][0-9]* first=${pair#*:} material=$SWFX_SCAR_TEST " "$log"
     done
     grep -Eq "GL scars frame=240 sites=2 hits=4 chips=[0-9]+ first=3 material=$SWFX_SCAR_TEST " "$log"
-    # At 960x540 the initial camera finishes moving after frame 140.
-    # Check the map anchor throughout, then the stationary screen projection.
-    awk -v mode="$mode" '/GL scars frame=(120|140|180|200|220|240) / {
-        if($11 !~ /^world=/)exit 1
-        world[$11]=1
-        if(mode!="960x540" || $3 ~ /frame=(180|200|220|240)$/)xy[$9,$10]=1
-        n++
-    } END {if(n!=6 || length(world)!=1 || length(xy)!=1)exit 1}' "$log"
+    # Startup camera movement varies with the simulation tick, even at 720p.
+    python3 analysis/verifica-ancora.py "$log"
     grep -Eq 'GL FX frame=240 .*HUD mismatches=0' "$log"
 fi
 

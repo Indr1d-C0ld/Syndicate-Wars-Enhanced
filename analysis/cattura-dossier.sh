@@ -44,7 +44,18 @@ grep -q '^GL dossier agent picker,' "$log"
 ffmpeg -y -loglevel error -i "$dir/confronto-cure.bmp" -vf 'crop=216:22:8:45,scale=864:88:flags=neighbor' -frames:v 1 grafica/dossier-agenti.png
 ffmpeg -y -loglevel error -i "$dir/confronto-cure.bmp" -frames:v 1 grafica/dossier-confronto-cure.png
 grep -q '^GL care plan quotes=600 ' "$log"
+grep -q '^GL care plan goals=6000 ' "$log"
+grep -q '^GL care plan caps=2640 ' "$log"
+grep -q '^GL care plan forecasts=2400 ' "$log"
+ffmpeg -y -loglevel error -i "$dir/cure-previsione.bmp" -vf 'crop=394:284:230:44,scale=788:568:flags=neighbor' \
+    -frames:v 1 grafica/dossier-previsione-cure.png
 ffmpeg -y -loglevel error -i "$dir/piano-cure.bmp" -frames:v 1 grafica/dossier-piano-cure.png
+ffmpeg -y -loglevel error -i "$dir/cure-passo.bmp" -i "$dir/cure-danno.bmp" \
+    -filter_complex '[0:v]crop=394:114:230:214[a];[1:v]crop=394:114:230:214[b];[a][b]vstack,scale=788:456:flags=neighbor' \
+    -frames:v 1 grafica/dossier-obiettivi-cure.png
+ffmpeg -y -loglevel error -i "$dir/cure-eccesso.bmp" -i "$dir/cure-limite.bmp" \
+    -filter_complex '[0:v]crop=394:114:230:214[a];[1:v]crop=394:114:230:214[b];[a][b]vstack,scale=788:456:flags=neighbor' \
+    -frames:v 1 grafica/dossier-limite-cure.png
 ffmpeg -y -loglevel error -i "$dir/fisioterapia.bmp" -frames:v 1 grafica/dossier-fisioterapia.png
 ffmpeg -y -loglevel error -i "$dir/clinica-riserva.bmp" -frames:v 1 grafica/dossier-riserva.png
 ffmpeg -y -loglevel error -i "$dir/clinica-priorita.bmp" -frames:v 1 grafica/dossier-priorita.png

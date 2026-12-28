@@ -275,6 +275,25 @@ static void care_adjust(int row,int delta){
     int max=row?care_plan.left:care_plan.grade;
     *value=delta?SDL_clamp(*value+delta,0,max):(*value+1)%(max+1);
 }
+// Compare the same unit quotes used in the treatment table. Leave credits
+// unspent if another session would not improve the requested outcome.
+typedef struct {int local,physio,gain,cost;} CareChoice;
+static CareChoice care_best(int damage){
+    CareChoice best={0};
+    if(clinic_confirm!=PLAN_OP || !arc_active() || ingame.DisplayMode!=DpM_PURPLEMNU ||
+       screentype!=SCRT_CRYO || !arc_roster(arc_agent) || !care_matches(arc_agent,clinic_zone))return best;
+    CareQuote local=care_quote(LOCAL_OP),physio=care_quote(PHYSIO_OP);
+    for(int l=0;l<=care_plan.grade;l++)for(int f=0;f<=care_plan.left;f++){
+        int cost=care_price(l,f);
+        if(cost>care_budget())continue;
+        int gain=damage?l*local.damage:l*local.stride+f*physio.stride;
+        // A fresh hit can prevent local recovery on victory. Use local
+        // treatment as the tie-breaker for equal benefit and price.
+        if(gain>best.gain || (gain==best.gain && (cost<best.cost ||
+           (cost==best.cost && l>best.local))))best=(CareChoice){l,f,gain,cost};
+    }
+    return best;
+}
 // Keep the live shortcuts and the paused Dossier on the same commands.
 // The pin belongs to one squad slot and survives a change of direct control.
 static int pin_monitor(int a){
@@ -335,11 +354,26 @@ static void clinic_key(SDL_Keycode k){
         return;
     }
     if(clinic_confirm==PLAN_OP){
+        if(k==SDLK_7 || k==SDLK_KP_7){
+            if(care_plan.forecast || (arc_roster(arc_agent) && care_matches(arc_agent,clinic_zone)))
+                care_plan.forecast=!care_plan.forecast;
+            return;
+        }
         if(k==SDLK_1 || k==SDLK_KP_1){care_adjust(0,0);return;}
         if(k==SDLK_2 || k==SDLK_KP_2){care_adjust(1,0);return;}
+        if(k==SDLK_5 || k==SDLK_KP_5 || k==SDLK_6 || k==SDLK_KP_6 || k==SDLK_b){
+            if(arc_roster(arc_agent) && care_matches(arc_agent,clinic_zone))
+                care_plan.ceiling=k==SDLK_b?0:care_limit_step(k==SDLK_6 || k==SDLK_KP_6);
+            return;
+        }
+        if(k==SDLK_3 || k==SDLK_KP_3 || k==SDLK_4 || k==SDLK_KP_4){
+            CareChoice best=care_best(k==SDLK_4 || k==SDLK_KP_4);
+            if(best.gain){care_plan.local=best.local;care_plan.physio=best.physio;}
+            return;
+        }
         if(enter && arc_roster(arc_agent) && care_matches(arc_agent,clinic_zone)){
             int cost=clinic_cost(PLAN_OP);
-            if(!cost || cost>ingame.Credits)return;
+            if(!cost || cost>care_budget())return;
         }
     }
     if(k==SDLK_q && arc_roster(arc_agent) && ingame.DisplayMode==DpM_PURPLEMNU && screentype==SCRT_CRYO){
