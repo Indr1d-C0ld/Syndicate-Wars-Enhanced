@@ -3,6 +3,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mode=${1:-1280x720}
+if [[ $mode == all ]]; then
+    for resolution in 960x540 1280x720 1920x1080; do
+        echo "GL clinic mode=$resolution"
+        ./verifica-clinica.sh "$resolution"
+    done
+    python3 verifica-scala-clinica.py
+    exit 0
+fi
 case "$mode" in 960x540|1280x720|1920x1080) ;; *) exit 2 ;; esac
 dir=work/gl/$mode
 log=work/clinica-$mode.log
@@ -14,9 +22,7 @@ grep '^GL dossier modal=1$' "$log"
 for frame in 60 120 180; do
     grep -E "^GL VGA frame=$frame .*outside=0 HUD mismatches=0" "$log"
 done
-if [[ $mode == 1280x720 ]]; then
-    python3 verifica-clinica.py
-fi
+python3 verifica-clinica.py "$mode"
 for scene in ir night scope clinica-037 clinica-053 clinica-077; do
     ffmpeg -y -loglevel error -i "$dir/$scene.bmp" -vf vflip -frames:v 1 "work/$scene-$mode.png"
 done

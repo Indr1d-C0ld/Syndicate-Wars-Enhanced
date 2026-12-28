@@ -225,7 +225,9 @@ Run the following from the repository root after building.
 ./analysis/verifica-clinica.sh 1280x720
 ```
 
-The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. The weather test requires X11, OpenGL, installed game data and FFmpeg. It forces rain and snow for the preview and saves PNGs in `analysis/work`. It also runs the Dossier checks with a temporary profile.
+The clinic test exercises research, purchases, repairs, legacy saves and the three optical modes. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding.
+
+The weather test requires X11, OpenGL, installed game data and FFmpeg. It forces rain and snow for the preview and saves PNGs in `analysis/work`. It also runs the Dossier checks with a temporary profile.
 
 The tests cover collision order, selective passage, blocked firing lines, energy loss, route changes, four-sector manoeuvres, fire and debris. [Recorded results](analysis/opengl/prove/navigazione.txt) include an isolated map with controlled targets. The [London capture report](analysis/opengl/prove/aggiramento.txt) records travel, final position errors, palette membership and HUD comparisons.
 
@@ -381,6 +383,8 @@ Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conse
 ### Verifiche e limiti
 
 Dopo una modifica ai sorgenti chiudi il gioco ed esegui `./analysis/compila-gl.sh`. Se mancano materiali o sprite, usa `./analysis/genera-materiali.sh`. Per mappe o lingue mancanti controlla il collegamento `analysis/work/port`. Per errori di collegamento verifica le librerie i386.
+
+Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video.
 
 Gli [script di prova](#verification) controllano balistica, tattica, macerie, salvataggi e resa grafica. Le prove OpenGL richiedono dati installati, X11, driver compatibile e FFmpeg. Le immagini di esempio usano squadre e condizioni controllate. I test coprono singole meccaniche e scene. La campagna completa resta da verificare. Per percorsi lunghi, quote elevate e veicoli rimane il comportamento del port. La simulazione urbana aggiuntiva esclude multigiocatore e replay.
 
