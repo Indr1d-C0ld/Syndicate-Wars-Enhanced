@@ -26,6 +26,8 @@ Gli effetti sui colpi si sommano ai modificatori di carriera dopo le resistenze 
 
 ## Come leggere la diagnostica
 
+**Traumi della squadra.** In Innesti premi **G** per scorrere le zone ferite dal grado 3 al grado 1, anche in missione. A parità di grado contano prima il numero dell’agente e poi l’ordine delle zone sullo schermo. Dal pannello Moduli o da una zona sana parti dal trauma più grave. Da una zona ferita passi al trauma successivo e dopo l’ultimo riparti dal primo. Il comando annulla il preventivo aperto senza spendere crediti. Se la squadra non ha traumi locali la selezione resta invariata. Per curare la zona selezionata torna al criolaboratorio e usa **T** per un grado o **H** per la terapia completa, poi conferma con **Invio**.
+
 La colonna ON mostra la richiesta del giocatore. La condizione a destra mostra se il circuito è effettivamente alimentato. Tutti i circuiti pronti vengono alimentati insieme. Per impostazione predefinita, se il costo porterebbe l’energia sotto il 10% della capacità, i circuiti entrano in attesa senza addebito e riprovano dopo 16 passi. Puoi spegnere i circuiti meno importanti per alleggerire il carico. Durante un guasto il pannello indica zero per il contributo effettivo della zona.
 
 **Riserva regolabile.** In missione premi **B** in Innesti per passare dal 10% al 25%, poi al 50% e di nuovo al 10%. La scelta vale per il singolo agente e si azzera a fine missione. Alza la soglia per conservare energia per le armi. Anche il circuito prioritario rispetta la soglia. Con capacità 1.000, energia 270 e riserva al 25%, restano 20 unità per gli innesti. Il margine cambia subito, il consumo dal prossimo impulso. La riserva limita solo gli innesti.
@@ -79,6 +81,18 @@ La visione segue l’agente controllato direttamente e usa gli effetti OpenGL co
 Ogni guasto da stress aggiunge 2 punti di usura più un quarto della gravità del colpo, arrotondato per difetto. A 100 il circuito opzionale resta fuori servizio. La riparazione con **R** costa 12 crediti per punto. La nanoriparazione non riattiva un circuito arrivato a 100. Un nuovo livello nativo acquistato nel Dossier azzera l’usura della zona.
 
 Un colpo che sottrae almeno il 15% della salute massima, dopo le riduzioni locali, aggiunge un trauma fino a tre per zona. Ogni grado alle gambe riduce il passo di 2 punti percentuali, ogni grado alle braccia riduce di 2 punti il danno contro persone. Le altre zone conservano il segno diagnostico. La guarigione dopo una vittoria segue il recupero della squadra. Una zona appena ferita non recupera in quella missione. **H** cura i traumi della zona e la convalescenza generale dell’agente per 600 crediti a grado locale e 900 per vittoria residua. Conferma con **Invio**.
+
+**Gravità e conseguenze.** Nella lista di Innesti, una croce e da una a tre tacche sotto il nome della zona indicano il grado del trauma, anche senza un impianto. Seleziona le gambe per leggere la penalità al passo o le braccia per quella ai danni contro persone. Ogni tacca vale due punti percentuali. La penalità locale è separata dai bonus dei circuiti e dalla convalescenza. I traumi a torace, neurale e pelle hanno solo valore diagnostico.
+
+**Confronto delle cure.** Nel criolaboratorio apri Innesti e premi **Q** per confrontare un grado di terapia locale (**T**), una seduta di fisioterapia (**F**) e la cura completa della zona selezionata e della convalescenza (**H**). Ogni riga indica il costo, i punti percentuali recuperati sul passo e sui danni e i crediti residui o mancanti. Con un trauma di grado 3 alle gambe e due vittorie di convalescenza, un agente senza specializzazioni può recuperare 2 punti per 600 crediti, 6 per 900 o tutti e 18 per 3.600. Aprire il confronto annulla il preventivo in corso. **Invio** è disabilitato durante il confronto. Scegli una cura per aprire il preventivo o premi di nuovo **Q** per tornare indietro.
+
+**Comandi con il mouse.** Fai clic destro su una zona nell’elenco Innesti o su un ramo in Moduli per confrontare le cure di quella parte del corpo. Un clic sinistro su una riga evidenziata apre il preventivo. Se la cura è superflua o mancano i crediti, il confronto resta aperto. Solo **Invio** sul preventivo autorizza il pagamento.
+
+![Confronto delle cure per un agente con trauma alle gambe](grafica/dossier-confronto-cure.png)
+
+**Fisioterapia.** Nel criolaboratorio apri Innesti e premi **F**. Il preventivo mostra le vittorie di convalescenza prima e dopo la seduta e il guadagno sul passo. **Invio** sottrae una vittoria per 900 crediti. Recuperi sei punti percentuali di passo, tre per un veterano di Infiltrazione. I traumi locali restano invariati. Puoi così curare la convalescenza anche se vuoi rimandare la terapia della zona selezionata.
+
+![Preventivo della fisioterapia nel criolaboratorio](grafica/dossier-fisioterapia.png)
 
 **Terapia mirata.** Nel criolaboratorio, apri Innesti e seleziona la zona. **T** mostra il grado di trauma prima e dopo il trattamento. **Invio** rimuove un solo grado per 600 crediti. Puoi così recuperare due punti percentuali di passo alle gambe o di danno alle braccia, lasciando invariati convalescenza generale, cicatrici e usura. Le frecce annullano il preventivo. Con **H** resta disponibile la terapia completa della zona e della convalescenza.
 

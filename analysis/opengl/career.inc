@@ -281,7 +281,7 @@ short career_hit(struct Thing *src,struct Thing *dst,short hp,ushort type){
     if(a>=0)pct+=career_power(a,type,0)+3*drive_level(a,MODGRP_ARMS);
     if(a>=0){
         if(powered(a,ARMS,2) && (type==DMG_UZI || type==DMG_MINIGUN))pct+=8;
-        pct-=2*body_of(a)->trauma[MODGRP_ARMS];
+        pct-=trauma_penalty(a,MODGRP_ARMS);
     }
     if(b>=0){
         if(type==DMG_RAP && powered(b,SHELL,1))pct-=18;

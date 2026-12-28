@@ -97,7 +97,7 @@ void cyber_stride(struct Thing *t,int *dx,int *dz){
     int a=career_slot(t);
     int speed=100+5*drive_level(a,MODGRP_LEGS)-stride_penalty(a);
     if(a>=0){
-        speed-=2*body_of(a)->trauma[MODGRP_LEGS];
+        speed-=trauma_penalty(a,MODGRP_LEGS);
         if(powered(a,MOTOR,2) && t->U.UPerson.Energy*2>t->U.UPerson.MaxEnergy)speed+=12;
         if(powered(a,SPINE,2) && drive_level(a,MODGRP_LEGS))speed+=5;
     }
@@ -176,19 +176,53 @@ static const char *clinic_order(int apply){
     }
     return NULL;
 }
+static int clinic_compare;
+typedef struct {int cost,stride,damage;long balance;} CareQuote;
+static CareQuote care_quote(int op){
+    int a=arc_agent,z=clinic_zone,cost=clinic_cost(op);
+    int left=wounds[staff_id(a)],grade=body_of(a)->trauma[z];
+    int general=op==LOCAL_OP?0:stride_penalty(a);
+    int local=op==PHYSIO_OP?0:trauma_penalty(a,z);
+    if(op==PHYSIO_OP && left)general/=left;
+    if(op==LOCAL_OP && grade)local/=grade;
+    return (CareQuote){cost,general+(z==MODGRP_LEGS?local:0),
+        z==MODGRP_ARMS?local:0,ingame.Credits-cost};
+}
 static void clinic_select(void){
+    clinic_compare=0;
     clinic_confirm=0;arc_msg="";
     if(clinic_lab)lab_select();
     int cur=arc_roster(arc_agent)?implant_level(arc_agent,clinic_zone):0;
     clinic_level=SDL_min(clinic_zone==4?4:3,cur+1);
 }
+// Walk the current squad in descending trauma order, then by agent and zone.
+static void clinic_triage(void){
+    int order[4*5],count=0,next=0;
+    for(int grade=3;grade>0;grade--)
+        for(int a=0;a<4;a++)if(arc_roster(a))
+            for(int z=0;z<5;z++)if(body_of(a)->trauma[z]==grade){
+                order[count++]=5*a+z;
+                if(!clinic_lab && a==arc_agent && z==clinic_zone)next=count;
+            }
+    if(!count){arc_msg="NESSUN TRAUMA LOCALE IN SQUADRA";return;}
+    int id=order[next%count];
+    if(arc_agent!=id/5){arc_agent=id/5;arc_select();}
+    clinic_lab=0;clinic_zone=id%5;clinic_select();
+    arc_msg="G  TRAUMA SUCCESSIVO IN ORDINE DI GRAVITA";
+}
 static void clinic_key(SDL_Keycode k){
     int enter=k==SDLK_RETURN || k==SDLK_KP_ENTER;
+    if(k==SDLK_q && arc_roster(arc_agent) && ingame.DisplayMode==DpM_PURPLEMNU && screentype==SCRT_CRYO){
+        clinic_compare=!clinic_compare;clinic_confirm=0;arc_msg="";return;
+    }
+    if(enter && clinic_compare)return;
+    clinic_compare=0;
     if(!enter)clinic_confirm=0;
     arc_msg="";
     if(k==SDLK_LEFT || k==SDLK_RIGHT){
         arc_agent=(arc_agent+(k==SDLK_LEFT?3:1))%4;arc_select();clinic_select();return;
     }
+    if(k==SDLK_g){clinic_triage();return;}
     if(!arc_roster(arc_agent))return;
     if(k==SDLK_b && arc_person(arc_agent)){
         Bus *b=bus+arc_agent;
@@ -216,9 +250,9 @@ static void clinic_key(SDL_Keycode k){
     if(k==SDLK_v){clinic_view=(clinic_view+1)%3;return;}
     if(k==SDLK_c){clinic_layer=(clinic_layer+1)%4;return;}
     if(k==SDLK_z){clinic_zoom=!clinic_zoom;return;}
-    if(k==SDLK_r || k==SDLK_h || k==SDLK_t || (clinic_lab && k==SDLK_e) || (enter && (clinic_confirm>=2 || clinic_lab))){
+    if(k==SDLK_r || k==SDLK_h || k==SDLK_f || k==SDLK_t || (clinic_lab && k==SDLK_e) || (enter && (clinic_confirm>=2 || clinic_lab))){
         int apply=enter && clinic_confirm>=2;
-        int op=apply?clinic_confirm:k==SDLK_r?FIX_OP:k==SDLK_h?REHAB_OP:k==SDLK_t?LOCAL_OP:k==SDLK_e?RESEARCH_OP:FIT_OP;
+        int op=apply?clinic_confirm:k==SDLK_r?FIX_OP:k==SDLK_h?REHAB_OP:k==SDLK_f?PHYSIO_OP:k==SDLK_t?LOCAL_OP:k==SDLK_e?RESEARCH_OP:FIT_OP;
         const char *err=lab_order(op,apply);
         clinic_confirm=err || apply?0:op;
         if(err)arc_msg=err;

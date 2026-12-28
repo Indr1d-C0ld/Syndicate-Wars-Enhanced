@@ -132,18 +132,69 @@ static void lab_panel(int a){
 static int stress_color(int amount,int limit){
     return amount*4>=limit*3?222:amount*2>=limit?254:142;
 }
+// Grade remains legible without colour and independently of implant status.
+static void trauma_marker(int y,int grade){
+    if(!grade)return;
+    int color=grade==1?254:222;
+    ink(240,y+19,5,1,color);ink(242,y+17,1,5,color);
+    for(int i=0;i<grade;i++)ink(248+12*i,y+18,10,3,color);
+}
+static void clinic_click(int button,int x,int y){
+    scanner_click(button,x,y);
+    if(x<230 || x>=623)return;
+    int right=button==SDL_BUTTON_RIGHT;
+    if(right && (ingame.DisplayMode!=DpM_PURPLEMNU || screentype!=SCRT_CRYO || !arc_roster(arc_agent)))return;
+    if(!right && button!=SDL_BUTTON_LEFT)return;
+    if(!clinic_lab && y>=74 && y<209){
+        if(right && (y-74)%27>=24)return;
+        clinic_zone=(y-74)/27;
+    }else if(clinic_lab && y>=84 && y<212){
+        if(right && (y-84)%16>=15)return;
+        branch=(y-84)/16;
+    }else if(clinic_compare && !right && x>=236 && x<621 && y>=245 && y<287){
+        // A click can only request a quote. Enter remains the only way to pay.
+        const SDL_Keycode keys[]={SDLK_t,SDLK_f,SDLK_h};
+        const int ops[]={LOCAL_OP,PHYSIO_OP,REHAB_OP};
+        int row=(y-245)/14;
+        CareQuote q=care_quote(ops[row]);
+        if(q.cost && q.balance>=0)clinic_key(keys[row]);
+        return;
+    }else return;
+    clinic_select();
+    if(right)clinic_key(SDLK_q);
+}
+static void draw_care_quotes(int z){
+    const int ops[]={LOCAL_OP,PHYSIO_OP,REHAB_OP};
+    const char *names[]={"T TRAUMA","F FISIO","H TERAPIA"};
+    ink(236,217,385,91,33);
+    label(241,220,1,15,"CONFRONTO CURE  /  %s   TRAUMA %d/3   RECUPERO %d VITT.",
+        zones_ui[z],body_of(arc_agent)->trauma[z],wounds[staff_id(arc_agent)]);
+    label(241,234,1,45,"CURA          COSTO     PASSO    DANNO     BILANCIO");
+    for(int i=0;i<3;i++){
+        CareQuote q=care_quote(ops[i]);
+        int y=248+14*i;
+        if(q.cost && q.balance>=0)ink(236,y-2,385,12,19);
+        label(241,y,1,q.cost?15:45,"%s",names[i]);
+        if(!q.cost){label(325,y,1,45,"NON NECESSARIA");continue;}
+        label(325,y,1,142,"%4d CR   +%d%%      +%d%%",q.cost,q.stride,q.damage);
+        label(499,y,1,q.balance<0?222:142,"%s %ld CR",q.balance<0?"MANCANO":"RESTANO",labs(q.balance));
+    }
+    label(241,294,1,254,"CLIC O T F H  PREVENTIVO    Q  INDIETRO    INVIO DISABILITATO");
+}
 static void draw_clinic(void){
     int a=arc_agent,z=clinic_zone;
     label(20,49,1,142,"< >   AGENTE %02d    /    04",a+1);
-    char controls[48]="R RIPARA  T -1 TRAUMA  H TERAPIA";
-    if(arc_person(a))SDL_snprintf(controls,sizeof controls,"P PRIORITA  B RISERVA %d%%",reserve_pct[bus[a].reserve_mode]);
-    label(17,336,1,143,"L %s   V VISTA   C STRATO   Z ZOOM   %s   SPAZIO CIRCUITO   TAB OFFICINA",
-        clinic_lab?"INNESTI":"MODULI",controls);
+    const char *panel=clinic_lab?"INNESTI":"MODULI";
     if(arc_person(a)){
+        label(17,336,1,143,"L %s   V VISTA   C STRATO   Z ZOOM   P PRIORITA  B RISERVA %d%%   SPAZIO CIRCUITO   TAB OFFICINA",
+            panel,reserve_pct[bus[a].reserve_mode]);
         int solo=bus[a].solo;
-        label(17,350,1,solo?254:45,"< > AGENTE   SU GIU ZONA   I ISOLA / RIPRISTINA   ALIMENTAZIONE %s   ESC CHIUDI",
+        label(17,350,1,solo?254:45,"< > AGENTE   SU GIU ZONA   G TRAUMI   I ISOLA / RIPRISTINA   ALIMENTAZIONE %s   ESC",
             solo?zones_ui[solo-1]:"GRUPPO");
-    }else label(17,350,1,45,"< > AGENTE   SU GIU ZONA   + - %s   INVIO CONFERMA   ESC CHIUDI   SALVA LA CAMPAGNA",clinic_lab?"MODULO":"LIVELLO");
+    }else{
+        label(17,336,1,143,"L %s  V VISTA  C STRATO  Z ZOOM  R RIPARA  T TRAUMA  F FISIO  H TERAPIA  Q CURE  SPAZIO ON/OFF",panel);
+        label(17,350,1,45,"< > AGENTE  SU GIU ZONA  G TRAUMI  + - %s  INVIO CONFERMA  TAB OFFICINA  ESC  SALVA LA CAMPAGNA",clinic_lab?"MODULO":"LIVELLO");
+    }
     if(!arc_roster(a)){label(224,150,2,28,"POSTO VACANTE");return;}
     scanner(a);
     label(230,49,2,15,"%.19s",callsign(a));
@@ -165,6 +216,7 @@ static void draw_clinic(void){
         ink(230,y,393,24,j==z?h+3:19);ink(230,y,3,24,h+12);
         if(j==z)edge(230,y,393,24,h+10);
         label(240,y+8,1,15,"%s",zones_ui[j]);
+        trauma_marker(y,p->trauma[j]);
         if(t && on && n)label(384,y+8,1,(plan.mask&(1<<j))?142:222,"%s",(plan.mask&(1<<j))?"+":"-");
         for(int k=0;k<(j==4?4:3);k++)ink(302+12*k,y+8,9,7,k<n?h+12:37);
         label(362,y+8,1,on?142:42,"%s",on?"ON":"--");
@@ -201,13 +253,26 @@ static void draw_clinic(void){
         label(241,259,1,draw>available?222:142,"MARGINE %d   /   SOLO %s %d OGNI 16 T",available,zones_ui[z],draw);
     }else label(241,259,1,45,"%s",err?err:"INVIO PER PREPARARE L'INTERVENTO");
     }
+    if(clinic_compare){draw_care_quotes(z);return;}
     ink(240,273,370,1,39);
     if(t){
         int priority=bus[a].priority;
         label(241,279,1,priority?254:45,"USURA %d%%   TRAUMA %d/3   PRIORITA %s",p->wear[z],p->trauma[z],
             priority?zones_ui[priority-1]:"NESSUNA");
     }else label(241,279,1,p->wear[z]>=75?222:45,"USURA %d%%   TRAUMA %d/3   R %d CR   H %d CR",p->wear[z],p->trauma[z],clinic_cost(FIX_OP),clinic_cost(REHAB_OP));
+    int penalty=trauma_penalty(a,z);
+    if(penalty)label(539,279,1,222,"%s -%d%%",z==MODGRP_LEGS?"PASSO":"DANNO",penalty);
     if(clinic_confirm==RESEARCH_OP)label(241,294,1,254,"INVIO  SVILUPPA PER %d COMPONENTI",research_price());
+    else if(clinic_confirm==PHYSIO_OP){
+        int left=wounds[staff_id(a)],gain=care_quote(PHYSIO_OP).stride;
+        ink(236,217,383,55,33);
+        label(241,220,1,15,"FISIOTERAPIA  /  CONVALESCENZA GENERALE");
+        label(241,233,1,142,"PENALITA AL PASSO   %d%% > %d%%",-stride_penalty(a),gain-stride_penalty(a));
+        label(241,246,1,45,"TRAUMI LOCALI E INNESTI INVARIATI");
+        label(241,259,1,142,"RESIDUO %ld CR   FRECCE ANNULLANO",ingame.Credits-clinic_cost(PHYSIO_OP));
+        label(241,294,1,254,"INVIO  FISIO  %d > %d VITT.   PASSO +%d%%   %d CR",
+            left,left-1,gain,clinic_cost(PHYSIO_OP));
+    }
     else if(clinic_confirm==LOCAL_OP)
         label(241,294,1,254,"INVIO  TRAUMA %d > %d   %d CR   RECUPERO INVARIATO",
             p->trauma[z],p->trauma[z]-1,clinic_cost(LOCAL_OP));

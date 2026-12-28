@@ -97,6 +97,17 @@
     body->fitted[ARMS]=2;CHECK(career_hit(agent,&target,100,DMG_UZI)==135);
     body->fitted[MIND]=1;CHECK(career_persuasion(agent,100)==72);
     *body=(Anatomy){0};agent->Health=60;
+    for(int grade=0;grade<=3;grade++){
+        ink(239,74,63,24,19);trauma_marker(74,grade);
+        int color=grade==1?254:222;
+        CHECK(arc_buf[93][242]==arc_rgb[grade?color:19]);
+        for(int i=0;i<3;i++)CHECK(arc_buf[93][248+12*i]==arc_rgb[i<grade?color:19]);
+        for(int z=0;z<5;z++){
+            body->trauma[z]=grade;
+            CHECK(trauma_penalty(0,z)==(z<2?2*grade:0));
+            body->trauma[z]=0;
+        }
+    }
     CHECK(stress_limit(1)==12 && stress_limit(2)==15 && stress_limit(3)==18 && stress_limit(4)==21);
     CHECK(stress_color(8,18)==142 && stress_color(9,18)==254);
     CHECK(stress_color(13,18)==254 && stress_color(14,18)==222);

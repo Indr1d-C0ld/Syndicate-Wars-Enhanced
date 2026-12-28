@@ -157,6 +157,20 @@ Designs are shared across the campaign. Research stages cost 1, 3 and 5 componen
 
 **Circuit stress.** In a mission, each segment below an implant level represents one stress point. The strip turns amber at 50% and orange at 75%. Select a zone to read its exact value. At 12, 15, 18 or 21 points for levels 1 through 4, the circuit fails temporarily, gains wear and resets its stress. With 15/18 on the neural circuit, another three points would disable powered optics. Stress clears between missions. Wear persists.
 
+**Squad injuries.** In Innesti, press **G** to cycle through injured zones from grade 3 down to grade 1, even during a mission. Ties follow agent number and then the zone order on screen. From the modules panel or a healthy zone you start with the most severe injury. From an injured zone you move to the next injury, wrapping back to the first. The shortcut cancels any pending quote without spending credits.
+
+**Injury severity and effects.** In the Innesti list, a cross and one to three bars below a zone name show its trauma grade, even without an implant. Select the legs to see the stride penalty or the arms to see the damage penalty against people. Each bar costs two percentage points in those zones. The local penalty is shown separately from circuit bonuses and general recovery. Chest, neural and skin injuries are diagnostic only.
+
+**Compare treatments.** In the cryo lab, open Innesti and press **Q** to compare one grade of local treatment (**T**), one physiotherapy session (**F**) and full treatment of the selected zone plus general recovery (**H**). Each row shows the price, the percentage points restored to stride and damage, and the credits left or missing. With grade 3 leg trauma and two recovery victories outstanding, a regular agent can regain 2 points for 600 credits, 6 for 900 or all 18 for 3,600. Opening the comparison cancels a pending quote. **Enter** is disabled while comparing. Choose a treatment to request a quote or press **Q** again to go back.
+
+**Mouse controls.** Right-click a zone in the Innesti list or a branch in Moduli to compare treatments for that body part. Left-click a highlighted row to preview its cost. Clicking an unnecessary or unaffordable treatment keeps the comparison open. Only **Enter** on the quote authorises payment.
+
+![Treatment options for an agent with injured legs](analysis/grafica/dossier-confronto-cure.png)
+
+**Physiotherapy.** In the cryo lab, open Innesti and press **F**. The quote shows the remaining recovery victories before and after the session and the improvement in walking speed. **Enter** cuts recovery by one victory for 900 credits. This restores six percentage points of walking speed, or three for a veteran Infiltrator. Local injuries stay unchanged, so you can defer treatment of the selected zone.
+
+![Physiotherapy quote in the cryo lab](analysis/grafica/dossier-fisioterapia.png)
+
 **Targeted treatment.** In the cryo lab, open Innesti and select a body zone. **T** previews the change in trauma grade. **Enter** removes one grade for 600 credits. Treat the legs to regain two percentage points of walking speed or the arms to regain two points of damage against people. General recovery, scars and wear stay unchanged. Arrow keys cancel the quote. **H** still covers all trauma in that zone and general recovery.
 
 **Maintenance.** A stress fault adds wear. At 100% the optional circuit needs a repair. In the cryo lab use R and Enter to pay 12 credits per point of wear. A hit costing at least 15% of maximum health after local reductions adds a trauma grade, up to three. Each leg grade costs two percentage points of walking speed. Each arm grade costs two percentage points of damage against people. H and Enter treat the selected zone and general convalescence for 600 credits per local grade and 900 per remaining victory. Treatment leaves scars intact.
@@ -256,6 +270,9 @@ Supported presets are `960x540`, `1280x720` and `1920x1080`. Place graphical opt
 | Left / right click on the anatomical model | Toggle 2× zoom / select the nearest diagnostic point, including while zoomed |
 | L / E in Innesti | Switch to lab / research a design |
 | + or −, then Enter twice | Select level or module, review and confirm |
+| G in Innesti | Cycle through squad injuries by severity |
+| Q in Innesti at the cryo lab | Compare treatment costs, benefits and available funds |
+| F, then Enter in Innesti | Shorten recovery by one victory for 900 credits |
 | T, then Enter in Innesti | Treat one local trauma grade for 600 credits |
 | R or H, then Enter in Innesti | Repair a circuit or treat injuries |
 | I during a mission in Innesti | Isolate one enabled circuit or restore group power |
@@ -454,6 +471,20 @@ I progetti appartengono alla campagna. Gli stadi di ciascun ramo costano 1, 3 e 
 
 I visori seguono l’agente controllato. Le catture usano modalità di prova forzate. La termografia evidenzia le sagome visibili. Il mimetismo attenua i riflessi della tuta e il passo felpato elimina le tracce grafiche. Entrambi lasciano invariata la percezione dei nemici.
 
+**Traumi della squadra.** In Innesti premi **G** per scorrere le zone ferite dal grado 3 al grado 1, anche in missione. A parità di grado contano prima il numero dell’agente e poi l’ordine delle zone sullo schermo. Dal pannello Moduli o da una zona sana parti dal trauma più grave. Da una zona ferita passi al trauma successivo e dopo l’ultimo riparti dal primo. Il comando annulla il preventivo aperto senza spendere crediti.
+
+**Gravità e conseguenze.** Nella lista di Innesti, una croce e da una a tre tacche sotto il nome della zona indicano il grado del trauma, anche senza un impianto. Seleziona le gambe per leggere la penalità al passo o le braccia per quella ai danni contro persone. Ogni tacca vale due punti percentuali. La penalità locale è separata dai bonus dei circuiti e dalla convalescenza. I traumi a torace, neurale e pelle hanno solo valore diagnostico.
+
+**Confronto delle cure.** Nel criolaboratorio apri Innesti e premi **Q** per confrontare un grado di terapia locale (**T**), una seduta di fisioterapia (**F**) e la cura completa della zona selezionata e della convalescenza (**H**). Ogni riga indica il costo, i punti percentuali recuperati sul passo e sui danni e i crediti residui o mancanti. Con un trauma di grado 3 alle gambe e due vittorie di convalescenza, un agente senza specializzazioni può recuperare 2 punti per 600 crediti, 6 per 900 o tutti e 18 per 3.600. Aprire il confronto annulla il preventivo in corso. **Invio** è disabilitato durante il confronto. Scegli una cura per aprire il preventivo o premi di nuovo **Q** per tornare indietro.
+
+**Comandi con il mouse.** Fai clic destro su una zona nell’elenco Innesti o su un ramo in Moduli per confrontare le cure di quella parte del corpo. Un clic sinistro su una riga evidenziata apre il preventivo. Se la cura è superflua o mancano i crediti, il confronto resta aperto. Solo **Invio** sul preventivo autorizza il pagamento.
+
+![Confronto delle cure per un agente con trauma alle gambe](analysis/grafica/dossier-confronto-cure.png)
+
+**Fisioterapia.** Nel criolaboratorio apri Innesti e premi **F**. Il preventivo mostra le vittorie di convalescenza prima e dopo la seduta e il guadagno sul passo. **Invio** sottrae una vittoria per 900 crediti. Recuperi sei punti percentuali di passo, tre per un veterano di Infiltrazione. I traumi locali restano invariati. Puoi così curare la convalescenza anche se vuoi rimandare la terapia della zona selezionata.
+
+![Preventivo della fisioterapia nel criolaboratorio](analysis/grafica/dossier-fisioterapia.png)
+
 **Terapia mirata.** Nel criolaboratorio, apri Innesti e seleziona la zona. **T** mostra il grado di trauma prima e dopo il trattamento. **Invio** rimuove un solo grado per 600 crediti. Puoi così recuperare due punti percentuali di passo alle gambe o di danno alle braccia, lasciando invariati convalescenza generale, cicatrici e usura. Le frecce annullano il preventivo. Con **H** resta disponibile la terapia completa della zona e della convalescenza.
 
 I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede una riparazione. I traumi locali possono ridurre il passo o i danni inflitti. R prepara la riparazione, H prepara la terapia della zona e della convalescenza generale. Controlla il costo prima di confermare. Il [manuale della clinica](analysis/INNESTI.md) spiega costi, consumi, sinergie e limiti.
@@ -491,6 +522,9 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | I in Innesti durante la missione | Isola un circuito ON o ripristina il gruppo |
 | B in Innesti durante la missione | Cambia la riserva energetica del singolo agente fra 10%, 25% e 50% |
 | P in Innesti durante la missione | Imposta o annulla la priorità energetica |
+| G in Innesti | Scorri i traumi della squadra per gravità |
+| Q in Innesti nel criolaboratorio | Confronta costi, benefici e disponibilità di crediti |
+| F e Invio in Innesti | Riduci la convalescenza di una vittoria per 900 crediti |
 | T e Invio in Innesti | Cura un grado di trauma locale per 600 crediti |
 | Spazio / R / H in Innesti | Alimentazione / riparazione / terapia |
 

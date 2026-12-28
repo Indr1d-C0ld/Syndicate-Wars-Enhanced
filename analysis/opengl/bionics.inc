@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Branches share the five native sockets. Choice 0 leaves a branch empty.
 enum { MOTOR, ARMS, CORE, MIND, SHELL, EYES, SPINE, BLOOD, BRANCHES };
-enum { RESEARCH_OP=2, FIT_OP, FIX_OP, REHAB_OP, LOCAL_OP };
+enum { RESEARCH_OP=2, FIT_OP, FIX_OP, REHAB_OP, LOCAL_OP, PHYSIO_OP };
 typedef struct {Uint8 fitted[BRANCHES],wear[5],trauma[5],scars;} Anatomy;
 typedef struct {Uint32 plans,parts;} Laboratory;
 static Anatomy anatomy[256];
@@ -24,6 +24,9 @@ static Uint32 surgery_at;
 static int surgery_id=-1,surgery_zone;
 static int branch_count(int b){return devices[b][2].name?3:2;}
 static Anatomy *body_of(int a){return anatomy+staff_id(a);}
+static int trauma_penalty(int a,int z){
+    return (z==MODGRP_LEGS || z==MODGRP_ARMS)?2*body_of(a)->trauma[z]:0;
+}
 static unsigned design_bit(int b,int n){return 1u<<(3*b+n-1);}
 static int powered(int a,int b,int n){
     return a>=0 && body_of(a)->fitted[b]==n && (bus[a].online&(1<<socket_for[b]));
@@ -66,6 +69,7 @@ static int clinic_cost(int action){
     int a=arc_agent,z=clinic_zone;
     if(action==FIX_OP)return body_of(a)->wear[z]*12;
     if(action==LOCAL_OP)return body_of(a)->trauma[z]?600:0;
+    if(action==PHYSIO_OP)return wounds[staff_id(a)]?900:0;
     if(action==REHAB_OP)return 600*body_of(a)->trauma[z]+900*wounds[staff_id(a)];
     if(action==FIT_OP)return choice?400+choice*300+branch*60:0;
     return 0;
@@ -115,6 +119,8 @@ static const char *lab_order(int action,int apply){
         if(!cost)return "CIRCUITO INTEGRO";
     }else if(action==LOCAL_OP){
         if(!cost)return "NESSUN TRAUMA NELLA ZONA";
+    }else if(action==PHYSIO_OP){
+        if(!cost)return "NESSUNA CONVALESCENZA IN CORSO";
     }else if(action==REHAB_OP){
         if(!cost)return "NESSUNA TERAPIA NECESSARIA";
     }else return "OPERAZIONE NON VALIDA";
@@ -128,6 +134,7 @@ static const char *lab_order(int action,int apply){
         if(choice)c->enabled|=1<<z;
     }else if(action==FIX_OP)p->wear[z]=0;
     else if(action==LOCAL_OP)p->trauma[z]--;
+    else if(action==PHYSIO_OP){wounds[staff_id(a)]--;return NULL;}
     else {p->trauma[z]=0;wounds[staff_id(a)]=0;}
     surgery(a,z);
     return NULL;
