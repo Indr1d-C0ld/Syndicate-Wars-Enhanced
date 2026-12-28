@@ -5,8 +5,8 @@ enum { NAV_SIDE=25, GRID_N=NAV_SIDE*NAV_SIDE, NODE_N=GRID_N+2*GAP_LIMIT+1, LEG_N
 typedef struct {float x,z;} NavPoint;
 typedef struct {
     NavPoint path[LEG_N],goal,focus,prior;
-    int count,next,uid,target,target_uid,group,sector,stalled,portal,withdraw;
-    unsigned retry,until,stamp,last_dust;
+    int count,next,uid,target,target_uid,group,sector,stalled,waiting,portal,withdraw;
+    unsigned retry,until,stamp,last_dust,failed_at;
 } Route;
 #include "navigation_fx.inc"
 static Route routes[THINGS_LIMIT];
@@ -187,11 +187,25 @@ static int plan_manoeuvre(struct Thing *t,Route *r,int target){
         float d=nav_dist(here,focus);
         if(d<1 || d>1500)return 0;
         float heading=atan2f(here.z-focus.z,here.x-focus.x);
+        // Rank the three escape corridors before running A*. Keep the
+        // original straight-first order on equal terrain despite float noise.
+        NavPoint goals[3];
+        float costs[3];
+        int count=0;
         for(int k=0;k<3;k++){
             float a=heading+(k==1?.68f:k==2?-.68f:0);
             NavPoint goal={here.x+360*cosf(a),here.z+360*sinf(a)};
             int via;
-            if(nav_edge(t,here,goal,&via)<0 || !plan_path(t,goal,r,0))continue;
+            float cost=nav_edge(t,here,goal,&via);
+            if(cost<0)continue;
+            int pos=count++;
+            while(pos && cost+.1f<costs[pos-1]){
+                costs[pos]=costs[pos-1];goals[pos]=goals[pos-1];pos--;
+            }
+            costs[pos]=cost;goals[pos]=goal;
+        }
+        for(int k=0;k<count;k++){
+            if(!plan_path(t,goals[k],r,0))continue;
             r->withdraw=1;r->focus=focus;r->target=target;r->target_uid=things[target].U.UPerson.UniqueID;
             return 1;
         }
@@ -239,6 +253,42 @@ static int covering_burst(struct Thing *t){
     }
     return 0;
 }
+// Prefer another breach when squadmates still have to cross this one.
+// The planner's congestion cost remains a penalty, never a hard exclusion.
+static int squad_bottleneck(struct Thing *t){
+    int load[GAP_LIMIT+1]={0},busiest=0;
+    for(int a=0;a<4;a++){
+        struct Thing *peer=arc_person(a);
+        if(!peer || peer==t || peer->ThingOffset<=0 || peer->ThingOffset>=THINGS_LIMIT ||
+           peer->U.UPerson.EffectiveGroup!=t->U.UPerson.EffectiveGroup)continue;
+        Route *r=routes+peer->ThingOffset;
+        if(!r->next || r->target || r->portal<=0 || (unsigned)r->portal>gap_count || !route_valid(peer,r))continue;
+        Gap *g=gaps+r->portal-1;
+        if(!gap_live(g))continue;
+        NavPoint from=nav_pos(peer);
+        for(int i=r->next-1;i>=0;i--){
+            NavPoint to=r->path[i];
+            if(gap_cut(g,from.x,from.z,to.x-from.x,to.z-from.z,SDL_max(48,peer->Radius)+6)){
+                load[r->portal]++;
+                if(load[r->portal]>load[busiest])busiest=r->portal;
+                break;
+            }
+            from=to;
+        }
+    }
+    return busiest;
+}
+// Only failed point orders need to wake up when a nearby breach opens.
+static int new_crossing(struct Thing *t,const Route *r){
+    if(!r->failed_at)return 0;
+    NavPoint here=nav_pos(t);
+    for(unsigned i=0;i<gap_count;i++){
+        const Gap *g=gaps+i;
+        if(g->ready<=r->failed_at || g->ready>env_tick || g->half<SDL_max(48,t->Radius)+6)continue;
+        if(fabsf(g->p.x-here.x)<=2500 && fabsf(g->p.z-here.z)<=2500 && gap_live(g))return 1;
+    }
+    return 0;
+}
 static void navigation_step(void){
     if(nav_turn==env_tick || !game_col_vects || !game_col_vects_list)return;
     nav_turn=env_tick;
@@ -250,15 +300,26 @@ static void navigation_step(void){
         Route *r=routes+id;
         if(t->Type!=TT_PERSON || t->Health<=0 || t->U.UPerson.OnFace ||
            (t->Flag&(TngF_Destroyed|TngF_InVehicle|TngF_StandOnVehicle|TngF_Unkn4000)) || active_retreat(t))continue;
-        if(route_valid(t,r) || (env_tick<r->retry && r->uid==t->U.UPerson.UniqueID))continue;
+        if(route_valid(t,r))continue;
+        // A new player destination supersedes the old search cooldown.
+        if(env_tick<r->retry && r->uid==t->U.UPerson.UniqueID &&
+           (!point_order(t) || (nav_dist(ordered_point(t),r->goal)<1 && !new_crossing(t,r))))continue;
         int target=combat_target(t);
         if(!target && (!gap_count || !point_order(t)))continue;
         *r=(Route){.uid=t->U.UPerson.UniqueID,.group=t->U.UPerson.EffectiveGroup,.retry=env_tick+18,.prior=nav_pos(t)};
         budget--;
         if(target){
             if(!plan_manoeuvre(t,r,target))continue;
-        }else if(nav_dist(r->prior,ordered_point(t))<160 || !plan_path(t,ordered_point(t),r,0) || !r->portal){
-            r->count=0;continue;
+        }else{
+            // Remember failed requests too, so a blocked order cannot consume
+            // the planning budget every turn.
+            r->goal=ordered_point(t);
+            float distance=nav_dist(r->prior,r->goal);
+            if(distance<160 || distance>3072)continue;
+            if(!plan_path(t,r->goal,r,squad_bottleneck(t)) || !r->portal){
+                r->failed_at=env_tick;
+                r->next=r->count=0;continue;
+            }
         }
         r->until=env_tick+150;
     }
@@ -290,17 +351,23 @@ static int route_step(struct Thing *t,Route *r,int *dx,int *dz,int stationary){
         for(int i=1;i<THINGS_LIMIT;i++){
             struct Thing *peer=things+i;
             if(peer==t || peer->Type!=TT_PERSON || peer->Health<=0 ||
-               peer->U.UPerson.EffectiveGroup!=r->group || (peer->Flag&TngF_InVehicle))continue;
+               peer->U.UPerson.EffectiveGroup!=r->group ||
+               (peer->Flag&(TngF_Destroyed|TngF_InVehicle|TngF_StandOnVehicle)) ||
+               (peer->Flag2&(TgF2_KnockedOut|TgF2_ExistsOffMap)) ||
+               fabsf((peer->Y>>5)-g->p.y)>52)continue;
             float other=nav_dist(nav_pos(peer),entry),us=nav_dist(here,entry);
             if(other<150 && (other<us-5 || (fabsf(us-other)<=5 && i<t->ThingOffset))){
                 *dx=*dz=0;
-                if(++r->stalled>12)cancel_route(r);
+                if(++r->waiting>12)cancel_route(r);
                 return 1;
             }
         }
     }
     float travel=nav_dist(here,r->prior);
-    if(r->stamp && travel<1){
+    // Let a queued walker take a step before testing physical progress.
+    if(r->waiting){
+        r->waiting=r->stalled=0;
+    }else if(r->stamp && travel<1){
         if(++r->stalled>5){cancel_route(r);return 0;}
     }else r->stalled=0;
     float speed=stationary?18.f:hypotf(*dx,*dz)/256.f;

@@ -38,11 +38,15 @@ Uzi, minigun and long-range rifle shots lose energy as they travel. The impact a
 
 ### Routes, flanking and coordination
 
-A local A* planner compares street routes with paths through breaches. It checks the width and height of a passage, avoids burning cells and solid fallen objects, and adds a cost for rubble. Fighters can yield at a doorway or choose another opening.
+A local A* planner compares street routes with paths through breaches. It checks the width and height of a passage, avoids burning cells and solid fallen objects, and adds a cost for rubble.
+
+**Squad movement.** Give two agents movement orders beyond a breached wall and the second can take a nearby opening to avoid queuing. They can still share a single passable breach. Agents waiting their turn resume when the opening clears. An unconscious teammate or one on another floor no longer holds the queue. If you change the destination, the planner can look for another crossing on its next available turn, even if the previous search failed.
+
+**Opening a route.** You can issue a move order before a breach is ready. If the order is still active and the first search failed, a nearby opening wide enough for the agent prompts another search. Agents already following a valid route stay on it.
 
 Up to four armed enemies in the same faction can coordinate around an agent they have already acquired. One holds the front while the others look for positions on the two flanks and behind the target. A moving target, an obstruction or loss of allegiance can invalidate a route. Existing mission logic still governs target acquisition.
 
-At one third health or below, a defender can break formation and back away. Allies with automatic weapons can cover a manoeuvre in short bursts if the acquired target is in range and the first hit on a direct line. A second collapse within 48 turns puts extra stress on a damaged facade. The planner avoids landed slabs until the street reopens.
+At one third health or below, a defender can break formation and back away. The defender compares three escape directions, preferring a clear diagonal over rubble directly behind them. On equal terrain they retreat straight back. Allies with automatic weapons can cover a manoeuvre in short bursts if the acquired target is in range and the first hit on a direct line. A second collapse within 48 turns puts extra stress on a damaged facade. The planner avoids landed slabs until the street reopens.
 
 The London clips are scripted demonstrations with the four player sprites. The orange marker in the formation drill represents a virtual target. Separate tests exercise autonomous decisions on controlled maps.
 
@@ -324,7 +328,13 @@ Con `--ambiente` prova a perforare due punti vicini alla base dello stesso muro 
 
 Uzi, minigun e fucile di precisione perdono energia con la distanza. Materiali, angolo e munizioni cambiano la risposta della superficie. I vetri producono schegge e i colpi possono rimbalzare. Un secondo urto da crollo entro 48 turni provoca il 50% di danni aggiuntivi su edifici standard con al massimo il 75% di salute. L’onda secondaria conserva almeno un punto di salute.
 
-La ricerca locale A* considera brecce, pendenze, fuoco, arredi caduti e lastre atterrate. I combattenti possono cedere il passaggio o usare ingressi diversi. Fino a quattro avversari della stessa fazione possono attaccare dai fianchi e alle spalle un bersaglio già acquisito. Un difensore a un terzo della salute o meno può arretrare. I compagni con armi automatiche possono coprire lo spostamento con raffiche brevi se il bersaglio è in gittata e la linea di tiro è libera.
+La ricerca locale A* considera brecce, pendenze, fuoco, arredi caduti e lastre atterrate.
+
+**Movimento di squadra.** Se ordini a due agenti di superare un muro, il secondo può scegliere una breccia vicina per evitare la coda. Se resta un solo varco praticabile possono condividerlo. Chi aspetta riparte appena si libera il passaggio. Un compagno privo di sensi o su un altro piano non trattiene la fila. Se cambi destinazione, il pianificatore può cercare un altro passaggio al primo turno disponibile anche dopo una ricerca fallita.
+
+**Apertura di un passaggio.** Puoi dare un ordine di movimento mentre si apre una breccia. Se la prima ricerca fallisce e l’ordine resta attivo, il pianificatore riprova appena si apre un varco vicino abbastanza largo per l’agente. Chi ha già un percorso valido lo mantiene.
+
+Fino a quattro avversari della stessa fazione possono attaccare dai fianchi e alle spalle un bersaglio già acquisito. Un difensore a un terzo della salute o meno confronta tre direzioni di ritirata. Preferisce una diagonale sgombra alle macerie alle sue spalle. A parità di terreno arretra in linea retta. I compagni con armi automatiche possono coprire lo spostamento con raffiche brevi se il bersaglio è in gittata e la linea di tiro è libera.
 
 [Balistica](analysis/grafica/coperture.mp4) · [Ritirata](analysis/grafica/tattica.mp4) · [Accerchiamento](analysis/grafica/aggiramento.mp4)
 

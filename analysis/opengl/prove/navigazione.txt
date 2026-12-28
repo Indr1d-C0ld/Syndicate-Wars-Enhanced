@@ -1,13 +1,22 @@
 PASS native collision scan preserves a second wall in either order
 PASS selective movement, width, floor, delayed entry, exit, network exclusion
 PASS hostile only, retreat, flank, unique turn, targeting, obstruction, destruction and restart
+PASS doorway yield resumes after twelve waits, ignores other floors and inactive peers, times out at thirteen
+PASS squad splits between breaches, shares sole crossing, releases changed orders and passed openings
+PASS changed destinations bypass retry delay, unchanged failed orders stay throttled
+PASS failed order retries when a usable breach opens, ignores narrow gaps and preserves active routes
 PASS player route through offset opening, congestion, fire, narrow gap and change of orders
 sector 0 remaining 0 distance 6.3
 sector 1 remaining 0 distance 1.8
 sector 2 remaining 0 distance 1.8
 sector 3 remaining 1 distance 4.6
 PASS routing around landed wreckage until expiry
-PASS weather contacts, teleport rejection and reset
+PASS wounded retreat ranks clear diagonals ahead of rubble, avoids fire and preserves straight ties
+PASS spatial stride spacing, split moves, side alternation and cornering
+PASS continuous precipitation across animation clock and lattice wraps
+PASS precipitation drift, pause, reversal and weather reset
+PASS rain ripple projection, camera rotation, tilt and degenerate view
+PASS weather contacts, snow compression lifetime, teleport rejection and reset
 PASS withdrawal, covering burst, friendly obstruction, pause and recovery
 PASS four firing sectors, simultaneous advances, planning budget, target motion, persuasion and reset
 Verifica tattica superata

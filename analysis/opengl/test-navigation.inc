@@ -20,8 +20,82 @@ static void test_navigation(void){
     Route *r=routes+2;
     assert(route_valid(a,r) && r->portal==1);
     assert(plan_path(a,ordered_point(a),&check,1) && check.portal==2);
+    struct Thing *mate=pool+5,previous=*mate;
+    *mate=*a;mate->ThingOffset=5;mate->U.UPerson.UniqueID=15;
+    players[0].MyAgent[1]=mate;
+    assert(squad_bottleneck(mate)==1 && !squad_bottleneck(a));
+    env_tick++;navigation_step();
+    assert(route_valid(mate,routes+5) && routes[5].portal==2);
+    gaps[1].half=70;
+    assert(plan_path(mate,ordered_point(mate),&check,squad_bottleneck(mate)) && check.portal==1);
+    gaps[1].half=125;
+    a->U.UPerson.GotoX++;assert(!squad_bottleneck(mate));a->U.UPerson.GotoX--;
+    mate->U.UPerson.EffectiveGroup++;assert(!squad_bottleneck(mate));mate->U.UPerson.EffectiveGroup--;
+    Route saved_route=*r;
+    r->next=1;
+    assert(!squad_bottleneck(mate));
+    *r=saved_route;
+    {
+        struct Thing original=*a;
+        a->X=mate->X=3810*256;a->Z=4004*256;mate->Z=4090*256;
+        Route queue={.path={{3810,4196}},.count=1,.next=1,.prior=nav_pos(a),
+                     .group=a->U.UPerson.EffectiveGroup,.stamp=env_tick};
+        int dx=0,dz=0;
+        for(int tick=1;tick<=12;tick++){
+            assert(route_step(a,&queue,&dx,&dz,1) && !dx && !dz);
+            assert(queue.count && queue.waiting==tick && !queue.stalled);
+        }
+        Route timeout=queue;
+        assert(route_step(a,&timeout,&dx,&dz,1) && !timeout.count);
+        mate->Y=53<<5;
+        assert(route_step(a,&queue,&dx,&dz,1) && dz>0 && queue.count && !queue.waiting);
+        mate->Y=0;mate->Flag2|=TgF2_KnockedOut;
+        assert(route_step(a,&queue,&dx,&dz,1) && dz>0);
+        mate->Flag2=TgF2_ExistsOffMap;
+        assert(route_step(a,&queue,&dx,&dz,1) && dz>0);
+        mate->Flag2=0;mate->Y=52<<5;
+        assert(route_step(a,&queue,&dx,&dz,1) && !dz && queue.waiting==1);
+        mate->Z=4300*256;mate->Y=0;
+        assert(route_step(a,&queue,&dx,&dz,1) && dz>0 && !queue.stalled);
+        *a=original;
+        puts("PASS doorway yield resumes after twelve waits, ignores other floors and inactive peers, times out at thirteen");
+    }
+    players[0].MyAgent[1]=NULL;*mate=previous;routes[5]=(Route){0};
+    puts("PASS squad splits between breaches, shares sole crossing, releases changed orders and passed openings");
     a->U.UPerson.GotoX++;
     assert(!route_valid(a,r));a->U.UPerson.GotoX--;
+    unsigned initial_retry=r->retry;
+    a->U.UPerson.GotoX=4500;
+    env_tick++;navigation_step();
+    assert(env_tick<initial_retry && route_valid(a,r) && r->portal==2 && r->goal.x==4500);
+    a->U.UPerson.GotoX=9000;
+    env_tick++;navigation_step();
+    assert(!r->count && !r->next && r->goal.x==9000);
+    unsigned failed_retry=r->retry;
+    env_tick++;navigation_step();
+    assert(!r->count && r->retry==failed_retry);
+    a->U.UPerson.GotoX=4000;
+    env_tick++;navigation_step();
+    assert(env_tick<failed_retry && route_valid(a,r) && r->portal==1);
+    puts("PASS changed destinations bypass retry delay, unchanged failed orders stay throttled");
+    gaps[0].ready=env_tick+4;gaps[1].ready=env_tick+2;gaps[1].half=70;
+    a->U.UPerson.GotoX=3990;
+    env_tick++;navigation_step();
+    assert(!r->count && r->failed_at==env_tick);
+    unsigned blocked_retry=r->retry;
+    for(int tick=0;tick<2;tick++){
+        env_tick++;navigation_step();
+        assert(!r->count && r->retry==blocked_retry);
+    }
+    env_tick++;navigation_step();
+    assert(env_tick<blocked_retry && route_valid(a,r) && r->portal==1 && !r->failed_at);
+    gaps[1].half=125;gaps[1].ready=env_tick+1;
+    unsigned established=r->until;
+    env_tick++;navigation_step();
+    assert(r->until==established && r->portal==1);
+    a->U.UPerson.GotoX=4000;env_tick++;navigation_step();
+    assert(route_valid(a,r) && r->portal==1);
+    puts("PASS failed order retries when a usable breach opens, ignores narrow gaps and preserves active routes");
     Route interrupted=*r;
     NavPoint next=interrupted.path[interrupted.next-1];
     int cell=city_index(next.x,next.z),dx0=1,dz0=1;
@@ -92,6 +166,22 @@ static void test_navigation(void){
     Route *back=routes+4;
     *back=(Route){.uid=hurt->U.UPerson.UniqueID,.group=2,.until=env_tick+150};
     assert(plan_manoeuvre(hurt,back,2) && back->withdraw && back->goal.z>1200);
+    // Place the direct retreat and the two diagonal exits in distinct cells.
+    a->X=hurt->X=6016*256;
+    int direct=city_index(6016,1310),left=city_index(5790,1230),right=city_index(6242,1230);
+    Route escape={0};
+    assert(plan_manoeuvre(hurt,&escape,2) && fabsf(escape.goal.x-6016)<1);
+    street[direct].rubble=1;
+    assert(plan_manoeuvre(hurt,&escape,2) && escape.goal.x<5900);
+    street[left].fire=1;
+    assert(plan_manoeuvre(hurt,&escape,2) && escape.goal.x>6200);
+    street[right].fire=1;
+    assert(plan_manoeuvre(hurt,&escape,2) && fabsf(escape.goal.x-6016)<1);
+    street[direct].fire=1;
+    assert(!plan_manoeuvre(hurt,&escape,2));
+    street[direct].fire=street[direct].rubble=street[left].fire=street[right].fire=0;
+    a->X=6000*256;hurt->X=6200*256;
+    puts("PASS wounded retreat ranks clear diagonals ahead of rubble, avoids fire and preserves straight ties");
     obstruction=0;assert(tactical_trigger(cover)==1);
     obstruction=4;assert(!tactical_trigger(cover));
     obstruction=0;env_tick+=3;assert(!tactical_trigger(cover));
