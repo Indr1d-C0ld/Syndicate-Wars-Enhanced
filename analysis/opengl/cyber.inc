@@ -231,7 +231,7 @@ static const char *clinic_order(int apply){
     }
     return NULL;
 }
-static int clinic_compare;
+static int clinic_compare,clinic_board;
 typedef struct {int cost,stride,damage;long balance;} CareQuote;
 static CareQuote care_quote(int op){
     int a=arc_agent,z=clinic_zone,cost=clinic_cost(op);
@@ -248,7 +248,7 @@ static CareQuote care_quote(int op){
         z==MODGRP_ARMS?local:0,ingame.Credits-cost};
 }
 static void clinic_select(void){
-    clinic_compare=0;
+    clinic_board=clinic_compare=0;
     clinic_confirm=0;arc_msg="";
     if(clinic_lab)lab_select();
     int cur=arc_roster(arc_agent)?implant_level(arc_agent,clinic_zone):0;
@@ -269,30 +269,64 @@ static void clinic_triage(void){
     clinic_lab=0;clinic_zone=id%5;clinic_select();
     arc_msg="G  TRAUMA SUCCESSIVO IN ORDINE DI GRAVITA";
 }
+// Only the choices are reversible. Never restore credits, treatment effects,
+// the patient's identity or the view currently used to compare outcomes.
+typedef struct {int local,physio,ceiling;} CareEdit;
+enum {CARE_UNDO=16};
+static CareEdit care_history[CARE_UNDO+1];
+static int care_cursor,care_last;
+static int care_editable(void){
+    return clinic_confirm==PLAN_OP && arc_active() && ingame.DisplayMode==DpM_PURPLEMNU &&
+           screentype==SCRT_CRYO && arc_roster(arc_agent) && care_matches(arc_agent,clinic_zone);
+}
+static void care_restore(int index){
+    CareEdit e=care_history[index];
+    care_plan.local=e.local;care_plan.physio=e.physio;care_plan.ceiling=e.ceiling;
+    care_cursor=index;
+}
+static void care_edit(int local,int physio,int ceiling){
+    if(!care_editable() || (local==care_plan.local && physio==care_plan.physio &&
+                            ceiling==care_plan.ceiling))return;
+    if(care_cursor==CARE_UNDO){
+        memmove(care_history,care_history+1,CARE_UNDO*sizeof *care_history);
+        care_cursor--;
+    }
+    care_last=care_cursor+1;
+    care_history[care_last]=(CareEdit){local,physio,ceiling};
+    care_restore(care_last);
+}
 static void care_adjust(int row,int delta){
-    if(clinic_confirm!=PLAN_OP)return;
-    int *value=row?&care_plan.physio:&care_plan.local;
+    int value=row?care_plan.physio:care_plan.local;
     int max=row?care_plan.left:care_plan.grade;
-    *value=delta?SDL_clamp(*value+delta,0,max):(*value+1)%(max+1);
+    value=delta?SDL_clamp(value+delta,0,max):(value+1)%(max+1);
+    care_edit(row?care_plan.local:value,row?value:care_plan.physio,care_plan.ceiling);
 }
 // Compare the same unit quotes used in the treatment table. Leave credits
 // unspent if another session would not improve the requested outcome.
 typedef struct {int local,physio,gain,cost;} CareChoice;
-static CareChoice care_best(int damage){
+static int care_better(CareChoice pick,CareChoice best){
+    // A fresh hit can prevent local recovery on victory. Prefer local
+    // treatment for equal benefit and price. Keep the first slot on a tie.
+    return pick.gain>best.gain || (pick.gain==best.gain && (pick.cost<best.cost ||
+           (pick.cost==best.cost && pick.local>best.local)));
+}
+// Quote a particular patient without changing the open draft or selection.
+static CareChoice care_best_for(int a,int z,int damage,long budget){
     CareChoice best={0};
-    if(clinic_confirm!=PLAN_OP || !arc_active() || ingame.DisplayMode!=DpM_PURPLEMNU ||
-       screentype!=SCRT_CRYO || !arc_roster(arc_agent) || !care_matches(arc_agent,clinic_zone))return best;
-    CareQuote local=care_quote(LOCAL_OP),physio=care_quote(PHYSIO_OP);
-    for(int l=0;l<=care_plan.grade;l++)for(int f=0;f<=care_plan.left;f++){
+    CarePlan p=care_start(a,z);
+    int local=p.grade?trauma_penalty(a,z)/p.grade:0;
+    int physio=p.left?stride_penalty(a)/p.left:0;
+    for(int l=0;l<=p.grade;l++)for(int f=0;f<=p.left;f++){
         int cost=care_price(l,f);
-        if(cost>care_budget())continue;
-        int gain=damage?l*local.damage:l*local.stride+f*physio.stride;
-        // A fresh hit can prevent local recovery on victory. Use local
-        // treatment as the tie-breaker for equal benefit and price.
-        if(gain>best.gain || (gain==best.gain && (cost<best.cost ||
-           (cost==best.cost && l>best.local))))best=(CareChoice){l,f,gain,cost};
+        if(cost>budget)continue;
+        int gain=damage?(z==MODGRP_ARMS?l*local:0):(z==MODGRP_LEGS?l*local:0)+f*physio;
+        CareChoice pick={l,f,gain,cost};
+        if(care_better(pick,best))best=pick;
     }
     return best;
+}
+static CareChoice care_best(int damage){
+    return care_editable()?care_best_for(arc_agent,clinic_zone,damage,care_budget()):(CareChoice){0};
 }
 // Keep the live shortcuts and the paused Dossier on the same commands.
 // The pin belongs to one squad slot and survives a change of direct control.
@@ -350,10 +384,17 @@ static void clinic_key(SDL_Keycode k){
         if(cancel)return;
         care_plan=care_start(arc_agent,clinic_zone);
         if(!care_plan.grade && !care_plan.left){arc_msg="NESSUNA TERAPIA NECESSARIA";return;}
+        care_cursor=care_last=0;
+        care_history[0]=(CareEdit){0};
         clinic_confirm=PLAN_OP;
         return;
     }
     if(clinic_confirm==PLAN_OP){
+        if(k==SDLK_8 || k==SDLK_KP_8 || k==SDLK_9 || k==SDLK_KP_9){
+            int index=care_cursor+((k==SDLK_8 || k==SDLK_KP_8)?-1:1);
+            if(index>=0 && index<=care_last && care_editable())care_restore(index);
+            return;
+        }
         if(k==SDLK_7 || k==SDLK_KP_7){
             if(care_plan.forecast || (arc_roster(arc_agent) && care_matches(arc_agent,clinic_zone)))
                 care_plan.forecast=!care_plan.forecast;
@@ -362,13 +403,13 @@ static void clinic_key(SDL_Keycode k){
         if(k==SDLK_1 || k==SDLK_KP_1){care_adjust(0,0);return;}
         if(k==SDLK_2 || k==SDLK_KP_2){care_adjust(1,0);return;}
         if(k==SDLK_5 || k==SDLK_KP_5 || k==SDLK_6 || k==SDLK_KP_6 || k==SDLK_b){
-            if(arc_roster(arc_agent) && care_matches(arc_agent,clinic_zone))
-                care_plan.ceiling=k==SDLK_b?0:care_limit_step(k==SDLK_6 || k==SDLK_KP_6);
+            care_edit(care_plan.local,care_plan.physio,
+                      k==SDLK_b?0:care_limit_step(k==SDLK_6 || k==SDLK_KP_6));
             return;
         }
         if(k==SDLK_3 || k==SDLK_KP_3 || k==SDLK_4 || k==SDLK_KP_4){
             CareChoice best=care_best(k==SDLK_4 || k==SDLK_KP_4);
-            if(best.gain){care_plan.local=best.local;care_plan.physio=best.physio;}
+            if(best.gain)care_edit(best.local,best.physio,care_plan.ceiling);
             return;
         }
         if(enter && arc_roster(arc_agent) && care_matches(arc_agent,clinic_zone)){

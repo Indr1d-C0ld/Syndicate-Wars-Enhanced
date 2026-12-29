@@ -157,11 +157,12 @@ reference = None
 for width, height in ((960, 540), (1280, 720), (1920, 1080)):
     names = ("confronto-cure.bmp", "piano-cure.bmp", "cure-passo.bmp",
              "cure-danno.bmp", "cure-eccesso.bmp", "cure-limite.bmp",
-             "cure-previsione.bmp", "cure-attesa.bmp")
+             "cure-previsione.bmp", "cure-attesa.bmp", "cure-cronologia.bmp")
     frames = [capture(name, width, height, native=True) for name in names]
-    quotes, plan, stride, damage, over, capped, forecast, waiting = frames
+    quotes, plan, stride, damage, over, capped, forecast, waiting, history = frames
     panels = [rectangle(frame, 640, 230, 360-327, 393, 113) for frame in frames]
-    panels.extend(rectangle(frame, 640, 230, 360-210, 393, 136) for frame in (forecast, waiting))
+    panels.extend(rectangle(frame, 640, 230, 360-210, 393, 136) for frame in (forecast, waiting, history))
+    panels.extend(rectangle(frame, 640, 0, 0, 640, 30) for frame in frames[1:])
     panels.extend(rectangle(frame, 640, 382, 360-67, 92, 20) for frame in (capped, forecast))
     if reference is None:
         reference = panels
@@ -171,6 +172,14 @@ for width, height in ((960, 540), (1280, 720), (1920, 1080)):
         raise ValueError("Treatment comparison did not switch to the plan")
     if panels[5] != panels[6] or panels[-1] == panels[-2]:
         raise ValueError("Forecast toggle changed the quote or failed to light up")
+    if panels[4] != panels[8]:
+        raise ValueError("Undo failed to restore the over-limit quote")
+    for x in (16, 118):
+        button = rectangle(history, 640, x, 360-355, 96, 20)
+        if len(set(memoryview(button).cast("I"))) < 4:
+            raise ValueError(f"Missing enabled history control at {x}")
+    if rectangle(history, 640, 118, 5, 96, 20) == rectangle(waiting, 640, 118, 5, 96, 20):
+        raise ValueError("Undo did not enable redo")
     for y, changed in ((116, False), (132, True), (153, False), (169, True)):
         rows = [rectangle(f, 640, 394, 360-y-10, 213, 11) for f in (forecast, waiting)]
         if any(len(set(memoryview(row).cast("I"))) < 2 for row in rows) or (rows[0] != rows[1]) != changed:
@@ -201,8 +210,104 @@ for width, height in ((960, 540), (1280, 720), (1920, 1080)):
             raise ValueError(f"Missing spending limit feedback at {x}, {y}")
     if rectangle(over, 640, 432, 360-290, 188, 12) == rectangle(capped, 640, 432, 360-290, 188, 12):
         raise ValueError("Revised quote did not clear the over-limit warning")
-    for y, h in ((74, 140), (327, 33)):
+    for y, h in ((74, 140), (327, 3), (330, 30)):
         for before, after in ((quotes, plan), (stride, damage), (plan, over), (over, capped)):
+            if y == 330 and before is quotes:  # Plans have their own footer.
+                continue
             if rectangle(before, 640, 230, 360-y-h, 410, h) != rectangle(after, 640, 230, 360-y-h, 410, h):
                 raise ValueError(f"Care plan overflow at {width}x{height}")
-print("GL care panels=8 native=640x360 modes=3 controls=10 overflow=0 pixel_mismatches=0")
+print("GL care panels=9 native=640x360 modes=3 controls=12 overflow=0 pixel_mismatches=0")
+
+# The triage scene has two patients with multiple injuries, one in
+# physiotherapy alone and a healthy fourth agent. Read each pip separately.
+reference = None
+grades = ((3, 0, 2, 0, 0), (0, 3, 0, 3, 0), (0,)*5, (0,)*5)
+for width, height in ((960, 540), (1280, 720), (1920, 1080)):
+    frame = capture("triage.bmp", width, height, native=True)
+    board = rectangle(frame, 640, 0, 0, 640, 318)
+    if reference is not None and reference != board:
+        raise ValueError(f"Triage panel changed at {width}x{height}")
+    reference = board
+    empty = rectangle(frame, 640, 155, 360-251, 12, 4)
+    for a, row in enumerate(grades):
+        y = 104 + 40*a
+        for z, grade in enumerate(row):
+            for i in range(3):
+                pip = rectangle(frame, 640, 155+62*z+14*i, 360-y-27, 12, 4)
+                if (pip != empty) != (i < grade) or len(set(memoryview(pip).cast("I"))) != 1:
+                    raise ValueError(f"Incorrect triage bar at agent {a+1}, zone {z}, pip {i}")
+        for x in (475, 543):
+            field = rectangle(frame, 640, x, 360-y-22, 32, 8)
+            if len(set(memoryview(field).cast("I"))) < 2:
+                raise ValueError(f"Missing triage figure for agent {a+1} at {x}")
+print("GL triage slots=4 zones=20 pips=60 modes=3 pixel_mismatches=0")
+
+# Read the rendered values as 5 x 7 glyphs. In particular the projected
+# balance changes sign with veteran support in this 4,500-credit fixture.
+digits = ((62, 81, 73, 69, 62), (0, 66, 127, 64, 0), (98, 81, 73, 73, 70),
+          (34, 65, 73, 73, 54), (24, 20, 18, 127, 16), (39, 69, 69, 69, 57),
+          (62, 73, 73, 73, 50), (1, 113, 9, 5, 3), (54, 73, 73, 73, 54),
+          (38, 73, 73, 73, 62), (8,)*5, (8, 8, 62, 8, 8), (0,)*5)
+
+
+def check_text(frame, x, y, expected):
+    for offset, ch in enumerate(expected):
+        tile = rectangle(frame, 640, x+offset*6, 360-y-7, 5, 7)
+        glyph = digits["0123456789-+ ".index(ch)]
+        for i in range(35):
+            lit = max(tile[4*i:4*i+3]) > 90
+            if lit != bool(glyph[i % 5] & (1 << (6-i//5))):
+                raise ValueError(f"Triage expected {expected!r} at ({x}, {y})")
+
+
+reference = None
+for width, height in ((960, 540), (1280, 720), (1920, 1080)):
+    frame = capture("triage-vittoria.bmp", width, height, native=True)
+    board = rectangle(frame, 640, 0, 0, 640, 318)
+    if reference is not None and reference != board:
+        raise ValueError(f"Squad recovery changed at {width}x{height}")
+    reference = board
+    today = capture("triage.bmp", width, height, native=True)
+    if rectangle(frame, 640, 16, 100, 124, 156) != rectangle(today, 640, 16, 100, 124, 156):
+        raise ValueError("Squad forecast moved the patient selection buttons")
+    for rest, total in enumerate((9300, 5100, 1800)):
+        x = 146+161*rest
+        check_text(frame, x+6, 275, f"{total:5}")
+        check_text(frame, x+6, 289, f"{4500-total:+}")
+        for a, row in enumerate(grades):
+            y = 104+40*a
+            sessions = (2, 0, 1, 0)[a]
+            remaining = max(0, sessions-rest)
+            trauma = sum(max(0, g-rest) for g in row)
+            price = 600*trauma+900*remaining
+            initial = 600*sum(row)+900*sessions
+            check_text(frame, x+11, y+9, f"{trauma:2}")
+            check_text(frame, x+65, y+9, str(remaining))
+            check_text(frame, x+113, y+9, f"{price:5}")
+            bar = rectangle(frame, 640, x+6, 360-y-28, 144, 3)
+            length = 144*price//initial if initial else 0
+            if any((max(bar[i*4:i*4+3]) > 90) != (i % 144 < length) for i in range(432)):
+                raise ValueError(f"Bad residual cost bar for patient {a+1} in column {rest}")
+print("GL squad recovery slots=4 columns=3 bars=12 totals=9300,5100,1800 balances=-4800,-600,+2700 modes=3 pixel_mismatches=0")
+
+# A personal cap also constrains the offers made from that draft in triage.
+# Only the offer strip should change. Full treatment costs remain visible.
+reference = None
+for width, height in ((960, 540), (1280, 720), (1920, 1080)):
+    full = capture("triage.bmp", width, height, native=True)
+    capped = capture("triage-priorita.bmp", width, height, native=True)
+    for y, h in ((42, 263), (326, 34)):
+        if rectangle(full, 640, 0, 360-y-h, 640, h) != rectangle(capped, 640, 0, 360-y-h, 640, h):
+            raise ValueError(f"Triage offer overflow at {width}x{height}")
+    strip = rectangle(capped, 640, 0, 360-326, 640, 21)
+    if reference is not None and strip != reference:
+        raise ValueError("Triage offers changed across resolutions")
+    reference = strip
+    for frame, speed, damage in ((full, (18, 3600), (6, 1800)), (capped, (8, 1500), (4, 1200))):
+        for i, (points, price) in enumerate((speed, damage)):
+            x = 16+244*i
+            check_text(frame, x+84, 312, f"{i+1:02}")
+            check_text(frame, x+120, 312, f"{points:+}")
+            check_text(frame, x+178, 312, f"{price:4}")
+    check_text(capped, 550, 312, "1500")
+print("GL triage offers=4 modes=3 cap=1500 overflow=0 pixel_mismatches=0")

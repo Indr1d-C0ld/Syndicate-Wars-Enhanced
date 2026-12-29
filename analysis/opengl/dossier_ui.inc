@@ -227,6 +227,15 @@ static void arc_inspect_agent(int a){
 static void arc_key(SDL_Keycode k){
     if(staff_edit){career_key(k);return;}
     if(k==SDLK_TAB){arc_switch_tab((arc_tab+1)%5);return;}
+    if(arc_tab==3 && (clinic_board || (k==SDLK_d && team_care_available()))){
+        if(k==SDLK_d)team_care_toggle();
+        else if(k==SDLK_7 || k==SDLK_KP_7)team_forecast=!team_forecast;
+        else if(k==SDLK_5 || k==SDLK_KP_5)team_goal_open(0);
+        else if(k==SDLK_6 || k==SDLK_KP_6)team_goal_open(1);
+        else if(k>=SDLK_1 && k<=SDLK_4)team_care_choose(k-SDLK_1,-1);
+        else if(k>=SDLK_KP_1 && k<=SDLK_KP_4)team_care_choose(k-SDLK_KP_1,-1);
+        return;
+    }
     if(arc_tab && (k==SDLK_LEFT || k==SDLK_RIGHT)){
         arc_choose_agent((arc_agent+(k==SDLK_RIGHT?1:3))%4);return;
     }
@@ -347,6 +356,7 @@ static void arc_wheel(int dy){
 static void arc_click(int button,int x,int y){
     if(staff_edit)return;
     SDL_Point mouse={x,y};
+    if(arc_tab==3 && clinic_board && y>=42){team_care_click(button,mouse);return;}
     if(arc_tab)for(int a=0;a<4;a++){
         SDL_Rect r=agent_rect(a);
         if(!SDL_PointInRect(&mouse,&r))continue;

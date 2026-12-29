@@ -10,6 +10,37 @@ struct ColVectList *game_col_vects_list=links;
 ushort next_col_vect=2,next_vects_list=2;
 int alt_at_point(short x,short z){return 0;}
 static void test_shards(void){
+    int samples=0;
+    for(int kind=W_GLASS;kind<=W_BOARD;kind++){
+        int stone=kind==W_STONE;
+        int glass=kind==W_GLASS || kind==W_NEON;
+        float peak=0;
+        for(int view=0;view<256;view++){
+            float angle=.55f;
+            ShardLight f=shard_light(kind,angle,view*256,6,0);
+            ShardLight back=shard_light(kind,angle,view*256+32768,6,0);
+            ShardLight loop=shard_light(kind,angle,view*256-65536,6,0);
+            assert(fabsf(f.width-back.width)<.00001f && fabsf(f.glint-back.glint)<.00001f);
+            assert(fabsf(f.shade-loop.shade)<.00001f && fabsf(f.glint-loop.glint)<.00001f);
+            assert(f.glint>=0 && f.glint<=1 && f.shade>=.46f && f.shade<=1);
+            if(stone)assert(!f.glint && f.shade==1 && fabsf(f.width-.79f)<.00001f);
+            else assert(f.width>=.27f && f.width<=.76f);
+            ShardLight hot=shard_light(kind,angle,view*256,8,1);
+            ShardLight end=shard_light(kind,angle,view*256,21,0);
+            assert(hot.shade==1 && !hot.glint && end.shade==1 && !end.glint);
+            Billboard chip={.color={.4f,.5f,.6f,.7f}};
+            light_shard(&chip,f);
+            assert(chip.color[3]>=.699f && chip.color[3]<=1 && chip.color[0]<chip.color[2]);
+            if(!view)peak=f.glint;
+            if(view==64)assert(f.glint<.0001f);
+            assert(f.glint<=peak+.00001f);
+            samples++;
+        }
+        assert(fabsf(peak-(stone?0:glass?.94f:.71f))<.00001f);
+        assert(fabsf(shard_light(kind,.55f,0,18.5f,0).glint-.5f*peak)<.00001f);
+        assert(fabsf(shard_light(kind,.55f,0,10,1).glint-.5f*peak)<.00001f);
+    }
+    printf("PASS %d shard lighting samples, two faces, camera wrap, incandescence and landing\n",samples);
     // Sample one complete flight at 1/16 of a turn and again directly at
     // contact and at rest. Rendering fewer frames must not change the pose.
     int count=0,stopped=0;

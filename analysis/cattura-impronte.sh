@@ -27,6 +27,22 @@ for pair in 1:vetro 2:cemento 3:metallo; do
     rm -f "$dir"/scar-???.bmp
     SWFX_SCAR_MATERIAL=${pair%:*} SWFX_PANEL_CLIP=1 ./verifica-gl.sh 1280x720 impronte >"work/$tag.log"
     cp "work/$tag.log" "opengl/prove/$tag-1280x720.log"
+    # Check only the first three bursts, before the second impact site.
+    awk -v material="${pair#*:}" '
+        /^GL facets / {
+            frame=substr($3,7)+0
+            if (frame<80 || frame>180) next
+            faces=substr($4,8)+0
+            flashes=substr($5,8)+0
+            if (flashes>faces) exit 1
+            active+=faces
+            lit+=flashes
+            count++
+        }
+        END {
+            printf "GL facets material=%s samples=%d reflective=%d bright=%d\n",material,count,active,lit
+            if (count!=11 || (material=="cemento" ? active!=0 || lit!=0 : lit==0 || lit>=active)) exit 1
+        }' "work/$tag.log"
     for i in {0..90}; do test -s "$dir/scar-$(printf '%03d' "$i").bmp"; done
     # Follow the same wall point even during the initial camera glide.
     for frame in 80 110 150 190; do

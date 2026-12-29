@@ -16,7 +16,7 @@ typedef struct {float dx,dz,angle,limit;unsigned seed;} ShardPath;
 typedef struct {Scar origin;int hot;ShardPath path[13];} Spall;
 static Spall spall[32];
 static unsigned scar_cursor,fixture_step,spall_cursor;
-static int scar_drawn,scar_chips,scar_hits;
+static int scar_drawn,scar_chips,scar_hits,scar_facets,scar_glints;
 static PanelPoint fixture_anchor;
 static int fixture_slot;
 static void reset_scars(void){
@@ -68,6 +68,30 @@ static ShardPose shard_pose(ShardMaterial m,int hot,float t){
     return (ShardPose){u+skid,rise,u*u,m.spin*(u+skid)};
 }
 static int shard_count(const Scar *s){return 3+2*SDL_clamp(s->hits,0,5);}
+// A two-sided facet catches a thin strip of sky as it turns past the
+// camera. Use the same projected tilt for its width and its reflection.
+// The billboard carries the light, with no extra particles or random calls.
+typedef struct {float width,shade,glint;} ShardLight;
+static ShardLight shard_light(int kind,float angle,int yaw,float t,int hot){
+    int glass=kind==W_GLASS || kind==W_NEON;
+    if(!glass && kind!=W_METAL && kind!=W_BOARD)return (ShardLight){.79f,1,0};
+    float tilt=angle+(yaw&65535)*(6.28318530718f/65536);
+    float facing=fabsf(cosf(tilt));
+    float light=cosf(tilt-.55f);
+    light*=light;light*=light;light*=light;
+    if(glass)light*=light;
+    // Let incandescent fragments cool before the first reflection, then
+    // fade back to the loose chip's base colour during the short skid.
+    float fade=SDL_clamp((21-t)/5,0.f,1.f);
+    if(hot)fade*=SDL_clamp((t-9)/2,0.f,1.f);
+    return (ShardLight){.28f+.47f*facing,1-fade*(.53f-.35f*facing),
+                        fade*light*(glass?.94f:.71f)};
+}
+static void light_shard(Billboard *chip,ShardLight light){
+    for(int k=0;k<3;k++)
+        chip->color[k]=chip->color[k]*light.shade+light.glint;
+    chip->color[3]+=light.glint*(1-chip->color[3]);
+}
 static void launch_spall(Scar s,float nx,float nz,int hot){
     int slot=spall_cursor++%SDL_arraysize(spall);
     Spall *burst=spall+slot;
@@ -192,7 +216,7 @@ static void prepare_scars(void){
     }
 }
 static void draw_scar_chips(void){
-    scar_chips=0;
+    scar_chips=scar_facets=scar_glints=0;
     for(int i=0;i<32 && spall_cursor && fx_count<760;i++){
         Scar *s=&spall[i].origin;
         if(!s->owner || generation[s->owner]!=s->version ||
@@ -225,9 +249,13 @@ static void draw_scar_chips(void){
             float r=SDL_max(1.f,overall_scale*(.004f+.0017f*((h>>17)&3))*(1+.18f*s->hits));
             int before=fx_count;
             float angle=path.angle+pose.turn,u=SDL_min(1.f,t/16);
-            float face=glass || metal?.28f+.47f*fabsf(cosf(angle)):.79f;
-            mote(pt.X,pt.Y,r,r*face,glass?24:3,angle,0,
+            ShardLight light=shard_light(s->kind,angle,slab_yaw,t,spall[i].hot);
+            mote(pt.X,pt.Y,r,r*light.width,glass?24:3,angle,0,
                  spall[i].hot && u<.56f?(u<.26f?0xffef99:0xff7725):color,1-.36f*u);
+            if(fx_count>before && (glass || metal)){
+                light_shard(&motes[before],light);
+                scar_facets++;scar_glints+=light.glint>.45f;
+            }
             scar_chips+=fx_count>before;
         }
     }
@@ -239,6 +267,8 @@ static void report_scars(void){
     if(!breach_test && !frontage_test)check_scar_anchor(fixture_slot);
     Scar *first=scars+(frontage_test?BULLET_MARKS:0);
     struct ShEnginePoint pt={0};if(scar_drawn)pt=project_piece(first->p);
+    if(scar_test && !breach_test && !frontage_test)
+        fprintf(stderr,"GL facets frame=%d active=%d glints=%d yaw=%d\n",frames,scar_facets,scar_glints,slab_yaw);
     fprintf(stderr,"GL scars frame=%d sites=%d hits=%d chips=%d first=%d material=%d x=%d y=%d world=%d,%d,%d\n",
             frames,scar_drawn,scar_hits,scar_chips,first->hits,first->kind,pt.X,pt.Y,(int)first->p.x,(int)first->p.y,(int)first->p.z);
 }

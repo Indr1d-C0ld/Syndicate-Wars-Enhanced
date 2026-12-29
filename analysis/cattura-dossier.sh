@@ -47,6 +47,14 @@ grep -q '^GL care plan quotes=600 ' "$log"
 grep -q '^GL care plan goals=6000 ' "$log"
 grep -q '^GL care plan caps=2640 ' "$log"
 grep -q '^GL care plan forecasts=2400 ' "$log"
+grep -q '^GL care plan history=16 ' "$log"
+grep -q '^GL care plan triage=3072 ' "$log"
+grep -q '^GL care plan squad=6144 ' "$log"
+grep -q '^GL care plan team goals=300 ' "$log"
+ffmpeg -y -loglevel error -i "$dir/triage-priorita.bmp" -frames:v 1 grafica/dossier-triage-priorita.png
+ffmpeg -y -loglevel error -i "$dir/triage-vittoria.bmp" -frames:v 1 grafica/dossier-triage-vittoria.png
+ffmpeg -y -loglevel error -i "$dir/triage.bmp" -frames:v 1 grafica/dossier-triage.png
+ffmpeg -y -loglevel error -i "$dir/cure-cronologia.bmp" -frames:v 1 grafica/dossier-cronologia-cure.png
 ffmpeg -y -loglevel error -i "$dir/cure-previsione.bmp" -vf 'crop=394:284:230:44,scale=788:568:flags=neighbor' \
     -frames:v 1 grafica/dossier-previsione-cure.png
 ffmpeg -y -loglevel error -i "$dir/piano-cure.bmp" -frames:v 1 grafica/dossier-piano-cure.png

@@ -329,6 +329,28 @@ The [London drill](analysis/grafica/dossier-notifica.mp4) below shows normal ope
 
 **Squad injuries.** In Innesti, press **G** to cycle through injured zones from grade 3 down to grade 1, even during a mission. Ties follow agent number and then the zone order on screen. From the modules panel or a healthy zone you start with the most severe injury. From an injured zone you move to the next injury, wrapping back to the first. The shortcut cancels any pending quote without spending credits.
 
+**Squad triage.** Open **Innesti** or **Moduli** in the cryo lab and press **D**. You can also click **Triage** next to the name when no quote is open. The five body columns show trauma grades. **FISIO** shows how many sessions would finish recovery. The cost for each agent includes every injured zone at 600 credits per grade and 900 per session. Physiotherapy counts only once per agent. Repairs and implants are excluded. In this example the squad needs 9,300 credits for full treatment and is 4,800 short.
+
+Press **1–4** or click a name to open a plan for the worst injury. Ties go to the leftmost zone. Click an injury grade to treat a different zone. If the agent only needs physiotherapy, select the name to open a plan on the chest. Empty slots and healthy agents are inactive.
+
+Press **D** to return to the same plan with quantities, limit, forecast and history intact. Selecting another patient or zone by name, number or injury grade opens an empty plan. Triage cancels pending confirmations for individual procedures and blocks **Enter**. Leave the table and confirm a treatment to pay.
+
+![Four-agent triage showing multiple injuries, recovery alone and a healthy squad member](analysis/grafica/dossier-triage.png)
+
+**Who benefits most from treatment?** In the triage injury table, press **5** for walking speed or **6** for damage against people. The buttons show the agent, immediate gain in percentage points and price. The clinic checks all occupied slots against available credits and any spending limit on your open plan. It chooses the largest gain for one agent, then the lower cost, then more local treatment and finally the lower slot number. Walking speed includes leg treatment and physiotherapy, with the smaller recovery penalty for veteran Infiltrators. Damage depends on arm trauma.
+
+With a 1,500-credit limit, agent 01 can regain eight points of walking speed for 1,500 credits. Agent 02 can regain four points of damage for 1,200. Click a proposal or press its key to open an editable plan. When switching patient or zone through a proposal, the new plan keeps the limit and starts its own history. **8** undoes the suggested quantities. **Enter** pays only in the plan. **5** and **6** adjust the limit there. If you are comparing victories, press **7** first to see the offers.
+
+![Treatment offers under a 1,500-credit cap for the first two agents](analysis/grafica/dossier-triage-priorita.png)
+
+**What would one victory save the squad?** In triage press **7** or click **Previsione squadra**. Read across each row to compare full treatment today, after an ordinary victory and after a victory with a deployed veteran Support agent who survives. **GRADI** adds up the remaining trauma grades across all five zones. Each zone heals separately. **FISIO** counts the remaining sessions. The bar shows the share of today’s treatment cost still due for that agent.
+
+With 4,500 credits, the squad in the example is 4,800 short today. After an ordinary victory, treatment would cost 5,100 credits, leaving a shortfall of 600. With veteran Support it would cost 1,800, leaving 2,700 credits. Both forecasts assume no treatment today, no new injuries and no change in funds. The Support column is always hypothetical. It does not check who will deploy. A fresh hit can prevent a zone from healing and low health can extend recovery.
+
+Press **7** again to return to individual zones. The names and **1–4** still open today’s plans for the worst injury. Clicking the figures never selects a hidden zone. **D** takes you back to your draft, including its own forecast if it was open.
+
+![Three columns show today’s treatment costs and the two possible balances after victory](analysis/grafica/dossier-triage-vittoria.png)
+
 **Injury severity and effects.** In the Innesti list, a cross and one to three bars below a zone name show its trauma grade, even without an implant. Select the legs to see the stride penalty or the arms to see the damage penalty against people. Each bar costs two percentage points in those zones. The local penalty is shown separately from circuit bonuses and general recovery. Chest, neural and skin injuries are diagnostic only.
 
 **Compare treatments.** In the cryo lab, open Innesti and press **Q** to compare one grade of local treatment (**T**), one physiotherapy session (**F**) and full treatment of the selected zone plus general recovery (**H**). Each row shows the price, the percentage points restored to stride and damage, and the credits left or missing. With grade 3 leg trauma and two recovery victories outstanding, a regular agent can regain 2 points for 600 credits, 6 for 900 or all 18 for 3,600. Opening the comparison cancels a pending quote. **Enter** is disabled while comparing. Choose a treatment to request a quote or press **Q** again to go back.
@@ -349,7 +371,7 @@ With 1,500 credits, grade 3 arm trauma and two recovery victories outstanding, a
 
 ![Two quotes against the same 1,500 credits, walking speed above and damage below](analysis/grafica/dossier-obiettivi-cure.png)
 
-**Keep credits for the rest of the squad.** Press **5** to lower the spending limit, **6** to raise it or **B** to clear it. You can also left-click the three buttons beside **LIMITE**. Each step skips totals that the available treatments cannot reach. **RISERVA** shows the minimum balance you will keep after this purchase. The limit applies only to this draft and resets when you open a new plan. In the field, **B** keeps its usual power controls.
+**Keep credits for the rest of the squad.** Press **5** to lower the spending limit, **6** to raise it or **B** to clear it. You can also left-click the three buttons beside **LIMITE**. Each step skips totals that the available treatments cannot reach. **RISERVA** shows the minimum balance you will keep after this purchase. The limit resets on a new plan unless you use a triage proposal to carry it over. In the field, **B** keeps its usual power controls.
 
 Changing the limit updates the suggestions and leaves your choices in place. If the total exceeds the limit, the clinic shows the excess and blocks payment. With 2,400 credits, lower the limit to 1,500 and press **3**. The revised plan restores 8 points of walking speed and leaves 900 credits for other needs. Press **Enter** to pay.
 
@@ -360,6 +382,12 @@ Changing the limit updates the suggestions and leaves your choices in place. If 
 A normal victory removes one grade of existing trauma and one recovery step. A deployed Support veteran who survives removes two of each. A new hit that injures the zone prevents that zone from healing on this victory. Finishing at half health or less can extend recovery. With grade 3 leg trauma and two steps left, waiting leaves 2,100 credits of treatment after a normal victory. Spend 1,500 now and you regain eight points of walking speed for the next mission. You would then need 600 credits after a normal victory or none with veteran Support.
 
 ![The clinic compares waiting with a 1,500-credit plan after one victory, with and without a surviving Support veteran](analysis/grafica/dossier-previsione-cure.png)
+
+**Undo a treatment choice.** Press **8** to undo or **9** to redo. You can also use the numeric keypad or click the buttons at the bottom left. The numbers next to **ANNULLA** and **RIPETI** show how many steps are available. The clinic remembers the last 16 changes to quantities and the spending limit. Choosing **Passo** or **Danno** counts as one step, even when it changes both quantities.
+
+The forecast stays open and updates as you step back. If you restore a 2,100-credit quote under a 1,500-credit limit, payment stays blocked. Making a different edit clears the redo steps. **P** discards the whole plan. History ends when you close the plan or pay with **Enter**. It is never saved and cannot reverse a purchase.
+
+![Restored plan with two redo steps available and a total 600 credits over the limit](analysis/grafica/dossier-cronologia-cure.png)
 
 **Physiotherapy.** In the cryo lab, open Innesti and press **F**. The quote shows the remaining recovery victories before and after the session and the improvement in walking speed. **Enter** cuts recovery by one victory for 900 credits. This restores six percentage points of walking speed, or three for a veteran Infiltrator. Local injuries stay unchanged, so you can defer treatment of the selected zone.
 
@@ -493,9 +521,13 @@ On launch each preset gets its own generated `config.ini` in `analysis/work/gl/<
 | L in Innesti / E then Enter in the lab | Switch panels / research a design |
 | + or −, then Enter twice | Select level or module, review and confirm |
 | G in Innesti | Cycle through squad injuries by severity |
+| D in Innesti or Moduli at the cryo lab | Show squad triage. Use 1–4 or click an injury to open its plan |
+| 5 / 6 in the triage injury table | Draft the largest affordable gain in walking speed / damage for one agent |
+| 7 in triage | Compare today’s treatment bill with two recovery scenarios after one victory |
 | P in Innesti or Moduli at the cryo lab | Open or cancel a treatment plan. Choose local grades with 1 and sessions with 2. Use 3 for speed or 4 for damage within budget. Enter pays the total |
 | 5, 6, B in a treatment plan | Lower, raise or clear the spending limit. Press 3 or 4 again to apply the updated suggestion |
 | 7 in a treatment plan | Compare the costs of waiting and treating after one victory. Press again to return to the list |
+| 8 and 9 in a treatment plan | Undo and redo up to 16 changes before payment |
 | Q in Innesti at the cryo lab | Compare treatment costs, benefits and available funds |
 | F, then Enter in Innesti | Shorten recovery by one victory for 900 credits |
 | T, then Enter in Innesti | Treat one local trauma grade for 600 credits |
@@ -560,6 +592,10 @@ Run `./analysis/cattura-cedimenti.sh --esporta` to rebuild the page from the 95 
 
 When a shot hits a façade, glass scatters in a broad fan. Concrete drops close to the wall with a low bounce. Metal spins faster and slides farther after landing. Watch the thin edges of glass and metal turn towards the camera. Heat from a blast gives the fragments a stronger initial push. Neon uses the glass profile and electronic panels use metal.
 
+**Reflections on turning fragments.** Watch the bottom of the wall as the fragments fall. Glass catches a narrow, bright highlight while metal shows a broader, softer one. Both faces can catch the light. The same angle controls the fragment’s apparent width and brightness as you rotate the camera. The effect fades during the skid and leaves concrete matte. Hot fragments keep their orange glow until they cool. The renderer approximates a strip of sky on the existing particles, without sampling a reflection of the city.
+
+The shot tests check 1,280 lighting samples across five materials, including a full camera turn, opposite faces, cooling and landing. The capture script samples the first three bursts at 11 points per material. It checks for intermittent highlights on glass and metal and none on concrete.
+
 The renderer checks the path of each fragment against static obstacles when it breaks free. It skips the source wall and passable openings. The fragments slow down on the ground and can be lifted by another blast. This is a visual effect. It leaves weapon damage, tactical cover and saved games unchanged. Fragments do not collide with each other or moving characters.
 
 After capturing the three materials, run `./analysis/cattura-impronte.sh --confronto` to make the side-by-side video using FFmpeg with `drawtext` and a monospaced font. The shots use the same frame numbers. The camera may still be moving at the first flash. The [shot tests](analysis/opengl/test-shots.c) exercise 8,320 trajectories with and without heat, including a solid obstacle, a passable opening and the source wall.
@@ -599,7 +635,7 @@ The [field service drill](analysis/opengl/prove/dossier.txt) feeds simulated key
 
 The workshop check compares the budget proposal with all 64 weapon subsets for each balance from 0 to 303 credits. It tests manual edits, cancellation, changes to the loadout and payment at the veteran threshold.
 
-The [treatment plan test](analysis/opengl/prove/dossier.txt) checks 600 quotes, 6,000 goal and budget combinations and 2,640 cases with a spending limit across five zones, including the reduced stride penalty for veteran Infiltrators. It checks 2,400 forecasts and compares both recovery rates with mission results. It also checks cancellation, a changed diagnosis, a one-credit shortfall and a single payment at the exact balance.
+The [treatment plan test](analysis/opengl/prove/dossier.txt) checks 600 quotes, 6,000 goal and budget combinations and 2,640 cases with a spending limit across five zones, including the reduced stride penalty for veteran Infiltrators. It checks 2,400 forecasts and compares both recovery rates with mission results. It also checks cancellation, a changed diagnosis, a one-credit shortfall and a single payment at the exact balance. After 21 edits it undoes and redoes the last 16 choices. The display test compares nine native treatment panels and twelve controls at three window sizes. Triage checks cover 3,072 diagnoses, all 60 grade markers, patient selection and blocked payments. Another 6,144 projections check recovery across all zones. The game test compares both forecasts with actual victory processing, including agents in reserve. The display test reads all 12 price bars, totals and signed balances. A further 300 comparisons check which patient benefits most, including ties and the veteran threshold. The test also verifies the cap after switching patients, undo and a single payment.
 
 The clinic test compares 1,840 priority and energy combinations against expected costs with and without a battery. It checks monitor placement below medals and weapon timers, agent selection, injury priority, empty slots, pending quotes and draft history. Eleven frames compare the monitor pixel by pixel at 1×, 2× and 3× while the Uzi cools and reloads. The [remote control drill](analysis/opengl/prove/dossier.txt) checks that the pin stays on the scout when direct control changes. A separate scripted sequence checks the 19-unit pulse and the return to standby. It exercises research, purchases, repairs and legacy saves. For all three optical modes it checks Shift + F10 with a different agent selected, key repeats, modifiers, loss of neural power and unchanged energy. It checks all 12 Squadra drafts, undo and redo across tabs, profile button boundaries and single-profile saves. For the [three-resolution check](analysis/opengl/prove/scala-clinica.txt), run `./analysis/verifica-clinica.sh all`. At frame 60 the [thermal test](analysis/opengl/thermal_test.inc) compares the same scene with and without the new heat markers, both in normal colour and through the visor. At frame 180 the [magnifier test](analysis/opengl/ocular_test.inc) compares the image before and after the optical pass, including the reticle, the HUD and the area outside the lens. It checks the VGA palette on 80 clinic frames and 80 workshop frames at each resolution. It then compares each pixel of the 640 × 360 panel centred in the 960 × 540 window with the corresponding 2× and 3× blocks at 1280 × 720 and 1920 × 1080. The comparison uses lossless captures before video encoding. It also compares a locked and an unlocked medal in Traguardi, the Squadra portrait, the promotion forecast in Carriera and the damage table at matching animation steps.
 
@@ -960,6 +996,28 @@ I visori seguono l’agente controllato. Le catture usano modalità di prova for
 
 **Traumi della squadra.** In Innesti premi **G** per scorrere le zone ferite dal grado 3 al grado 1, anche in missione. A parità di grado contano prima il numero dell’agente e poi l’ordine delle zone sullo schermo. Dal pannello Moduli o da una zona sana parti dal trauma più grave. Da una zona ferita passi al trauma successivo e dopo l’ultimo riparti dal primo. Il comando annulla il preventivo aperto senza spendere crediti.
 
+**Triage della squadra.** Nel criolaboratorio apri **Innesti** o **Moduli** e premi **D**. Puoi anche fare clic su **Triage** accanto al nome quando non hai un preventivo aperto. Le cinque colonne mostrano il grado del trauma in ciascuna zona. **FISIO** indica le sedute necessarie per completare la convalescenza. Il costo di ogni agente comprende tutte le zone a 600 crediti per grado e 900 per seduta. La fisioterapia si conta una volta sola per agente. La stima esclude riparazioni e impianti. Nell’esempio servono 9.300 crediti per tutte le cure e ne mancano 4.800.
+
+Premi **1–4** o fai clic su un nome per aprire il piano della zona più colpita. A parità di grado prevale la prima zona da sinistra. Per trattare un trauma diverso fai clic sul suo grado. Se resta solo la convalescenza, scegli il nome per aprire la fisioterapia dal torace. I posti vuoti e gli agenti sani restano inattivi.
+
+Con **D** torni al piano conservando quantità, limite, previsione e cronologia. Scegliendo un altro paziente o un’altra zona tramite nome, numero o grado del trauma apri un piano vuoto. Il triage annulla le richieste di conferma degli interventi singoli e blocca **Invio**. Per pagare devi prima uscire dalla tabella e confermare la cura.
+
+![Triage di quattro agenti con traumi in più zone, sola convalescenza e un agente in salute](analysis/grafica/dossier-triage.png)
+
+**A chi conviene dare la precedenza?** Nella tabella dei traumi del triage premi **5** per il passo o **6** per il danno contro le persone. I pulsanti indicano agente, guadagno immediato in punti percentuali e costo. La clinica confronta tutti i posti occupati rispettando i crediti disponibili e il limite dell’eventuale piano aperto. Sceglie il miglior recupero per un singolo agente. A parità di risultato preferisce la spesa minore, poi più gradi di cura locale e infine il numero di posto più basso. Per il passo considera gambe e fisioterapia, compresa la penalità ridotta degli Infiltratori veterani. Per il danno valuta i traumi alle braccia.
+
+Con un limite di 1.500 crediti, l’agente 01 può recuperare otto punti di passo per 1.500 crediti. L’agente 02 può recuperare quattro punti di danno per 1.200. Fai clic su una proposta o premi il suo tasto per aprire un piano modificabile. Se cambi paziente o zona tramite una proposta, il nuovo piano conserva il limite e inizia una cronologia propria. **8** annulla le quantità suggerite. Solo **Invio** nel piano autorizza il pagamento. Lì **5** e **6** regolano il limite. Se stai confrontando le vittorie, premi prima **7** per rivedere le proposte.
+
+![Due proposte di cura per gli agenti 01 e 02 con un limite di 1.500 crediti](analysis/grafica/dossier-triage-priorita.png)
+
+**Quanto risparmia la squadra dopo una vittoria?** Nel triage premi **7** o fai clic su **Previsione squadra**. Leggi ogni riga da sinistra a destra per confrontare le cure complete oggi, dopo una vittoria normale e dopo una vittoria con un veterano di Supporto schierato e sopravvissuto. **GRADI** somma i gradi di trauma residui nelle cinque zone. Ogni zona guarisce separatamente. **FISIO** conta le sedute residue. La barra indica quale frazione della spesa di oggi resterebbe da pagare per quell’agente.
+
+Con 4.500 crediti alla squadra dell’esempio ne mancano 4.800 per curare tutti oggi. Dopo una vittoria normale le cure costerebbero 5.100 crediti e ne mancherebbero 600. Con il veterano costerebbero 1.800 crediti e ne resterebbero 2.700. Le previsioni suppongono di rinviare tutte le cure, evitare nuove ferite e mantenere invariati i fondi. La colonna del Supporto è sempre ipotetica e non controlla chi partirà in missione. Un nuovo colpo può impedire il recupero della zona colpita e la salute bassa può prolungare la convalescenza.
+
+Premi ancora **7** per tornare alle singole zone. I nomi e i tasti **1–4** aprono sempre il piano di oggi per il trauma più grave. Un clic sulle cifre lascia inattive le zone coperte dalla tabella. **D** riporta alla bozza con la sua previsione individuale, se era aperta.
+
+![Tre colonne confrontano il costo delle cure oggi con i due possibili saldi dopo la vittoria](analysis/grafica/dossier-triage-vittoria.png)
+
 **Gravità e conseguenze.** Nella lista di Innesti, una croce e da una a tre tacche sotto il nome della zona indicano il grado del trauma, anche senza un impianto. Seleziona le gambe per leggere la penalità al passo o le braccia per quella ai danni contro persone. Ogni tacca vale due punti percentuali. La penalità locale è separata dai bonus dei circuiti e dalla convalescenza. I traumi a torace, neurale e pelle hanno solo valore diagnostico.
 
 **Confronto delle cure.** Nel criolaboratorio apri Innesti e premi **Q** per confrontare un grado di terapia locale (**T**), una seduta di fisioterapia (**F**) e la cura completa della zona selezionata e della convalescenza (**H**). Ogni riga indica il costo, i punti percentuali recuperati sul passo e sui danni e i crediti residui o mancanti. Con un trauma di grado 3 alle gambe e due vittorie di convalescenza, un agente senza specializzazioni può recuperare 2 punti per 600 crediti, 6 per 900 o tutti e 18 per 3.600. Aprire il confronto annulla il preventivo in corso. **Invio** è disabilitato durante il confronto. Scegli una cura per aprire il preventivo o premi di nuovo **Q** per tornare indietro.
@@ -980,7 +1038,7 @@ Con 1.500 crediti, un trauma di grado 3 alle braccia e due vittorie di convalesc
 
 ![Con 1.500 crediti, in alto la proposta per il passo e in basso quella per il danno](analysis/grafica/dossier-obiettivi-cure.png)
 
-**Conserva crediti per il resto della squadra.** Premi **5** per abbassare il limite di spesa, **6** per alzarlo o **B** per rimuoverlo. Puoi anche fare clic con il tasto sinistro sui tre pulsanti accanto a **LIMITE**. A ogni pressione scorri solo i totali raggiungibili con le cure disponibili. **RISERVA** indica quanti crediti ti resteranno come minimo dopo l’acquisto. Il limite vale solo per questo preventivo e si azzera quando apri un nuovo piano. In missione **B** mantiene la sua funzione di gestione dell’energia.
+**Conserva crediti per il resto della squadra.** Premi **5** per abbassare il limite di spesa, **6** per alzarlo o **B** per rimuoverlo. Puoi anche fare clic con il tasto sinistro sui tre pulsanti accanto a **LIMITE**. A ogni pressione scorri solo i totali raggiungibili con le cure disponibili. **RISERVA** indica quanti crediti ti resteranno come minimo dopo l’acquisto. Il limite si azzera quando apri un nuovo piano, salvo quando lo trasferisci tramite una proposta del triage. In missione **B** mantiene la sua funzione di gestione dell’energia.
 
 Quando cambi il limite, le proposte si aggiornano e le quantità che hai scelto restano invariate. Se superi il limite, la clinica indica di quanto e blocca il pagamento. Con 2.400 crediti, abbassa il limite a 1.500 e premi **3**. Il nuovo piano restituisce 8 punti di velocità e lascia 900 crediti per altre necessità. Premi **Invio** per pagare.
 
@@ -991,6 +1049,12 @@ Quando cambi il limite, le proposte si aggiornano e le quantità che hai scelto 
 Una vittoria normale riduce di un grado i traumi preesistenti e di un passo la convalescenza. Con un veterano di Supporto schierato e sopravvissuto, la riduzione sale a due per entrambi. Un nuovo trauma impedisce alla zona colpita di guarire in quella vittoria. Concludere la missione a metà salute o meno può prolungare la convalescenza. Con trauma di grado 3 alle gambe e due passi residui, se aspetti restano 2.100 crediti di cure dopo una vittoria normale. Spendendo oggi 1.500 crediti recuperi otto punti di velocità per la prossima missione. Resterebbero da spendere 600 crediti dopo una vittoria normale o zero con il veterano di Supporto.
 
 ![La clinica confronta l’attesa e il piano da 1.500 crediti dopo una vittoria con e senza un veterano di Supporto superstite](analysis/grafica/dossier-previsione-cure.png)
+
+**Annullare una modifica al piano.** Premi **8** per tornare alla scelta precedente o **9** per ripeterla. Puoi usare anche il tastierino numerico o i pulsanti in basso a sinistra. I numeri accanto a **ANNULLA** e **RIPETI** indicano quanti passi hai a disposizione. La clinica conserva le ultime 16 modifiche a quantità e limite. Se scegli **Passo** o **Danno**, puoi annullare in un solo passo tutte le variazioni della proposta.
+
+La previsione resta aperta e si aggiorna mentre torni sui tuoi passi. Se ripristini un totale di 2.100 crediti con un limite di 1.500, il pagamento resta bloccato. Una modifica diversa cancella i passi che potevi ripetere. **P** scarta tutto il piano. La cronologia termina alla chiusura del piano o al pagamento con **Invio**. Non viene salvata e non permette di annullare una cura già pagata.
+
+![Piano ripristinato con due modifiche ripetibili e 600 crediti oltre il limite](analysis/grafica/dossier-cronologia-cure.png)
 
 **Fisioterapia.** Nel criolaboratorio apri Innesti e premi **F**. Il preventivo mostra le vittorie di convalescenza prima e dopo la seduta e il guadagno sul passo. **Invio** sottrae una vittoria per 900 crediti. Recuperi sei punti percentuali di passo, tre per un veterano di Infiltrazione. I traumi locali restano invariati. Puoi così curare la convalescenza anche se vuoi rimandare la terapia della zona selezionata.
 
@@ -1063,9 +1127,13 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | P in Innesti durante la missione | Assegna la prima priorità, scambia l’ordine o annulla entrambe sul primo circuito |
 | 2 o clic destro sul pulsante della priorità | Assegna o annulla la seconda priorità in Innesti o Moduli durante la missione |
 | G in Innesti | Scorri i traumi della squadra per gravità |
+| D in Innesti o Moduli nel criolaboratorio | Apri il triage della squadra. Usa 1–4 o fai clic sul trauma per aprire il piano |
+| 5 / 6 nella tabella dei traumi del triage | Proponi la cura con il miglior recupero di passo / danno per un agente entro il budget |
+| 7 nel triage | Confronta la spesa di oggi con due scenari di recupero dopo una vittoria |
 | P in Innesti o Moduli nel criolaboratorio | Apri o annulla il piano di cura. Scegli i gradi con 1 e le sedute con 2. Usa 3 per il passo o 4 per il danno entro il budget. Invio paga il totale |
 | 5, 6, B nel piano di cura | Abbassa, alza o rimuovi il limite di spesa. Ripeti 3 o 4 per applicare la proposta aggiornata |
 | 7 nel piano di cura | Confronta le cure residue dopo una vittoria se aspetti o se paghi oggi. Ripeti per tornare all’elenco |
+| 8 e 9 nel piano di cura | Annulla e ripeti fino a 16 modifiche prima del pagamento |
 | Q in Innesti nel criolaboratorio | Confronta costi, benefici e disponibilità di crediti |
 | F e Invio in Innesti | Riduci la convalescenza di una vittoria per 900 crediti |
 | T e Invio in Innesti | Cura un grado di trauma locale per 600 crediti |
@@ -1110,6 +1178,10 @@ Esegui `./analysis/cattura-cedimenti.sh --esporta` per ricostruire la pagina dai
 
 Quando un colpo raggiunge una facciata, il vetro si apre a ventaglio. I frammenti di cemento cadono vicino alla parete e rimbalzano poco. Il metallo gira più in fretta e scivola più lontano dopo il contatto col suolo. Osserva il profilo sottile delle schegge di vetro e metallo mentre ruotano verso la telecamera. Un’esplosione imprime una spinta iniziale più forte. Il neon segue il comportamento del vetro e i pannelli elettronici quello del metallo.
 
+**Riflessi sulle schegge in rotazione.** Osserva la base della parete durante la caduta. Sul vetro compare un riflesso stretto e brillante, sul metallo un chiarore più largo e tenue. Entrambe le facce possono prendere luce. Quando ruoti la telecamera, lo stesso angolo regola la larghezza apparente e la luminosità del frammento. Il riflesso si attenua durante lo scivolamento. Il cemento resta opaco e le schegge incandescenti conservano il bagliore arancione finché si raffreddano. Il motore simula una striscia di cielo sulle particelle esistenti, senza riprodurre la città sulla superficie.
+
+Le prove degli spari controllano 1.280 campioni di luce su cinque materiali, compresi un giro completo della telecamera, le facce opposte, il raffreddamento e il contatto col suolo. Lo script di cattura campiona i primi tre impatti in 11 istanti per materiale. Verifica che i riflessi siano intermittenti su vetro e metallo e assenti sul cemento.
+
 Al distacco, il motore grafico controlla la traiettoria di ciascun frammento rispetto agli ostacoli statici. Esclude la parete di origine e i passaggi aperti. Le schegge rallentano a terra e una nuova esplosione può risollevarle. L’effetto visivo lascia invariati i danni delle armi, le coperture tattiche e i salvataggi. I frammenti non collidono tra loro o con i personaggi in movimento.
 
 Dopo la cattura dei tre materiali, esegui `./analysis/cattura-impronte.sh --confronto` per generare il video affiancato con FFmpeg, il filtro `drawtext` e un carattere a spaziatura fissa. I colpi corrispondono agli stessi fotogrammi. Al primo lampo la telecamera può essere ancora in movimento. Le [prove degli spari](analysis/opengl/test-shots.c) verificano 8.320 traiettorie con e senza calore, davanti a un ostacolo solido, un varco aperto e la parete di origine.
@@ -1149,7 +1221,7 @@ La [prova di manutenzione sul campo](analysis/opengl/prove/dossier.txt) usa even
 
 La prova dell’Officina confronta la proposta di B con tutte le 64 combinazioni di armi per ciascun saldo da 0 a 303 crediti. Verifica modifiche manuali, annullamento, cambi di dotazione e pagamento con la soglia del veterano.
 
-La [prova del piano di cura](analysis/opengl/prove/dossier.txt) verifica 600 preventivi, 6.000 combinazioni di obiettivo e budget e 2.640 casi con un limite di spesa su cinque zone, compresa la penalità ridotta al passo degli Infiltratori veterani. Verifica 2.400 previsioni e confronta i due ritmi di recupero con gli esiti di missione. Controlla anche annullamento, cambio di diagnosi, un credito mancante e pagamento unico a saldo esatto.
+La [prova del piano di cura](analysis/opengl/prove/dossier.txt) verifica 600 preventivi, 6.000 combinazioni di obiettivo e budget e 2.640 casi con un limite di spesa su cinque zone, compresa la penalità ridotta al passo degli Infiltratori veterani. Verifica 2.400 previsioni e confronta i due ritmi di recupero con gli esiti di missione. Controlla anche annullamento, cambio di diagnosi, un credito mancante e pagamento unico a saldo esatto. Dopo 21 modifiche annulla e ripete le ultime 16 scelte. La prova grafica confronta nove pannelli nativi delle cure e dodici comandi a tre risoluzioni. Il triage verifica 3.072 diagnosi, tutte le 60 tacche dei traumi, la scelta del paziente e il blocco dei pagamenti. Altre 6.144 proiezioni verificano il recupero su tutte le zone. Il test nel gioco confronta le due previsioni con il calcolo effettivo a fine missione, comprese le riserve. La prova grafica legge le 12 barre di costo, i totali e i saldi con segno. Altri 300 confronti verificano chi trae il maggior beneficio, incluse le parità e la soglia del grado Veterano. La prova controlla anche il limite dopo il cambio di paziente, l’annullamento e il pagamento unico.
 
 Il test confronta 1.840 combinazioni di priorità ed energia con i consumi attesi con e senza batteria. Controlla la posizione del monitor sotto medaglie e tempi delle armi, la scelta dell’agente, le priorità dei traumi, i posti vacanti, i preventivi in sospeso, le 12 bozze di Squadra, la cronologia fra schede, i bordi dei pulsanti e il salvataggio del singolo profilo. In undici fotogrammi confronta il monitor pixel per pixel a 1×, 2× e 3× durante il raffreddamento e la ricarica dell’Uzi. La [prova dei comandi a distanza](analysis/opengl/prove/dossier.txt) verifica che il monitor resti sull’esploratore quando cambi agente. Una sequenza simulata separata verifica l’impulso da 19 unità e il ritorno in sospensione. Con tutti e tre i visori verifica Maiusc + F10 con un altro agente selezionato, la ripetizione del tasto, i modificatori, la perdita di alimentazione neurale e i consumi invariati. Per la [verifica alle tre risoluzioni](analysis/opengl/prove/scala-clinica.txt) esegui `./analysis/verifica-clinica.sh all`. Al fotogramma 60 la [prova termografica](analysis/opengl/thermal_test.inc) confronta la stessa scena con e senza i nuovi segnali termici, sia a colori normali sia con il visore. Al fotogramma 180 la [prova della lente](analysis/opengl/ocular_test.inc) confronta la scena prima e dopo l’ingrandimento, comprese le tacche, l’interfaccia e l’area esterna alla lente. A ogni risoluzione il test controlla la palette VGA su 80 fotogrammi della clinica e 80 dell’officina. Confronta poi ogni pixel del pannello 640 × 360 centrato nella finestra 960 × 540 con i blocchi corrispondenti a 2× e 3× nelle finestre 1280 × 720 e 1920 × 1080. Il confronto usa le immagini senza perdita prima della codifica video. Confronta anche una medaglia sbloccata e una riservata in Traguardi, il ritratto in Squadra, la previsione di promozione in Carriera e la tabella dei danni allo stesso passo di animazione.
 

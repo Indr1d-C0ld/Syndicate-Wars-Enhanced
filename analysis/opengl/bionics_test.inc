@@ -185,6 +185,35 @@
             SDL_FreeSurface(draft);
         }
         CHECK(care_plan.forecast && !care_plan.local && clinic_cost(PLAN_OP)==900);
+        // A small correction and a goal selection are each one undo step.
+        // Moving through the history keeps the live forecast on screen.
+        arc_click(SDL_BUTTON_RIGHT,16,335);arc_click(SDL_BUTTON_LEFT,15,335);
+        arc_click(SDL_BUTTON_LEFT,112,335);arc_click(SDL_BUTTON_LEFT,16,334);
+        arc_click(SDL_BUTTON_LEFT,16,355);
+        CHECK(!care_plan.local && care_cursor==care_last);
+        arc_click(SDL_BUTTON_LEFT,16,335);
+        CHECK(!memcmp(&shown,&care_plan,sizeof shown) && care_last-care_cursor==1);
+        arc_key(SDLK_KP_8);
+        CHECK(care_plan.forecast && care_plan.local==2 && care_plan.physio==1 &&
+              care_plan.ceiling==1500 && care_last-care_cursor==2);
+        arc_frame();draw_clinic();
+        draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+        CHECK(draft && SDL_SaveBMP(draft,"cure-cronologia.bmp")==0);
+        SDL_FreeSurface(draft);
+        arc_key(SDLK_RETURN);
+        CHECK(clinic_confirm==PLAN_OP && ingame.Credits==2400 && ingame.Expenditure==physio_spent);
+        arc_key(SDLK_8);CHECK(care_plan.ceiling==1800);
+        arc_key(SDLK_KP_9);CHECK(care_plan.ceiling==1500);
+        arc_key(SDLK_4); // No gain from damage here. Keep the redo branch.
+        arc_click(SDL_BUTTON_RIGHT,118,335);arc_click(SDL_BUTTON_LEFT,117,335);
+        arc_click(SDL_BUTTON_LEFT,214,335);arc_click(SDL_BUTTON_LEFT,118,334);
+        arc_click(SDL_BUTTON_LEFT,118,355);
+        CHECK(care_last-care_cursor==2);
+        arc_click(SDL_BUTTON_LEFT,213,354);
+        CHECK(!memcmp(&shown,&care_plan,sizeof shown));
+        arc_key(SDLK_9);CHECK(!care_plan.local && clinic_cost(PLAN_OP)==900);
+        arc_key(SDLK_8);arc_key(SDLK_2);arc_key(SDLK_9);
+        CHECK(care_cursor==care_last && care_plan.local==1 && care_plan.physio==2);
         arc_key(SDLK_KP_3);
         CHECK(!memcmp(&shown,&care_plan,sizeof shown) && !memcmp(bio,&intact,sizeof intact) &&
               ingame.Credits==2400 && ingame.Expenditure==physio_spent && wounds[id]==2);
@@ -192,13 +221,28 @@
         arc_key(SDLK_7);CHECK(care_plan.forecast);
         arc_click(SDL_BUTTON_LEFT,473,66);CHECK(!care_plan.forecast);
         arc_key(SDLK_7);
-        ingame.Credits=1499;arc_key(SDLK_KP_ENTER);
+        arc_key(SDLK_8);ingame.Credits=1499;arc_key(SDLK_9);arc_key(SDLK_KP_ENTER);
         CHECK(clinic_confirm==PLAN_OP && care_budget()==1499 && care_best(0).gain==6);
         ingame.Credits=2400;arc_key(SDLK_KP_ENTER);
         CHECK(!clinic_confirm && ingame.Credits==900 && ingame.Expenditure==physio_spent+1500);
         CHECK(bio->trauma[0]==2 && wounds[id]==1);
         *bio=intact;wounds[id]=2;ingame.Expenditure=physio_spent;ingame.Credits=2400;
         arc_key(SDLK_p);CHECK(!care_plan.ceiling && !care_plan.forecast);
+        arc_key(SDLK_8);arc_key(SDLK_9);
+        CHECK(!care_cursor && !care_last && !clinic_cost(PLAN_OP));
+        for(int i=0;i<21;i++)arc_key(SDLK_1);
+        CHECK(care_cursor==16 && care_last==16);
+        for(int i=20;i>=5;i--){
+            arc_key(SDLK_8);CHECK(care_plan.local==i%4);
+        }
+        arc_key(SDLK_8);CHECK(!care_cursor && care_plan.local==1);
+        for(int i=6;i<=21;i++){
+            arc_key(SDLK_9);CHECK(care_plan.local==i%4);
+        }
+        arc_key(SDLK_9);CHECK(care_cursor==16 && care_plan.local==1);
+        arc_key(SDLK_p);arc_key(SDLK_p);
+        CHECK(!care_cursor && !care_last && !clinic_cost(PLAN_OP));
+        fprintf(stderr,"GL care plan history=16 undo, redo, branch, limit, forecast and payment checked\n");
         fprintf(stderr,"GL care plan forecasts=%d wait, pay, veteran support, live edit and hidden rows checked\n",forecasts);
         arc_key(SDLK_5);arc_click(SDL_BUTTON_LEFT,426,326);CHECK(care_plan.ceiling==2400);
         arc_key(SDLK_5);arc_key(SDLK_6);CHECK(care_plan.ceiling==2400);
@@ -241,7 +285,7 @@
         }
         arc_key(SDLK_KP_3);arc_key(SDLK_4);arc_key(SDLK_1);
         CHECK(care_plan.local==3 && !care_plan.physio && clinic_cost(PLAN_OP)==1800);
-        bio->trauma[clinic_zone]=2;arc_key(SDLK_4);arc_key(SDLK_7);
+        bio->trauma[clinic_zone]=2;arc_key(SDLK_4);arc_key(SDLK_7);arc_key(SDLK_8);
         CHECK(!care_plan.forecast);
         CHECK(care_plan.local==3 && !care_best(0).gain && !care_best(1).gain);
         bio->trauma[clinic_zone]=3;
@@ -261,6 +305,9 @@
         arc_key(SDLK_p);arc_key(SDLK_2);arc_key(SDLK_7);arc_key(SDLK_RIGHT);
         CHECK(!clinic_confirm && arc_agent==1 && wounds[id]==2);
         arc_key(SDLK_LEFT);clinic_zone=0;clinic_select();
+        arc_key(SDLK_p);arc_key(SDLK_8);arc_key(SDLK_9);
+        CHECK(!care_cursor && !care_last && !clinic_cost(PLAN_OP));
+        arc_key(SDLK_p);
         arc_key(SDLK_p);arc_key(SDLK_1);arc_key(SDLK_q);arc_key(SDLK_RETURN);
         CHECK(clinic_compare && !clinic_confirm && ingame.Credits==2400);
         arc_key(SDLK_p);arc_key(SDLK_1);
@@ -275,6 +322,204 @@
         CHECK(!memcmp(bio,&expected,sizeof expected) && wounds[id]==1);
         CHECK(lab_order(PLAN_OP,1) && ingame.Expenditure==physio_spent+2100);
         *bio=intact;wounds[id]=2;ingame.Expenditure=physio_spent;ingame.Credits=900;
+        // The squad estimate counts physio once per patient, even with
+        // multiple injuries. Check every possible five-zone diagnosis.
+        {
+            Anatomy bodies[4];int rest[4],estimates=0,projections=0;
+            CHECK(cryo_agents.NumAgents==4);
+            for(int i=0;i<4;i++){
+                bodies[i]=*body_of(i);rest[i]=wounds[staff_id(i)];
+                memset(body_of(i)->trauma,0,5);wounds[staff_id(i)]=0;
+            }
+            for(int w=0;w<3;w++)for(int mask=0;mask<1024;mask++){
+                wounds[id]=w;
+                int expected_cost=900*w;
+                for(int z=0;z<5;z++){
+                    int g=(mask>>(2*z))&3;
+                    bio->trauma[z]=g;expected_cost+=600*g;
+                }
+                CHECK(team_care_cost(0)==expected_cost);estimates++;
+                for(int care=1;care<=2;care++){
+                    int grades=0,remaining=w>care?w-care:0;
+                    for(int z=0;z<5;z++){
+                        int severity=(mask>>(2*z))&3;
+                        if(severity>care)grades+=severity-care;
+                    }
+                    CareRemainder q=team_care_estimate(0,care);
+                    CHECK(q.grade==grades && q.left==remaining && q.cost==600*grades+900*remaining);
+                    projections++;
+                }
+            }
+            *bio=intact;wounds[id]=2;
+            body_of(1)->trauma[1]=body_of(1)->trauma[3]=3;
+            wounds[staff_id(2)]=1;
+            ingame.Credits=4500;
+            CHECK(team_care_cost(0)==4800 && team_care_cost(1)==3600 &&
+                  team_care_cost(2)==900 && !team_care_cost(3));
+            clinic_select();arc_click(SDL_BUTTON_LEFT,382,47);
+            CHECK(clinic_board);
+            arc_frame();draw_clinic();
+            draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+            CHECK(draft && SDL_SaveBMP(draft,"triage.bmp")==0);
+            SDL_FreeSurface(draft);
+            {
+                // Rank every affordable option independently across four
+                // patients, including an Infiltrator and equal choices.
+                Career prior=*member(0);
+                int comparisons=0;
+                body_of(3)->trauma[0]=1;body_of(3)->trauma[1]=3;
+                for(int veteran=0;veteran<2;veteran++)for(int w=0;w<3;w++){
+                    member(0)->role=2;member(0)->xp=veteran?levels[3]:0;
+                    wounds[staff_id(3)]=w;
+                    for(int step=0;step<=24;step++)for(int damage=0;damage<=1;damage++){
+                        int budget=(step+1)/2*300-step%2;
+                        ingame.Credits=budget;
+                        int best=0,who=-1,local=0,physio=0;
+                        for(int a=0;a<4;a++){
+                            int max=body_of(a)->trauma[damage?MODGRP_ARMS:MODGRP_LEGS];
+                            for(int l=0;l<=max;l++)for(int f=0;f<=wounds[staff_id(a)];f++){
+                                int price=600*l+900*f;
+                                if(price>budget)continue;
+                                int gain=2*l+(damage?0:f*(!a && veteran?3:6));
+                                int score=gain*10000-2*price+l;
+                                if(score>best){best=score;who=a;local=l;physio=f;}
+                            }
+                        }
+                        TeamGoal g=team_goal(damage);
+                        CHECK(g.agent==who && g.choice.local==local && g.choice.physio==physio &&
+                              g.choice.gain*10000-2*g.choice.cost+g.choice.local==best);
+                        comparisons++;
+                    }
+                }
+                *member(0)=prior;wounds[staff_id(3)]=0;
+                body_of(3)->trauma[0]=body_of(3)->trauma[1]=0;
+                ingame.Credits=599;arc_key(SDLK_5);arc_click(SDL_BUTTON_LEFT,260,305);
+                CHECK(clinic_board && team_goal(0).agent<0 && team_goal(1).agent<0);
+                ingame.Credits=4500;
+                arc_click(SDL_BUTTON_RIGHT,16,305);arc_click(SDL_BUTTON_LEFT,15,305);
+                arc_click(SDL_BUTTON_LEFT,254,305);arc_click(SDL_BUTTON_LEFT,259,305);
+                arc_click(SDL_BUTTON_LEFT,498,305);arc_click(SDL_BUTTON_LEFT,260,304);
+                arc_click(SDL_BUTTON_LEFT,260,326);
+                CHECK(clinic_board && !clinic_confirm && team_goal(1).agent==1);
+                arc_key(SDLK_KP_5);
+                CHECK(!clinic_board && !arc_agent && !clinic_zone && care_cursor==1 &&
+                      clinic_cost(PLAN_OP)==3600 && care_quote(PLAN_OP).stride==18);
+                arc_key(SDLK_8);CHECK(!clinic_cost(PLAN_OP));
+                arc_key(SDLK_9);
+                for(int n=0;n<7;n++)arc_key(SDLK_5);
+                CHECK(care_plan.ceiling==1500);
+                arc_key(SDLK_d);arc_frame();draw_clinic();
+                draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+                CHECK(draft && SDL_SaveBMP(draft,"triage-priorita.bmp")==0);
+                SDL_FreeSurface(draft);
+                CHECK(team_goal(0).choice.gain==8 && team_goal(1).choice.gain==4);
+                arc_click(SDL_BUTTON_LEFT,16,305);
+                CHECK(!clinic_board && clinic_cost(PLAN_OP)==1500 && care_plan.ceiling==1500);
+                arc_key(SDLK_8);CHECK(clinic_cost(PLAN_OP)==3600 && care_plan.ceiling==1500);
+                arc_key(SDLK_d);arc_click(SDL_BUTTON_LEFT,497,325);
+                CHECK(arc_agent==1 && clinic_zone==MODGRP_ARMS && care_plan.ceiling==1500 &&
+                      care_cursor==1 && clinic_cost(PLAN_OP)==1200 && ingame.Credits==4500);
+                arc_key(SDLK_8);CHECK(!clinic_cost(PLAN_OP) && care_plan.ceiling==1500);
+                arc_key(SDLK_d);arc_key(SDLK_KP_6);arc_key(SDLK_RETURN);
+                CHECK(!clinic_confirm && ingame.Credits==3300 && ingame.Expenditure==physio_spent+1200 &&
+                      body_of(1)->trauma[1]==1 && body_of(1)->trauma[3]==3);
+                body_of(1)->trauma[1]=3;ingame.Expenditure=physio_spent;ingame.Credits=4500;
+                arc_key(SDLK_LEFT);clinic_zone=0;clinic_select();arc_key(SDLK_d);
+                CHECK(!arc_agent && clinic_board && !clinic_confirm);
+                fprintf(stderr,"GL care plan team goals=%d rank, budget, cap transfer, undo, payment and ties checked\n",comparisons);
+            }
+            arc_click(SDL_BUTTON_RIGHT,108,50);arc_click(SDL_BUTTON_LEFT,107,50);
+            arc_click(SDL_BUTTON_LEFT,288,50);arc_click(SDL_BUTTON_LEFT,108,49);
+            arc_click(SDL_BUTTON_LEFT,108,73);CHECK(!team_forecast);
+            arc_click(SDL_BUTTON_LEFT,108,50);CHECK(team_forecast);
+            arc_frame();draw_clinic();
+            draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+            CHECK(draft && SDL_SaveBMP(draft,"triage-vittoria.bmp")==0);
+            SDL_FreeSurface(draft);
+            arc_key(SDLK_5);arc_key(SDLK_6);arc_click(SDL_BUTTON_LEFT,16,305);
+            CHECK(clinic_board && team_forecast && team_goal(0).agent<0);
+            arc_key(SDLK_KP_ENTER);arc_key(SDLK_RETURN);
+            arc_click(SDL_BUTTON_LEFT,146,104);arc_click(SDL_BUTTON_LEFT,332,144);
+            CHECK(team_forecast && clinic_board && !arc_agent && !clinic_confirm);
+            arc_click(SDL_BUTTON_LEFT,287,72);CHECK(!team_forecast);
+            arc_key(SDLK_KP_7);CHECK(team_forecast);
+            arc_key(SDLK_7);CHECK(!team_forecast);
+            // Check the whole board against the actual victory settlement
+            // including reserve patients and the veteran rank threshold.
+            {
+                PlayerInfo sortie={0};
+                struct Thing medic={.Type=TT_PERSON,.Health=100};
+                medic.U.UPerson.MaxHealth=100;sortie.MyAgent[0]=&medic;
+                Career prior=*member(0);
+                member(0)->role=3;
+                for(int care=1;care<=2;care++){
+                    member(0)->xp=levels[3]-(care==1);
+                    CHECK(squad_care(&sortie)==care);
+                    Anatomy patients[4];int sessions[4];unsigned hit[4];
+                    CareRemainder forecast[4];
+                    for(int a=0;a<4;a++){
+                        patients[a]=*body_of(a);sessions[a]=wounds[staff_id(a)];
+                        hit[a]=bus[a].injured;bus[a].injured=0;
+                        forecast[a]=team_care_estimate(a,care);
+                    }
+                    recovery_step(&sortie);
+                    int total=0;
+                    for(int a=0;a<4;a++){
+                        int price=team_care_cost(a);
+                        CHECK(price==forecast[a].cost && wounds[staff_id(a)]==forecast[a].left);
+                        total+=price;
+                        *body_of(a)=patients[a];wounds[staff_id(a)]=sessions[a];bus[a].injured=hit[a];
+                    }
+                    CHECK(total==(care==1?5100:1800));
+                }
+                *member(0)=prior;
+            }
+            arc_key(SDLK_RETURN);arc_key(SDLK_KP_ENTER);arc_key(SDLK_RIGHT);
+            arc_key(SDLK_4);arc_click(SDL_BUTTON_LEFT,16,224);
+            arc_click(SDL_BUTTON_LEFT,140,104);arc_click(SDL_BUTTON_LEFT,16,140);
+            arc_click(SDL_BUTTON_LEFT,204,104);arc_click(SDL_BUTTON_LEFT,208,104);
+            arc_click(SDL_BUTTON_RIGHT,146,104);arc_click(SDL_BUTTON_LEFT,410,242);
+            CHECK(clinic_board && !arc_agent && !clinic_confirm && ingame.Credits==4500);
+            arc_click(SDL_BUTTON_LEFT,327,139);
+            CHECK(!clinic_board && clinic_zone==MODGRP_CHEST && clinic_confirm==PLAN_OP &&
+                  !clinic_cost(PLAN_OP) && care_plan.grade==2);
+            arc_key(SDLK_1);arc_key(SDLK_5);arc_key(SDLK_7);arc_key(SDLK_d);
+            CarePlan pending=care_plan;
+            arc_key(SDLK_7);CHECK(team_forecast && care_plan.forecast);
+            arc_key(SDLK_RETURN);arc_key(SDLK_8);arc_click(SDL_BUTTON_LEFT,623,72);
+            CHECK(!clinic_board && !memcmp(&pending,&care_plan,sizeof pending) && care_cursor==2);
+            arc_key(SDLK_d);CHECK(!team_forecast);arc_click(SDL_BUTTON_LEFT,270,104);
+            CHECK(!clinic_board && care_cursor==2 && !memcmp(&pending,&care_plan,sizeof pending));
+            arc_key(SDLK_d);arc_key(SDLK_7);arc_key(SDLK_KP_2);
+            CHECK(!clinic_board && arc_agent==1 && clinic_zone==MODGRP_ARMS &&
+                  !care_cursor && !care_plan.ceiling && !care_plan.forecast && !clinic_cost(PLAN_OP));
+            arc_key(SDLK_d);arc_click(SDL_BUTTON_LEFT,332,144);
+            CHECK(arc_agent==1 && clinic_zone==MODGRP_BRAIN && care_plan.grade==3);
+            arc_key(SDLK_d);arc_key(SDLK_7);arc_click(SDL_BUTTON_LEFT,16,184);
+            CHECK(!clinic_board && arc_agent==2 && !care_plan.grade && care_plan.left==1);
+            arc_key(SDLK_d);arc_click(SDL_BUTTON_LEFT,16,104);
+            CHECK(!arc_agent && clinic_zone==0 && clinic_confirm==PLAN_OP);
+            arc_key(SDLK_p);arc_key(SDLK_t);CHECK(clinic_confirm==LOCAL_OP);
+            arc_key(SDLK_d);CHECK(!clinic_confirm && clinic_board);
+            cryo_agents.NumAgents=1;CHECK(team_goal(1).agent<0);
+            cryo_agents.NumAgents=2;
+            arc_key(SDLK_7);CHECK(!team_care_estimate(2,1).cost);
+            arc_key(SDLK_3);arc_click(SDL_BUTTON_LEFT,16,184);
+            CHECK(clinic_board && !team_care_cost(2));
+            cryo_agents.NumAgents=4;
+            arc_key(SDLK_TAB);CHECK(!clinic_board && arc_tab==4);
+            arc_keydown(SDLK_TAB,KMOD_LSHIFT);CHECK(arc_tab==3 && !clinic_board);
+            screentype=SCRT_EQUIP;arc_key(SDLK_d);CHECK(!clinic_board);
+            screentype=SCRT_CRYO;arc_key(SDLK_l);arc_key(SDLK_d);
+            CHECK(clinic_lab && clinic_board);
+            arc_key(SDLK_1);CHECK(!clinic_lab && !clinic_board && clinic_zone==0);
+            CHECK(ingame.Credits==4500 && ingame.Expenditure==physio_spent &&
+                  !memcmp(bio,&intact,sizeof intact) && wounds[id]==2);
+            for(int i=0;i<4;i++){*body_of(i)=bodies[i];wounds[staff_id(i)]=rest[i];}
+            ingame.Credits=900;
+            fprintf(stderr,"GL care plan squad=%d forecasts, recovery, veteran rank, reserve, draft and hidden cells checked\n",projections);
+            fprintf(stderr,"GL care plan triage=%d estimates, cells, ties, draft, vacancies and blocked payment checked\n",estimates);
+        }
         clinic_select();arc_key(SDLK_q);
         fprintf(stderr,"GL care plan quotes=%d mixed payment, budget, controls, cancellation and diagnosis checked\n",cases);
     }

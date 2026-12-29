@@ -158,15 +158,199 @@ static void draw_power_controls(int a,int z){
 static const SDL_Rect energy_button={479,46,144,24};
 static const SDL_Rect visor_button={382,47,92,20}; // Forecast in the cryo lab, visor in the field.
 static const SDL_Rect care_button={236,290,97,16};
+static const SDL_Rect care_steps[]={{16,335,96,20},{118,335,96,20}};
 static const SDL_Rect care_goals[]={{236,292,96,16},{336,292,96,16}};
 static const SDL_Rect care_limits[]={{290,312,34,15},{393,312,34,15},{435,312,68,15}};
 static SDL_Rect care_step_button(int row,int plus){
     return (SDL_Rect){356+plus*54,242+row*18,24,16};
 }
+// Recover each zone separately before adding up the grades. Count general
+// recovery only once per patient, regardless of the number of injured zones.
+static CareRemainder team_care_estimate(int a,int rest){
+    if(!arc_roster(a))return (CareRemainder){0};
+    int grades=0;
+    for(int z=0;z<5;z++)grades+=after_rest(body_of(a)->trauma[z],rest);
+    int left=after_rest(wounds[staff_id(a)],rest);
+    return (CareRemainder){grades,left,care_price(grades,left)};
+}
+static int team_care_cost(int a){return team_care_estimate(a,0).cost;}
+static int team_forecast;
+static int team_care_available(void){
+    return arc_active() && ingame.DisplayMode==DpM_PURPLEMNU && screentype==SCRT_CRYO;
+}
+static void team_care_toggle(void){
+    if(!team_care_available())return;
+    // Keep an editable draft across a quick look. A pending single purchase
+    // must not be armed when coming back from the board.
+    if(clinic_confirm!=PLAN_OP){clinic_confirm=0;arc_msg="";}
+    team_forecast=0;
+    clinic_board=!clinic_board;
+}
+static void team_open_patient(int a,int z){
+    clinic_board=0;
+    if(a==arc_agent && z==clinic_zone && care_editable())return;
+    if(a!=arc_agent){arc_agent=a;arc_select();}
+    clinic_zone=z;clinic_lab=0;clinic_select();
+    clinic_key(SDLK_p);
+}
+static void team_care_choose(int a,int z){
+    if(!clinic_board || !team_care_available() || !team_care_cost(a))return;
+    if(z<0){
+        z=worst_trauma(a);
+        if(z<0)z=MODGRP_CHEST;
+    }else if(!body_of(a)->trauma[z])return;
+    team_open_patient(a,z);
+}
+typedef struct {int agent,zone;CareChoice choice;} TeamGoal;
+static TeamGoal team_goal(int damage){
+    int z=damage?MODGRP_ARMS:MODGRP_LEGS;
+    TeamGoal best={-1,z,{0}};
+    if(!clinic_board || team_forecast || !team_care_available() ||
+       (clinic_confirm==PLAN_OP && !care_editable()))return best;
+    long budget=clinic_confirm==PLAN_OP?care_budget():ingame.Credits;
+    for(int a=0;a<4;a++)if(arc_roster(a)){
+        CareChoice pick=care_best_for(a,z,damage,budget);
+        if(care_better(pick,best.choice))best=(TeamGoal){a,z,pick};
+    }
+    return best;
+}
+static void team_goal_open(int damage){
+    TeamGoal goal=team_goal(damage);
+    if(goal.agent<0)return;
+    int ceiling=clinic_confirm==PLAN_OP?care_plan.ceiling:0;
+    team_open_patient(goal.agent,goal.zone);
+    // A cross-patient suggestion starts a fresh plan with the same cap.
+    // Undoing its quantities must not remove the protected reserve.
+    if(!care_last && ceiling)care_plan.ceiling=care_history[0].ceiling=ceiling;
+    care_edit(goal.choice.local,goal.choice.physio,ceiling);
+}
+static const SDL_Rect team_back={524,50,100,23};
+static const SDL_Rect team_goals[]={{16,305,238,21},{260,305,238,21}};
+static const SDL_Rect team_preview={108,50,180,23};
+static SDL_Rect team_cell(int a,int z){
+    int y=104+40*a;
+    return z<0?(SDL_Rect){16,y,124,36}:(SDL_Rect){146+62*z,y,58,36};
+}
+static void team_care_click(int button,SDL_Point mouse){
+    if(button!=SDL_BUTTON_LEFT)return;
+    if(SDL_PointInRect(&mouse,&team_back)){team_care_toggle();return;}
+    if(SDL_PointInRect(&mouse,&team_preview)){team_forecast=!team_forecast;return;}
+    if(!team_forecast)for(int i=0;i<2;i++)if(SDL_PointInRect(&mouse,team_goals+i)){
+        team_goal_open(i);return;
+    }
+    // The projected rows cover the injury buttons. Only names stay active.
+    for(int a=0;a<4;a++)for(int z=-1;z<(team_forecast?0:5);z++){
+        SDL_Rect r=team_cell(a,z);
+        if(SDL_PointInRect(&mouse,&r)){team_care_choose(a,z);return;}
+    }
+}
+static void draw_team_care(void){
+    int totals[3]={0};
+    label(16,54,2,15,"TRIAGE");
+    ink(team_preview.x,team_preview.y,team_preview.w,team_preview.h,team_forecast?166:20);
+    edge(team_preview.x,team_preview.y,team_preview.w,team_preview.h,team_forecast?174:43);
+    label(127,58,1,team_forecast?15:142,team_forecast?"7  TORNA AI TRAUMI":"7  PREVISIONE SQUADRA");
+    label(337,58,1,254,"CREDITI %ld",ingame.Credits);
+    ink(team_back.x,team_back.y,team_back.w,team_back.h,166);
+    edge(team_back.x,team_back.y,team_back.w,team_back.h,174);
+    label(541,58,1,15,"D  INDIETRO");
+    label(23,87,1,45,"AGENTE");
+    if(team_forecast){
+        const char *names[]={"OGGI","VITTORIA NORMALE","CON SUPPORTO VETERANO"};
+        for(int i=0;i<3;i++){
+            int x=146+161*i;
+            label(x+5,78,1,i?142:254,"%s",names[i]);
+            label(x+5,91,1,45,"GRADI   FISIO   COSTO CR");
+        }
+    }else{
+        for(int z=0;z<5;z++)label(154+62*z,87,1,45,"%s",zones_ui[z]);
+        label(463,87,1,45,"FISIO");
+        label(542,87,1,45,"TOTALE CR");
+    }
+    for(int a=0;a<4;a++){
+        SDL_Rect name=team_cell(a,-1);
+        int cost=team_care_cost(a),y=name.y;
+        totals[0]+=cost;
+        ink(16,y,608,36,19);
+        if(!arc_roster(a)){label(24,y+14,1,45,"%d  POSTO VACANTE",a+1);continue;}
+        ink(16,y,124,36,a==arc_agent?166:20);
+        edge(16,y,124,36,a==arc_agent?174:cost?43:36);
+        label(24,y+7,1,15,"%d  %.12s",a+1,callsign(a));
+        label(42,y+21,1,cost?142:45,"%s",cost?"APRI PIANO":"IN SALUTE");
+        if(team_forecast){
+            for(int i=0;i<3;i++){
+                int x=146+161*i;
+                CareRemainder r=team_care_estimate(a,i);
+                if(i)totals[i]+=r.cost;
+                ink(x,y,156,36,i==1?33:20);
+                label(x+11,y+9,1,r.grade?15:45,"%2d",r.grade);
+                label(x+65,y+9,1,r.left?15:45,"%d",r.left);
+                label(x+113,y+9,1,!r.cost?142:r.cost>ingame.Credits?222:15,"%5d",r.cost);
+                ink(x+6,y+25,144,3,37);
+                if(cost)ink(x+6,y+25,144*r.cost/cost,3,i?142:254);
+            }
+            continue;
+        }
+        for(int z=0;z<5;z++){
+            SDL_Rect r=team_cell(a,z);
+            int g=body_of(a)->trauma[z],color=g==3?222:g==2?254:142;
+            ink(r.x,y,r.w,r.h,g?20:33);
+            if(g)edge(r.x,y,r.w,r.h,43);
+            label(r.x+26,y+7,1,g?color:45,"%d",g);
+            for(int i=0;i<3;i++)ink(r.x+9+i*14,y+23,12,4,i<g?color:37);
+        }
+        int recovery=wounds[staff_id(a)];
+        label(475,y+14,1,recovery?254:45,"%d",recovery);
+        label(543,y+14,1,cost>ingame.Credits?222:cost?15:45,"%5d",cost);
+    }
+    if(team_forecast){
+        ink(16,268,608,35,20);
+        label(24,275,1,15,"CURE TOTALI");
+        label(24,289,1,45,"SALDO DOPO LE CURE");
+        for(int i=0;i<3;i++){
+            int x=146+161*i;
+            long long balance=(long long)ingame.Credits-totals[i];
+            label(x+6,275,1,254,"%5d CR",totals[i]);
+            label(x+6,289,1,balance<0?222:142,"%+lld CR",balance);
+        }
+        label(17,312,1,45,"BARRE  COSTO RESIDUO RISPETTO A OGGI     GRADI  SOMMA DEI TRAUMI DELLE CINQUE ZONE");
+        label(17,336,1,143,"UNA VITTORIA SENZA NUOVE FERITE     SUPPORTO  VETERANO SCHIERATO E SOPRAVVISSUTO");
+        label(17,350,1,45,"1 - 4 O CLIC SUL NOME  PIANO DI OGGI     7  TRAUMI     D  INDIETRO     INVIO BLOCCATO");
+        return;
+    }
+    int total=totals[0];
+    long balance=ingame.Credits-total;
+    ink(16,270,608,30,20);
+    label(24,281,1,15,"TUTTE LE ZONE E FISIOTERAPIA");
+    label(248,281,1,254,"%d CR",total);
+    label(398,281,1,balance<0?222:142,"%s %ld CR",balance<0?"MANCANO":"RESTANO",labs(balance));
+    for(int i=0;i<2;i++){
+        TeamGoal goal=team_goal(i);
+        SDL_Rect r=team_goals[i];
+        int enabled=goal.agent>=0;
+        ink(r.x,r.y,r.w,r.h,enabled?20:33);edge(r.x,r.y,r.w,r.h,enabled?43:36);
+        label(r.x+8,r.y+7,1,enabled?142:45,"%s",i?"6 DANNO":"5 PASSO");
+        if(enabled){
+            label(r.x+66,r.y+7,1,15,"AG %02d",goal.agent+1);
+            label(r.x+120,r.y+7,1,142,"+%d%%",goal.choice.gain);
+            label(r.x+178,r.y+7,1,254,"%4d CR",goal.choice.cost);
+        }else label(r.x+66,r.y+7,1,45,"NESSUN GUADAGNO");
+    }
+    if(clinic_confirm==PLAN_OP && care_plan.ceiling)
+        label(508,312,1,254,"LIMITE %d CR",care_plan.ceiling);
+    else label(508,312,1,45,"LIMITE LIBERO");
+    label(17,336,1,143,"1 - 4 O CLIC SUL NOME  TRAUMA PIU GRAVE      CLIC SUL GRADO  SCEGLI LA ZONA");
+    label(17,350,1,45,"D  INDIETRO     CAMBIARE AGENTE O ZONA SCARTA IL PIANO APERTO     INVIO BLOCCATO");
+}
 static void clinic_click(int button,int x,int y){
-    if(!arc_roster(arc_agent))return;
     SDL_Point mouse={x,y};
+    if(button==SDL_BUTTON_LEFT && team_care_available() && !clinic_compare && !clinic_confirm &&
+       SDL_PointInRect(&mouse,&visor_button)){team_care_toggle();return;}
+    if(!arc_roster(arc_agent))return;
     if(clinic_confirm==PLAN_OP){
+        if(button==SDL_BUTTON_LEFT)for(int i=0;i<2;i++)if(SDL_PointInRect(&mouse,care_steps+i)){
+            clinic_key(i?SDLK_9:SDLK_8);return;
+        }
         if(button==SDL_BUTTON_LEFT && SDL_PointInRect(&mouse,&visor_button)){
             clinic_key(SDLK_7);return;
         }
@@ -285,7 +469,7 @@ static void draw_care_plan(int z){
     }
     const char *action=!current?"DIAGNOSI CAMBIATA":!q.cost?"SCEGLI LE QUANTITA":
         q.balance<0 || over?"RIDUCI IL TOTALE":"INVIO  CONFERMA";
-    label(441,296,1,15,"P ANNULLA  %s",action);
+    label(441,296,1,15,"P SCARTA   %s",action);
     label(236,316,1,15,"LIMITE");
     for(int i=0;i<3;i++){
         SDL_Rect r=care_limits[i];
@@ -326,6 +510,7 @@ static void draw_care_forecast(int z){
     label(241,193,1,254,"VETERANO = SUPPORTO IN MISSIONE SOPRAVVISSUTO");
 }
 static void draw_clinic(void){
+    if(clinic_board){draw_team_care();return;}
     int a=arc_agent,z=clinic_zone;
     draw_agent_picker();
     const char *panel=clinic_lab?"INNESTI":"MODULI";
@@ -336,9 +521,25 @@ static void draw_clinic(void){
         const char *power=!paused?"S SOSPENDI":bus[a].one_pulse?"S RIATTIVA  U ANNULLA":"S RIATTIVA  U IMPULSO";
         label(17,350,1,paused?222:solo?254:45,"< > AGENTE  SU GIU ZONA  G TRAUMI  I ISOLA / RIPRISTINA  %s  %s  ESC",
             solo?zones_ui[solo-1]:"GRUPPO",power);
+    }else if(clinic_confirm==PLAN_OP){
+        for(int i=0;i<2;i++){
+            SDL_Rect r=care_steps[i];
+            int count=care_editable()?(i?care_last-care_cursor:care_cursor):0;
+            ink(r.x,r.y,r.w,r.h,count?20:33);edge(r.x,r.y,r.w,r.h,count?43:36);
+            label(r.x+8,r.y+6,1,count?142:45,"%s",i?"9 RIPETI":"8 ANNULLA");
+            label(r.x+74,r.y+6,1,count?254:45,"%02d",count);
+        }
+        label(230,336,1,143,"1 2 QUANTITA    3 4 OBIETTIVO    5 6 LIMITE    B SENZA LIMITE");
+        label(230,350,1,45,"7 PREVISIONE    P SCARTA PIANO    INVIO PAGA    ESC CHIUDI");
     }else{
         label(17,336,1,143,"L %s  V VISTA  C STRATO  Z ZOOM  R RIPARA  T TRAUMA  F FISIO  H TERAPIA  Q CURE  SPAZIO ON/OFF",panel);
         label(17,350,1,45,"< > AGENTE  SU GIU ZONA  G TRAUMI  + - %s  INVIO CONFERMA  TAB OFFICINA  ESC  SALVA LA CAMPAGNA",clinic_lab?"MODULO":"LIVELLO");
+    }
+    int team_button=team_care_available() && !clinic_compare && !clinic_confirm;
+    if(team_button){
+        SDL_Rect r=visor_button;
+        ink(r.x,r.y,r.w,r.h,20);edge(r.x,r.y,r.w,r.h,43);
+        label(r.x+18,r.y+6,1,142,"D  TRIAGE");
     }
     if(!arc_roster(a)){label(224,150,2,28,"POSTO VACANTE");return;}
     scanner(a);
@@ -346,7 +547,7 @@ static void draw_clinic(void){
     struct Thing *t=arc_person(a);
     int visor=t && body_of(a)->fitted[EYES];
     int planning=clinic_confirm==PLAN_OP;
-    label(230,49,2,15,visor || planning?"%.12s":"%.19s",callsign(a));
+    label(230,49,2,15,visor || planning || team_button?"%.12s":"%.19s",callsign(a));
     if(planning){
         SDL_Rect r=visor_button;
         int show=care_plan.forecast;
