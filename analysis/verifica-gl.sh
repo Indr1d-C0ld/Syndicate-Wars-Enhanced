@@ -395,8 +395,8 @@ elif [[ $profile == impronte ]]; then
         grep -Eq "GL scars frame=${pair%:*} sites=1 hits=${pair#*:} chips=[1-9][0-9]* first=${pair#*:} material=$SWFX_SCAR_TEST " "$log"
     done
     grep -Eq "GL scars frame=240 sites=2 hits=4 chips=[0-9]+ first=3 material=$SWFX_SCAR_TEST " "$log"
-    # Startup camera movement varies with the simulation tick, even at 720p.
-    python3 analysis/verifica-ancora.py "$log"
+    # Verify both the mark and the frame-based London camera path.
+    python3 analysis/verifica-ancora.py "$log" --glide
     grep -Eq 'GL FX frame=240 .*HUD mismatches=0' "$log"
 fi
 
@@ -457,6 +457,8 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
             grep -Eq '^GL squad guide frame=60 routes=f badges=f marks=' "$log"
         fi
         if [[ $SWFX_GUIDE_TEST == squad || $SWFX_GUIDE_TEST == rubble || $SWFX_GUIDE_TEST == cluster ]]; then
+            grep -q '^GL squad preview mask=f mismatches=0$' "$log"
+            grep -q '^GL squad speed mask=f manual=f mismatches=0$' "$log"
             grep -q '^GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0$' "$log"
             # The first snapshot must include the short approaches as well
             # as the longest one. No frame may overrun a 64-instance draw.

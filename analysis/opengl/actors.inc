@@ -514,10 +514,38 @@ static int wing_test;
 static void wing_fixture(struct Thing *);
 static int traffic_camera,traffic_x,traffic_z;
 static int slab_camera,slab_yaw,demolition_test;
+// A repeatable glide for the hidden London impact comparison. Keep the
+// last rendered pose for the GL pass if the engine reuses the terrain.
+typedef struct {s32 x,y,z;} WallView;
+static WallView wall_view;
+static int wall_track,wall_sample;
+static WallView wall_set_view(WallView v){
+    WallView old={engn_xc,engn_yc,engn_zc};
+    engn_xc=v.x;engn_yc=v.y;engn_zc=v.z;
+    transform_reinit_camera();
+    return old;
+}
+static WallView wall_glide(int frame){
+    // The movie samples even frames. When the following presentation
+    // reuses the terrain, keep both halves of that pair on the same pose.
+    float t=SDL_clamp((frame-60)/50.f,0.f,1.f);
+    float left=1-t*t*(3-2*t);
+    return (WallView){6619+lrintf(200*left),25,20772-lrintf(96*left)};
+}
 extern void __wrap_collapse_building(short,short,short,struct Thing *);
 extern void __real_engine_draw_whole_screen_top_down(void);
 void __wrap_engine_draw_whole_screen_top_down(void)
 {
+    wall_track=verify && frames>=54 && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_SCAR_TEST") &&
+               !getenv("SWFX_BREACH_TEST") && !getenv("SWFX_FRONTAGE");
+    if(wall_track){
+        wall_sample=frames+(frames&1);
+        wall_view=wall_glide(wall_sample);
+        WallView saved=wall_set_view(wall_view);
+        __real_engine_draw_whole_screen_top_down();
+        wall_set_view(saved);
+        return;
+    }
     const char *target=verify && skin_count && getenv("SWFX_GL_HIDDEN")?getenv("SWFX_SPRITE_VIEW"):NULL;
     slab_camera=verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_SLAB_CAMERA") && getenv("SWFX_ROOM_TEST");
     int close_room=verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_FRONTAGE") && getenv("SWFX_ROOM_ZOOM");

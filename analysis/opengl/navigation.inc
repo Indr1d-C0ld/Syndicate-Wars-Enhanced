@@ -4,6 +4,8 @@
 // whose centres would otherwise fall between two lattice lines.
 enum { NAV_SIDE=25, GRID_N=NAV_SIDE*NAV_SIDE, NODE_N=GRID_N+2*GAP_LIMIT+1, LEG_N=48 };
 typedef struct {float x,z;} NavPoint;
+// Lower nonzero values have priority while a request is pending.
+enum { REQUEST_OTHER=1, REQUEST_FASTER, REQUEST_PREVIEW };
 typedef struct {
     NavPoint path[LEG_N],goal,focus,prior;
     int count,next,uid,target,target_uid,group,sector,stalled,waiting,portal,withdraw,alternative;
@@ -34,9 +36,12 @@ static int nav_safe(NavPoint a){
 // The caller checks the endpoints. The cell range can be a subset of
 // the original segment from a to b. A rubble query is read-only and
 // never changes which cells the planner accepts.
-static int nav_inner_cell(NavPoint a,NavPoint b,int from,int to,int rubble){
+// For a full leg, rough can also collect its fraction on rubble,
+// including the partial first and last cells. Ordinary queries still
+// stop at the first interior match and perform no divisions.
+static int nav_scan(NavPoint a,NavPoint b,int from,int to,int rubble,double *rough){
     int x=from%128,z=from/128,end_x=to%128,end_z=to/128;
-    if(x==end_x || z==end_z){
+    if(!rough && (x==end_x || z==end_z)){
         if(from==to)return 0;
         int step=x==end_x?128:1;
         if(from>to)step=-step;
@@ -48,18 +53,29 @@ static int nav_inner_cell(NavPoint a,NavPoint b,int from,int to,int rubble){
     double dx=fabs((double)b.x-a.x),dz=fabs((double)b.z-a.z);
     double nx=fabs(256*(x+(sx>0))-(double)a.x);
     double nz=fabs(256*(z+(sz>0))-(double)a.z);
+    double start=0;
     for(;;){
         // Compare boundary times without dividing. On an exact vertex
         // both axes advance, so merely touching a side tile never blocks.
         double tx=nx*dz,tz=nz*dx;
         int cross_x=x!=end_x && (z==end_z || tx<=tz);
         int cross_z=z!=end_z && (x==end_x || tz<=tx);
+        if(rough){
+            double end=cross_x?nx/dx:cross_z?nz/dz:1;
+            if(street[128*z+x].rubble)*rough+=end-start;
+            if(!cross_x && !cross_z)return 0;
+            start=end;
+        }
         if(cross_x){x+=sx;nx+=256;}
         if(cross_z){z+=sz;nz+=256;}
+        if(rough)continue;
         if(x==end_x && z==end_z)return 0;
         int k=128*z+x;
         if(rubble?street[k].rubble:!street_walkable(k))return k;
     }
+}
+static int nav_inner_cell(NavPoint a,NavPoint b,int from,int to,int rubble){
+    return nav_scan(a,b,from,to,rubble,NULL);
 }
 // Terrain samples can miss a short diagonal through a burning tile. Visit
 // each entered cell in order. A walker may leave an unsafe starting cell.
@@ -367,31 +383,6 @@ static int covering_burst(struct Thing *t){
     }
     return 0;
 }
-// Prefer another breach when squadmates still have to cross this one.
-// The planner's congestion cost remains a penalty, never a hard exclusion.
-static int squad_bottleneck(struct Thing *t){
-    int load[GAP_LIMIT+1]={0},busiest=0;
-    for(int a=0;a<4;a++){
-        struct Thing *peer=arc_person(a);
-        if(!peer || peer==t || peer->ThingOffset<=0 || peer->ThingOffset>=THINGS_LIMIT ||
-           peer->U.UPerson.EffectiveGroup!=t->U.UPerson.EffectiveGroup)continue;
-        Route *r=routes+peer->ThingOffset;
-        if(!r->next || r->target || r->portal<=0 || (unsigned)r->portal>gap_count || !route_valid(peer,r))continue;
-        Gap *g=gaps+r->portal-1;
-        if(!gap_live(g))continue;
-        NavPoint from=nav_pos(peer);
-        for(int i=r->next-1;i>=0;i--){
-            NavPoint to=r->path[i];
-            if(gap_cut(g,from.x,from.z,to.x-from.x,to.z-from.z,SDL_max(48,peer->Radius)+6)){
-                load[r->portal]++;
-                if(load[r->portal]>load[busiest])busiest=r->portal;
-                break;
-            }
-            from=to;
-        }
-    }
-    return busiest;
-}
 // Only failed point orders need to wake up when a nearby breach opens.
 static int new_crossing(struct Thing *t,const Route *r){
     if(!r->failed_at)return 0;
@@ -444,6 +435,40 @@ static int fire_ahead(NavPoint from,const Route *r){
     }
     return 0;
 }
+// A route remembers its first breach even after the agent has passed it.
+// Count a reservation only while the remaining path still crosses it.
+static int pending_portal(const struct Thing *t,const Route *r){
+    if(r->target || r->next<1 || r->next>r->count || r->count>LEG_N ||
+       r->portal<=0 || (unsigned)r->portal>gap_count || !gap_live(gaps+r->portal-1))return 0;
+    NavPoint from=nav_pos(t);
+    for(int i=r->next-1;i>=0;i--){
+        if(crosses_gap(t,r->portal,from,r->path[i]))return r->portal;
+        from=r->path[i];
+    }
+    return 0;
+}
+// Other agents' current orders only. Each accepted change is visible to
+// the next search in the same turn, without a separate reservation table.
+static int squad_load(struct Thing *t,int *load){
+    int busiest=0;
+    for(int a=0;a<4;a++){
+        struct Thing *peer=arc_person(a);
+        if(!peer || peer==t || peer->ThingOffset<=0 || peer->ThingOffset>=THINGS_LIMIT ||
+           peer->U.UPerson.EffectiveGroup!=t->U.UPerson.EffectiveGroup)continue;
+        Route *r=routes+peer->ThingOffset;
+        if(!r->portal || !route_valid(peer,r) || active_retreat(peer))continue;
+        int gate=pending_portal(peer,r);
+        if(!gate || fire_ahead(nav_pos(peer),r) || debris_ahead(peer,r))continue;
+        load[gate]++;
+        if(load[gate]>load[busiest])busiest=gate;
+    }
+    return busiest;
+}
+// For an initial order, congestion remains a penalty, never an exclusion.
+static int squad_bottleneck(struct Thing *t){
+    int load[GAP_LIMIT+1]={0};
+    return squad_load(t,load);
+}
 static int plan_point_route(struct Thing *t,Route *r,int hazard,int busy){
     r->goal=ordered_point(t);
     float distance=nav_dist(r->prior,r->goal);
@@ -466,16 +491,8 @@ static int route_exclusion(struct Thing *t,const Route *r,RouteAvoid *avoid){
         if(!crossing_side(avoid,here,r->goal))avoid->along_z=!avoid->along_z;
         if(!crossing_side(avoid,here,r->goal))return 0;
     }else{
-        if(r->portal>0 && (unsigned)r->portal<=gap_count && gap_live(gaps+r->portal-1)){
-            NavPoint from=here;
-            for(int i=r->next-1;i>=0;i--){
-                if(crosses_gap(t,r->portal,from,r->path[i])){
-                    avoid->portal=r->portal;
-                    return 1;
-                }
-                from=r->path[i];
-            }
-        }
+        avoid->portal=pending_portal(t,r);
+        if(avoid->portal)return 1;
         if(!nav_debris(t,here,r->goal,INT_MIN,0,&avoid->centre))return 0;
         avoid->axis=(NavPoint){r->goal.x-here.x,r->goal.z-here.z};
         if(!crossing_side(avoid,here,r->goal))return 0;
@@ -502,22 +519,60 @@ static int alternate_path(struct Thing *t,Route *r){
 }
 // Both lengths start at the agent's position at the instant of the search.
 // Use map units, not the A* cost, which includes rubble and congestion.
-static int remaining_distance(NavPoint from,const Route *r){
-    float distance=0;
+typedef struct {float distance;double effort;} RouteMeasure;
+static RouteMeasure route_measure(NavPoint from,const Route *r){
+    RouteMeasure m={0};
     for(int i=r->next-1;i>=0;i--){
-        distance+=nav_dist(from,r->path[i]);
-        from=r->path[i];
+        NavPoint to=r->path[i];
+        float length=nav_dist(from,to);
+        double rough=0;
+        int a=city_index(from.x,from.z),b=city_index(to.x,to.z);
+        if(a && b && length>0)nav_scan(from,to,a,b,1,&rough);
+        m.distance+=length;
+        // street_stride covers 3/4 of a normal step on rubble.
+        // At fixed pace the same distance takes 4/3 of the time.
+        m.effort+=length*(1+rough/3);
+        from=to;
     }
-    return lrintf(distance);
+    return m;
 }
-static void resolve_alternative(struct Thing *t,Route *r){
+static int route_time_pct(RouteMeasure before,RouteMeasure after){
+    if(before.effort<=0)return 0;
+    double change=100*(after.effort/before.effort-1);
+    return change>999.5?1000:(int)round(change);
+}
+static void resolve_alternative(struct Thing *t,Route *r,int request){
     int a=career_slot(t);
     if(a<0)return;
     NavPoint here=nav_pos(t);
-    int before=remaining_distance(here,r);
-    int state=alternate_path(t,r);
-    guide_reports[a]=(RouteReceipt){r,r->uid,r->until,r->goal,
-        {state,before,remaining_distance(here,r),env_tick}};
+    RouteMeasure before=route_measure(here,r);
+    Route candidate=*r;
+    int state=alternate_path(t,&candidate);
+    RouteMeasure after=state?route_measure(here,&candidate):before;
+    int pct=route_time_pct(before,after);
+    // Compare using the displayed precision. A tie must not reset a
+    // walker's progress, queue position, retry timer or route lifetime.
+    RouteReport note={.state=state,.before=lrintf(before.distance),.after=lrintf(after.distance),
+                      .tick=env_tick,.time_pct=pct};
+    if(state && request!=REQUEST_OTHER){
+        if(candidate.portal){
+            int to=pending_portal(t,&candidate),from=pending_portal(t,r);
+            if(to && to!=from){
+                int load[GAP_LIMIT+1]={0};
+                squad_load(t,load);
+                note.peers_before=load[from];
+                note.peers_after=load[to];
+            }
+        }
+        // A preview never reserves the crossing or stores a path for
+        // later use. A subsequent command searches from the new position.
+        if(request==REQUEST_PREVIEW)
+            note.state=state==ROUTE_OPENING?ROUTE_PREVIEW_GATE:ROUTE_PREVIEW_FLANK;
+        else if(pct>=0)note.state=ROUTE_DECLINED;
+        else if(note.peers_after>note.peers_before)note.state=ROUTE_BUSY;
+    }
+    if(note.state==ROUTE_OPENING || note.state==ROUTE_FLANK)*r=candidate;
+    guide_reports[a]=(RouteReceipt){r,r->uid,r->until,r->goal,note};
 }
 static void navigation_step(void){
     if(nav_turn==env_tick || !game_col_vects || !game_col_vects_list)return;
@@ -533,7 +588,7 @@ static void navigation_step(void){
         r->alternative=0;
         if(route_valid(t,r)){
             if(!fire_ahead(nav_pos(t),r) && !debris_ahead(t,r)){
-                if(requested && !r->target){budget--;resolve_alternative(t,r);}
+                if(requested && !r->target){budget--;resolve_alternative(t,r,requested);}
                 continue;
             }
             // Re-evaluate the same order within the shared search budget.

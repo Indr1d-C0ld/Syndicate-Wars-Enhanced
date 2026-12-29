@@ -32,6 +32,12 @@ ffmpeg -y -loglevel error -i "$dir/dossier-083.bmp" -i "$dir/dossier-085.bmp" -i
     -frames:v 1 grafica/dossier-impulso.png
 ffmpeg -y -loglevel error -i "$dir/esiti-percorso.bmp" -vf 'vflip,crop=468:140:798:336' \
     -frames:v 1 grafica/dossier-esiti-percorso.png
+ffmpeg -y -loglevel error -i "$dir/esiti-tempo.bmp" -vf 'vflip,crop=468:140:798:336' \
+    -frames:v 1 grafica/dossier-esiti-tempo.png
+ffmpeg -y -loglevel error -i "$dir/esiti-varchi.bmp" -vf 'vflip,crop=468:68:798:336' \
+    -frames:v 1 grafica/dossier-esiti-varchi.png
+ffmpeg -y -loglevel error -i "$dir/esiti-stima.bmp" -vf 'vflip,crop=468:104:798:336' \
+    -frames:v 1 grafica/dossier-esiti-stima.png
 grep -q '^GL workshop shortcut frame=74 phase=2 queued=1 total=32$' "$log"
 ffmpeg -y -loglevel error -i "$dir/dossier-068.bmp" -i "$dir/dossier-074.bmp" -i "$dir/dossier-088.bmp" \
     -filter_complex '[0:v]vflip,crop=468:32:798:164[a];[1:v]vflip,crop=468:32:798:164[b];[2:v]vflip,crop=468:32:798:164[c];[a][b][c]xstack=inputs=3:layout=0_0|0_36|0_72:fill=0x070714,format=rgb24' \

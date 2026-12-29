@@ -415,6 +415,15 @@ int __wrap_SDL_UpdateWindowSurface(SDL_Window *w)
     if(!context || w!=window) return __real_SDL_UpdateWindowSurface(w);
     int x,y;SDL_GL_GetDrawableSize(w,&x,&y);
     if(x<=0 || y<=0) {indexed=NULL; return 0;}
+    // A fast display can present the same terrain three or more times.
+    // In the hidden glide wait for the requested mesh before advancing
+    // an even capture frame. Never project a hit onto an older view.
+    if(wall_track && frames<=110 && !(frames&1) && wall_sample!=frames){
+        indexed=NULL;
+        return 0;
+    }
+    WallView saved_view={0};
+    if(wall_track)saved_view=wall_set_view(wall_view);
     glBindFramebuffer(GL_FRAMEBUFFER,0);
     glViewport(0,0,x,y);
     glUseProgram(prog);glBindVertexArray(vao);
@@ -617,6 +626,7 @@ int __wrap_SDL_UpdateWindowSurface(SDL_Window *w)
         report_sprite_upload("poses",&pose_upload);
     }
     arc_render(x,y);
+    if(wall_track)wall_set_view(saved_view);
     GLenum e=glGetError();
     if(e) fprintf(stderr,"GL frame error %x\n",e);
     SDL_GL_SwapWindow(w);indexed=NULL;frames++;

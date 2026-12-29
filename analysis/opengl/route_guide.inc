@@ -26,12 +26,14 @@ static int guide_report(int a,RouteReport *out){
     *out=note->report;
     return 1;
 }
-static int guide_request(int a,int repeat){
+static int guide_request(int a,int repeat,int kind){
     struct Thing *t=a<0?NULL:arc_person(a);
     if(!guided_order(t))return 0;
-    if(!repeat){
+    Route *r=routes+t->ThingOffset;
+    // A preview cannot cancel an order. An explicit choice takes priority.
+    if(!repeat && (!r->alternative || kind<r->alternative)){
         guide_reports[a]=(RouteReceipt){0};
-        routes[t->ThingOffset].alternative=1;
+        r->alternative=kind;
     }
     return 1;
 }
@@ -40,7 +42,8 @@ static int guide_key(const SDL_KeyboardEvent *key){
     int mod=key->keysym.mod;
     SDL_Keycode k=key->keysym.sym;
     int digit=k>=SDLK_1 && k<=SDLK_4?k-SDLK_1:
-              k>=SDLK_KP_1 && k<=SDLK_KP_4?4+k-SDLK_KP_1:-1;
+              k>=SDLK_KP_1 && k<=SDLK_KP_4?4+k-SDLK_KP_1:
+              k==SDLK_0?8:k==SDLK_KP_0?9:k==SDLK_9?10:k==SDLK_KP_9?11:-1;
     if(digit>=0){
         // Releasing either modifier before the digit must not turn a
         // held shortcut into normal agent selection. A fresh press resets it.
@@ -52,16 +55,26 @@ static int guide_key(const SDL_KeyboardEvent *key){
        !city_allowed() || !arc_active())return 0;
     int request=(mod&KMOD_CTRL) && (mod&KMOD_SHIFT);
     if(digit>=0){
-        if(!request || guide_enabled!=GUIDE_SQUAD)return 0;
+        if(!request || !guide_enabled)return 0;
+        if(digit>=8){
+            if(!key->repeat){
+                guide_digits|=1u<<digit;
+                int kind=digit>=10?REQUEST_PREVIEW:REQUEST_FASTER;
+                if(guide_enabled==GUIDE_SINGLE)guide_request(controlled_agent(),0,kind);
+                else for(int a=0;a<4;a++)guide_request(a,0,kind);
+            }
+            return 1;
+        }
+        if(guide_enabled!=GUIDE_SQUAD)return 0;
         // Even an empty or ineligible slot owns the chord in squad view.
         // Never redirect a rejected request to the controlled agent.
         if(!key->repeat){
             guide_digits|=1u<<digit;
-            guide_request(digit%4,0);
+            guide_request(digit%4,0,REQUEST_OTHER);
         }
         return 1;
     }
-    if(request)return guide_request(controlled_agent(),key->repeat);
+    if(request)return guide_request(controlled_agent(),key->repeat,REQUEST_OTHER);
     int mode=mod&KMOD_CTRL?GUIDE_SQUAD:GUIDE_SINGLE;
     if(!key->repeat)guide_enabled=guide_enabled==mode?0:mode;
     return 1;

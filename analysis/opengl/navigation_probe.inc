@@ -187,25 +187,50 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
     u32 direct=players[local_player_no].DirectControl[0];
     int cursor=nav_cursor;
     guide_enabled=GUIDE_SQUAD;
+    Route old[4];
+    struct Thing saved[4];
+    RouteReceipt receipts[4];
+    memcpy(receipts,guide_reports,sizeof receipts);
     for(int i=0;i<4;i++){
         struct Thing *t=things+ids[i];
-        int a=career_slot(t);
-        if(a<0 || !demo[i].next){errors++;continue;}
-        Route *r=routes+ids[i],old=*r;
-        RouteReceipt receipt=guide_reports[a];
-        struct Thing saved=*t;
+        Route *r=routes+ids[i];
+        old[i]=*r;saved[i]=*t;
+        if(career_slot(t)<0 || !demo[i].next){errors++;continue;}
         *r=demo[i];r->target=0;r->until=env_tick+150;
         r->uid=t->U.UPerson.UniqueID;r->group=t->U.UPerson.EffectiveGroup;
         t->State=PerSt_GOTO_POINT;
         t->U.UPerson.GotoX=lrintf(r->path[0].x);t->U.UPerson.GotoZ=lrintf(r->path[0].z);
         r->goal=ordered_point(t);
-        SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_1+a,.mod=KMOD_LCTRL|KMOD_RSHIFT}};
+    }
+    SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_9,.mod=KMOD_LCTRL|KMOD_RSHIFT}};
+    int preview=0,speed=0;
+    if(!guide_key(&key))errors++;
+    for(int i=0;i<4;i++){
+        int a=career_slot(things+ids[i]);
         RouteReport note;
-        if(guide_key(&key) && r->alternative && guide_report(a,&note) &&
+        if(a>=0 && routes[ids[i]].alternative==REQUEST_PREVIEW &&
+           guide_report(a,&note) && note.state==ROUTE_QUEUED)preview|=1<<a;
+        else errors++;
+    }
+    fprintf(stderr,"GL squad preview mask=%x mismatches=%d\n",preview,errors);
+    key.keysym.sym=SDLK_0;
+    if(!guide_key(&key))errors++;
+    for(int i=0;i<4;i++){
+        struct Thing *t=things+ids[i];
+        Route *r=routes+ids[i];
+        int a=career_slot(t);
+        if(a<0)continue;
+        RouteReport note;
+        if(r->alternative==REQUEST_FASTER && guide_report(a,&note) && note.state==ROUTE_QUEUED)speed|=1<<a;
+        else errors++;
+        key.keysym.sym=SDLK_1+a;
+        if(guide_key(&key) && r->alternative==REQUEST_OTHER && guide_report(a,&note) &&
            note.state==ROUTE_QUEUED && !nav_dist(ordered_point(t),r->goal))mask|=1<<a;
         else errors++;
-        *t=saved;*r=old;guide_reports[a]=receipt;
     }
+    for(int i=0;i<4;i++){things[ids[i]]=saved[i];routes[ids[i]]=old[i];}
+    memcpy(guide_reports,receipts,sizeof receipts);
+    fprintf(stderr,"GL squad speed mask=%x manual=%x mismatches=%d\n",speed,mask,errors);
     guide_enabled=saved_mode;guide_digits=held;
     fprintf(stderr,"GL squad requests mask=%x control_changed=%d planner_changed=%d mismatches=%d\n",
         mask,players[local_player_no].DirectControl[0]!=direct,turn!=nav_turn || cursor!=nav_cursor,errors);

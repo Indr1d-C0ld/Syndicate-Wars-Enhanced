@@ -69,8 +69,17 @@ details{margin:12px 0}video,img{width:100%;display:block;image-rendering:pixelat
 <img src="dossier-riservato.png" alt="Medaglia ancora riservata">
 <img src="dossier-traguardi.png" alt="Medaglia rivelata con data e condizione"></details>
 <details><summary>Percorsi / Esito della deviazione</summary>
-<p>Con la guida attiva, <kbd>Ctrl + Maiusc + F7</kbd> richiede una strada diversa. Dopo la ricerca, confronta le distanze residue in unità di mappa. In questo esempio la seconda breccia allunga il tragitto di 55 unità.</p>
-<img loading="lazy" src="dossier-esiti-percorso.png" alt="Quattro stati della ricerca di un percorso alternativo, con lunghezze e durata dei messaggi"></details>
+<p>Con la guida attiva, <kbd>Ctrl + Maiusc + F7</kbd> richiede una strada diversa. Confronta le distanze in unità di mappa e il tempo stimato. L’agente 02 evita le macerie e risparmia il 7% del tempo a parità di distanza. La seconda breccia costa all’agente 03 altre 55 unità e circa il 4% di tempo in più.</p>
+<img loading="lazy" src="dossier-esiti-percorso.png" alt="Quattro stati della ricerca di un percorso alternativo, con distanze e variazioni del tempo stimato"></details>
+<details><summary>Percorsi / Confronto prima del cambio</summary>
+<p>Premi <kbd>Ctrl + Maiusc + 9</kbd> nella guida singola o di squadra. Gli agenti restano sul percorso attuale. STIMA V confronta due varchi e conta i compagni diretti a ciascuno. STIMA LATO mostra il costo di passare dal lato opposto di un ostacolo.</p>
+<img loading="lazy" src="dossier-esiti-stima.png" alt="Tre percorsi a confronto, con tempo e distanza. L’agente 02 risparmierebbe il 4% ma si unirebbe al primo alla breccia"></details>
+<details><summary>Percorsi / Cambiare solo se conviene</summary>
+<p>Premi <kbd>Ctrl + Maiusc + 0</kbd> per confrontare i tempi di un agente o della squadra, secondo la guida attiva. Il primo e il quarto cambiano tragitto. Quando leggi SCARTATA, la seconda distanza e il tempo si riferiscono alla proposta che l’agente ha rifiutato.</p>
+<img loading="lazy" src="dossier-esiti-tempo.png" alt="Due cambi di percorso più rapidi e due alternative scartate, una a pari tempo e una più lenta"></details>
+<details><summary>Percorsi / Distribuire la squadra tra le brecce</summary>
+<p>Con <kbd>Ctrl + Maiusc + 0</kbd> il secondo agente scarta il passaggio più rapido perché il primo deve ancora attraversarlo. CODA 0&gt;1 confronta quanti compagni devono passare dal varco attuale e da quello proposto. Per scegliere comunque il secondo passaggio usa il cambio manuale.</p>
+<img loading="lazy" src="dossier-esiti-varchi.png" alt="Il secondo agente lascia libero il varco del primo anche se la via è più rapida del 4%"></details>
 <details><summary>Officina / Raffica prevista in missione</summary>
 <p>Premi <kbd>Maiusc + F4</kbd> per seguire l’arma in mano. Con 14 colpi e il 69% di calore l’Uzi può sparare quattro volte prima di fermarsi. Dopo il raffreddamento e la ricarica la previsione sale a undici. I comandi disponibili sono azzurri.</p>
 <img loading="lazy" src="dossier-arma.png" alt="Caricatore, calore e raffica dell’Uzi prima e durante la manutenzione"></details>

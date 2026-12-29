@@ -1,5 +1,5 @@
 GL clinic mode=960x540
-GL wall samples=17 projections=6 gpu_mismatches=0 drift=0
+GL wall samples=17 projections=4 gpu_mismatches=0 drift=0
 GL dossier checks=33186 failures=0
 GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
 GL bionics development, installation, cancellation, service, therapy and persistence checked
@@ -22,11 +22,11 @@ GL care plan team goals=300 rank, budget, cap transfer, undo, payment and ties c
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
 GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked
 GL dossier modal=1
-GL thermal frame=60 native=787 mercenary=787 police=0 missed=0 outside=0 hud=0 normal=0
+GL thermal frame=60 native=818 mercenary=818 police=0 missed=0 outside=0 hud=0 normal=0
 GL scope frame=180 scene=31105 reticle=1388 hud=74486 blocked=884 mismatches=0
-GL VGA frame=60 changed=432797 colors=82 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL VGA frame=120 changed=443927 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL VGA frame=180 changed=435402 colors=142 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=60 changed=438338 colors=78 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=120 changed=443914 colors=34 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL VGA frame=180 changed=435394 colors=142 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=116 outside=0
 GL workshop frames=80 colours=60 outside=0
 GL clinic mode=1280x720
@@ -53,11 +53,11 @@ GL care plan team goals=300 rank, budget, cap transfer, undo, payment and ties c
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
 GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked
 GL dossier modal=1
-GL thermal frame=60 native=1907 mercenary=1907 police=0 missed=0 outside=0 hud=0 normal=0
-GL scope frame=180 scene=55645 reticle=1796 hud=114734 blocked=1553 mismatches=0
-GL VGA frame=60 changed=793919 colors=90 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL VGA frame=120 changed=806824 colors=32 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL VGA frame=180 changed=788117 colors=148 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL thermal frame=60 native=1494 mercenary=1494 police=0 missed=0 outside=0 hud=0 normal=0
+GL scope frame=180 scene=55435 reticle=1796 hud=114776 blocked=1721 mismatches=0
+GL VGA frame=60 changed=796773 colors=82 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=120 changed=806866 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL VGA frame=180 changed=788085 colors=148 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=115 outside=0
 GL workshop frames=80 colours=59 outside=0
 GL clinic mode=1920x1080
@@ -84,9 +84,9 @@ GL care plan team goals=300 rank, budget, cap transfer, undo, payment and ties c
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
 GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked
 GL dossier modal=1
-GL thermal frame=60 native=4618 mercenary=4618 police=0 missed=0 outside=0 hud=0 normal=0
+GL thermal frame=60 native=3587 mercenary=3587 police=0 missed=0 outside=0 hud=0 normal=0
 GL scope frame=180 scene=126464 reticle=2648 hud=224460 blocked=3108 mismatches=0
-GL VGA frame=60 changed=1813314 colors=92 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=60 changed=1821671 colors=94 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL VGA frame=120 changed=1849038 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
 GL VGA frame=180 changed=1802306 colors=154 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=115 outside=0
@@ -98,8 +98,13 @@ GL remote monitor states=4 standby_after_pulse=1
 GL monitor captures=11 scales=1,2,3 pixel_mismatches=0
 GL weapon timer phases=3 scales=1,2,3 pixel_mismatches=0
 GL route reports states=4 scales=1,2,3 overlap=0 pixel_mismatches=0
+GL speed decisions states=4 scales=1,2,3 overlap=0 pixel_mismatches=0
 GL weapon gauge captures=6 scales=1,2,3 pixel_mismatches=0
 GL care panels=9 native=640x360 modes=3 controls=12 overflow=0 pixel_mismatches=0
 GL triage slots=4 zones=20 pips=60 modes=3 pixel_mismatches=0
+GL route time estimates flank=-7% breach=+4% queued=blank unchanged=blank
+GL speed results accepted=-7%,-4% declined=0%,+4%
+GL breach split peers=0>1 declined=+4% busy=-4% scales=1,2,3 overlap=0 pixel_mismatches=0
+GL previews breaches=2 flanks=1 estimates=+4%,-4%,-7% scales=1,2,3 overlap=0 pixel_mismatches=0
 GL squad recovery slots=4 columns=3 bars=12 totals=9300,5100,1800 balances=-4800,-600,+2700 modes=3 pixel_mismatches=0
 GL triage offers=4 modes=3 cap=1500 overflow=0 pixel_mismatches=0

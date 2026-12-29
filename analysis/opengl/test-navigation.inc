@@ -349,6 +349,48 @@ static void print_choice(const char *label,const Route *r){
     for(int i=r->next-1;i>=0;i--)printf(" via=%.0f,%.0f",r->path[i].x,r->path[i].z);
     putchar('\n');
 }
+// Independent reference for a single rough tile [4096,4352) squared.
+// Clip the parametric line to its two slabs, including axial boundary runs.
+static double test_rough_span(NavPoint a,NavPoint b){
+    double lo=0,hi=1;
+    double start[]={a.x,a.z},end[]={b.x,b.z};
+    for(int i=0;i<2;i++){
+        double d=end[i]-start[i];
+        if(!d){
+            if(start[i]<4096 || start[i]>=4352)return 0;
+            continue;
+        }
+        double u=(4096-start[i])/d,v=(4352-start[i])/d;
+        lo=fmax(lo,fmin(u,v));
+        hi=fmin(hi,fmax(u,v));
+    }
+    return fmax(0,hi-lo);
+}
+static void test_route_time(void){
+    int tile=city_index(4224,4224);
+    Street saved=street[tile];
+    street[tile].rubble=1;
+    const float axis[]={3808,4095.75f,4096,4097,4224,4351.75f,4352,4656};
+    for(unsigned i=0;i<4096;i++){
+        NavPoint a={axis[i&7],axis[(i>>3)&7]};
+        NavPoint b={axis[(i>>6)&7],axis[(i>>9)&7]};
+        Route r={.next=1,.count=1,.path={b}};
+        RouteMeasure m=route_measure(a,&r);
+        assert(fabs(m.effort-m.distance*(1+test_rough_span(a,b)/3))<1e-6);
+    }
+    // A previous waypoint is already behind us. A bend splits the rough
+    // part into two halves. Only the two remaining legs should count.
+    Route bend={.next=2,.count=3,.path={{4224,4480},{4224,4224},{3000,3000}}};
+    RouteMeasure rough=route_measure((NavPoint){3968,4224},&bend);
+    assert(rough.distance==512 && fabs(rough.effort-(512+256./3))<1e-6);
+    street[tile].rubble=0;
+    RouteMeasure clear=route_measure((NavPoint){3968,4224},&bend);
+    assert(route_time_pct(rough,clear)==-14 && route_time_pct(clear,rough)==17);
+    assert(!route_time_pct(clear,clear) && !route_time_pct((RouteMeasure){0},clear));
+    assert(route_time_pct((RouteMeasure){.effort=1},clear)==1000);
+    street[tile]=saved;
+    puts("PASS route time 4096 clipped legs, partial bend, zero, sign, rounding and overflow");
+}
 static void test_alternate_fire(struct Thing *a,Route *r){
     SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F7,.mod=KMOD_RCTRL|KMOD_LSHIFT}};
     int direct=players[0].DirectControl[0],cursor=nav_cursor;
@@ -372,13 +414,18 @@ static void test_alternate_fire(struct Thing *a,Route *r){
     navigation_step(); // Already simulated this tick. No search in the key handler.
     assert(r->alternative && r->until==original.until && nav_cursor==cursor);
     players[0].DirectControl[0]=0;
+    // A collapse after the request leaves 256 units rough on the old side.
+    int rough_tile=city_index(4224,4416);
+    Street previous=street[rough_tile];
+    street[rough_tile].rubble=1;
     env_tick++;navigation_step();
+    street[rough_tile]=previous; // The report freezes the decision.
     assert(!r->alternative && route_valid(a,r) && !nav_dist(r->goal,original.goal));
     assert(route_exclusion(a,r,&second) && second.side==-first.side);
     assert(!guide_report(0,&note)); // No direct control in single view.
     guide_enabled=GUIDE_SQUAD;
     assert(guide_report(0,&note) && note.state==ROUTE_FLANK && note.before==1168 && note.after==1168);
-    assert(note.tick==env_tick);
+    assert(note.tick==env_tick && note.time_pct==-7);
     Route frozen=*r;
     r->until++;assert(!guide_report(0,&note));r->until--;
     r->goal.x+=2;assert(!guide_report(0,&note));r->goal.x-=2;
@@ -398,6 +445,50 @@ static void test_alternate_fire(struct Thing *a,Route *r){
     players[0].DirectControl[0]=a->ThingOffset;
     assert(guide_key(&key));env_tick++;navigation_step();
     assert(route_exclusion(a,r,&second) && second.side==first.side);
+    SDL_KeyboardEvent speed={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_0,.mod=KMOD_LCTRL|KMOD_RSHIFT}};
+    guide_enabled=0;assert(!guide_key(&speed));guide_enabled=GUIDE_SINGLE;
+    in_network_game=1;assert(!guide_key(&speed));in_network_game=0;
+    pktrec_mode=PktR_PLAYBACK;assert(!guide_key(&speed));pktrec_mode=PktR_NONE;
+    speed.keysym.mod|=KMOD_ALT;assert(!guide_key(&speed));speed.keysym.mod&=~KMOD_ALT;
+    assert(!r->alternative);
+    Route equal=*r;
+    SDL_KeyboardEvent preview=speed;
+    preview.keysym.sym=SDLK_9;
+    guide_enabled=0;assert(!guide_key(&preview));guide_enabled=GUIDE_SINGLE;
+    in_network_game=1;assert(!guide_key(&preview));in_network_game=0;
+    pktrec_mode=PktR_PLAYBACK;assert(!guide_key(&preview));pktrec_mode=PktR_NONE;
+    preview.keysym.mod=KMOD_SHIFT;assert(!guide_key(&preview));
+    preview.keysym.mod=KMOD_CTRL|KMOD_SHIFT|KMOD_ALT;assert(!guide_key(&preview));
+    preview.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+    assert(guide_key(&preview) && r->alternative==REQUEST_PREVIEW);
+    assert(guide_report(0,&note) && note.state==ROUTE_QUEUED);
+    street[rough_tile].rubble=1;env_tick++;navigation_step();street[rough_tile]=previous;
+    assert(guide_report(0,&note) && note.state==ROUTE_PREVIEW_FLANK && note.time_pct==-7 &&
+           note.before==1168 && note.after==1168);
+    assert(!memcmp(&equal,r,sizeof equal));
+    preview.repeat=1;assert(guide_key(&preview) && !r->alternative);
+    preview.keysym.mod=0;assert(guide_key(&preview));preview.repeat=0;assert(!guide_key(&preview));
+    preview.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+    // The rubble is gone. A new search should find no time saving.
+    assert(guide_key(&preview) && guide_key(&speed) && guide_key(&preview));
+    assert(r->alternative==REQUEST_FASTER);
+    puts("PASS preview fire -7%, unchanged order, repeat, inactive modes, speed priority and fresh comparison");
+    assert(guide_key(&speed) && r->alternative==REQUEST_FASTER);
+    env_tick++;navigation_step();
+    assert(guide_report(0,&note) && note.state==ROUTE_DECLINED && !note.time_pct);
+    assert(!memcmp(&equal,r,sizeof equal));
+    speed.repeat=1;assert(guide_key(&speed) && !r->alternative);
+    speed.keysym.mod=0;assert(guide_key(&speed));speed.repeat=0;assert(!guide_key(&speed));
+    speed.keysym.mod=KMOD_LCTRL|KMOD_RSHIFT;
+    assert(guide_key(&speed) && r->alternative==REQUEST_FASTER);
+    street[rough_tile].rubble=1;env_tick++;navigation_step();street[rough_tile]=previous;
+    assert(guide_report(0,&note) && note.state==ROUTE_FLANK && note.time_pct==-7);
+    assert(route_exclusion(a,r,&second) && second.side==-first.side);
+    assert(guide_key(&key) && guide_key(&speed) && guide_key(&preview) && r->alternative==REQUEST_OTHER);
+    env_tick++;navigation_step();
+    assert(guide_report(0,&note) && note.state==ROUTE_FLANK && !note.time_pct);
+    assert(route_exclusion(a,r,&second) && second.side==first.side);
+    puts("PASS speed order single, fire -7%, tie declined, exact state, manual priority, key repeat and inactive modes");
     assert(guide_key(&key));
     a->Flag2|=TgF2_KnockedOut;env_tick++;navigation_step();
     assert(!r->alternative);a->Flag2&=~TgF2_KnockedOut;
@@ -435,6 +526,7 @@ static void test_fire_orders(struct Thing *a){
     a->Flag2&=~TgF2_KnockedOut;
     env_tick++;navigation_step();
     assert(route_valid(a,r) && !r->portal && r->next>1);
+    test_route_time();
     test_rubble_stride(a);
     test_route_guide(a,r);
     test_guide_approach();
@@ -526,6 +618,52 @@ static void test_fire_orders(struct Thing *a){
                 assert((choice->path[choice->next-2].z==turn.z)==pass);
             }
         }
+        key.keysym.sym=SDLK_KP_9;
+        guide_enabled=GUIDE_SINGLE;
+        assert(guide_key(&key) && routes[2].alternative==REQUEST_PREVIEW &&
+               !routes[3].alternative && !routes[4].alternative);
+        guide_enabled=GUIDE_SQUAD;
+        assert(guide_key(&key));
+        for(int id=2;id<=4;id++)assert(routes[id].alternative==REQUEST_PREVIEW);
+        env_tick++;navigation_step();
+        int delayed=0;
+        for(int id=2;id<=4;id++)delayed+=routes[id].alternative==REQUEST_PREVIEW;
+        assert(delayed==1);
+        env_tick++;navigation_step();
+        for(int id=2;id<=4;id++){
+            RouteReport report;
+            assert(guide_report(id-2,&report) && report.state==ROUTE_PREVIEW_FLANK && !report.time_pct);
+            assert(routes[id].path[routes[id].next-2].z==turn.z);
+        }
+        assert(players[0].DirectControl[0]==2);
+        puts("PASS preview squad keypad, three paths in two turns, selection and flanks unchanged");
+        key.keysym.sym=SDLK_KP_0;
+        guide_enabled=GUIDE_SINGLE;
+        assert(guide_key(&key) && routes[2].alternative==REQUEST_FASTER &&
+               !routes[3].alternative && !routes[4].alternative);
+        guide_enabled=GUIDE_SQUAD;
+        pool[4].Flag2|=TgF2_KnockedOut;
+        assert(guide_key(&key) && routes[3].alternative==REQUEST_FASTER && !routes[4].alternative);
+        pool[4].Flag2&=~TgF2_KnockedOut;
+        key.keysym.sym=SDLK_2;
+        assert(guide_key(&key) && routes[3].alternative==REQUEST_OTHER);
+        key.keysym.sym=SDLK_KP_0;
+        assert(guide_key(&key) && routes[3].alternative==REQUEST_OTHER &&
+               routes[4].alternative==REQUEST_FASTER);
+        env_tick++;navigation_step();
+        int remaining=0;
+        for(int id=2;id<=4;id++)remaining+=routes[id].alternative!=0;
+        assert(remaining==1);
+        env_tick++;navigation_step();
+        for(int id=2;id<=4;id++){
+            RouteReport report;
+            assert(!routes[id].alternative && guide_report(id-2,&report));
+            assert(report.state==(id==3?ROUTE_FLANK:ROUTE_DECLINED) && !report.time_pct);
+        }
+        assert(players[0].DirectControl[0]==2);
+        key.keysym.sym=SDLK_2;assert(guide_key(&key));
+        env_tick++;navigation_step();
+        puts("PASS speed order squad, keypad, one manual override, two equal routes kept, knockout and search budget");
         guide_enabled=0;players[0].DirectControl[0]=direct;
         puts("PASS three squad route changes in two ticks, one request per agent and two searches per tick");
     }
@@ -580,7 +718,7 @@ static void test_debris_flank(struct Thing *a,Route *r,int heavy){
     assert(guide_report(0,&note) && note.state==ROUTE_FLANK);
     assert(!players[0].DirectControl[0] && !r->alternative && !nav_dist(first.goal,r->goal));
     assert(route_exclusion(a,r,&other) && other.side==-initial.side && !debris_ahead(a,r));
-    assert(note.before==remaining_distance(nav_pos(a),&first) && note.after==remaining_distance(nav_pos(a),r));
+    assert(note.before==lrintf(route_measure(nav_pos(a),&first).distance) && note.after==lrintf(route_measure(nav_pos(a),r).distance));
     printf("debris choice heavy=%d old=%d new=%d distance=%d,%d\n",
            heavy,initial.side,other.side,note.before,note.after);
     print_choice(heavy?"object-switched":"slab-switched",r);
@@ -682,7 +820,7 @@ static void test_debris_orders(struct Thing *a){
     walk_choice(a,*r);
     Route first=*r;
     guide_enabled=GUIDE_SQUAD;
-    assert(guided_order(a)==r && guide_request(0,0));
+    assert(guided_order(a)==r && guide_request(0,0,REQUEST_OTHER));
     NavPoint later=r->path[r->next/2];
     StreetFall *s=street_falls;
     *s=(StreetFall){.stop={later.x,0,later.z},.rest=env_tick,.radius=30};
@@ -734,6 +872,98 @@ static void test_debris_orders(struct Thing *a){
     *a=saved;env_tick=tick;env_live=live;reset_navigation();
     puts("PASS solid debris orders, landing time, level, expiry, blocked goal, retry and early replan before next corner");
 }
+static void test_speed_split(struct Thing *lead,struct Thing *mate){
+    Route *left=routes+lead->ThingOffset,*right=routes+mate->ThingOffset;
+    Route short_path=*left,long_path=*right;
+    int direct=players[0].DirectControl[0],cursor=nav_cursor,mode=guide_enabled;
+    unsigned tick=env_tick,turn=nav_turn,held=guide_digits;
+    RouteReceipt receipts[4];
+    memcpy(receipts,guide_reports,sizeof receipts);
+    guide_enabled=GUIDE_SQUAD;
+    players[0].DirectControl[0]=lead->ThingOffset;
+    SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_0,.mod=KMOD_CTRL|KMOD_SHIFT}};
+    RouteReport note;
+    key.keysym.sym=SDLK_9;
+    assert(guide_key(&key));env_tick++;navigation_step();
+    for(int i=0;i<2;i++){
+        assert(guide_report(i,&note) && note.state==ROUTE_PREVIEW_GATE);
+        assert(note.peers_before==0 && note.peers_after==1 && note.time_pct==(i?-4:4));
+        assert(note.before==(i?1507:1452) && note.after==(i?1452:1507));
+    }
+    assert(!memcmp(left,&short_path,sizeof *left) && !memcmp(right,&long_path,sizeof *right));
+    assert(squad_bottleneck(lead)==2 && squad_bottleneck(mate)==1);
+    puts("PASS preview gates +4% and -4%, both 0>1, no reservation or movement change");
+    key.keysym.sym=SDLK_0;
+    assert(guide_key(&key));env_tick++;navigation_step();
+    assert(guide_report(0,&note) && note.state==ROUTE_DECLINED && note.time_pct==4);
+    assert(guide_report(1,&note) && note.state==ROUTE_BUSY && note.time_pct==-4);
+    assert(note.peers_before==0 && note.peers_after==1 && note.before==1507 && note.after==1452);
+    assert(!memcmp(left,&short_path,sizeof *left) && !memcmp(right,&long_path,sizeof *right));
+    key.keysym.sym=SDLK_2;
+    assert(guide_key(&key));env_tick++;navigation_step();
+    assert(guide_report(1,&note) && note.state==ROUTE_OPENING && right->portal==1);
+    assert(players[0].DirectControl[0]==lead->ThingOffset);
+    *right=long_path;
+    // A changed, unsafe or abandoned order no longer reserves a breach.
+    int cell=city_index(3810,4026);
+    Street old=street[cell];
+    street[cell].fire=env_tick;env_live++;
+    assert(fire_ahead(nav_pos(lead),left) && !squad_bottleneck(mate));
+    street[cell]=old;env_live--;
+    lead->Flag2|=TgF2_KnockedOut;
+    assert(!squad_bottleneck(mate));
+    lead->Flag2&=~TgF2_KnockedOut;
+    left->until=env_tick;assert(!squad_bottleneck(mate));*left=short_path;
+    left->next=1;
+    resolve_alternative(mate,right,REQUEST_FASTER);
+    assert(guide_report(1,&note) && note.state==ROUTE_OPENING && right->portal==1);
+    *left=short_path;*right=long_path;
+    // One, two and three peers at the faster opening. If the numbers
+    // are equal, or the current opening is busier, the saving wins.
+    struct Thing saved[2]={pool[3],pool[4]};
+    struct Thing *team[2]={players[0].MyAgent[2],players[0].MyAgent[3]};
+    Route prior[2]={routes[3],routes[4]};
+    for(int i=0;i<2;i++){
+        struct Thing *peer=pool+3+i;
+        *peer=*lead;peer->ThingOffset=3+i;peer->U.UPerson.UniqueID=27+i;
+        players[0].MyAgent[2+i]=peer;
+    }
+    for(int mask=0;mask<9;mask++){
+        int n=mask,fast=1,slow=0;
+        for(int i=0;i<2;i++,n/=3){
+            int gate=n%3;
+            fast+=gate==1;slow+=gate==2;
+            Route *peer=routes+3+i;
+            *peer=gate==1?short_path:gate==2?long_path:(Route){0};
+            peer->uid=pool[3+i].U.UPerson.UniqueID;
+        }
+        *right=long_path;
+        resolve_alternative(mate,right,REQUEST_FASTER);
+        assert(guide_report(1,&note) && note.time_pct==-4);
+        if(fast>slow){
+            assert(note.state==ROUTE_BUSY && note.peers_before==slow && note.peers_after==fast);
+            assert(!memcmp(right,&long_path,sizeof *right));
+        }else assert(note.state==ROUTE_OPENING && right->portal==1);
+    }
+    for(int i=0;i<2;i++){
+        pool[3+i]=saved[i];players[0].MyAgent[2+i]=team[i];routes[3+i]=prior[i];
+    }
+    // With both agents on the longer path, only one may move over.
+    *right=long_path;*left=long_path;left->uid=short_path.uid;
+    key.keysym.sym=SDLK_KP_0;
+    assert(guide_key(&key));env_tick++;navigation_step();
+    assert(left->portal+right->portal==3);
+    for(int i=0;i<2;i++){
+        assert(guide_report(i,&note));
+        assert(note.state==((i?right:left)->portal==1?ROUTE_OPENING:ROUTE_BUSY));
+    }
+    *left=short_path;*right=long_path;
+    players[0].DirectControl[0]=direct;guide_enabled=mode;guide_digits=held;
+    env_tick=tick;nav_turn=turn;nav_cursor=cursor;
+    memcpy(guide_reports,receipts,sizeof receipts);
+    puts("PASS breach split 0>1 keeps 1507 over 1452 (-4%), manual override, expired, unsafe and passed crossings");
+    puts("PASS breach load nine peer assignments, ties, same-turn split and no extra search");
+}
 static void test_navigation(void){
     clear_cover();
     env_tick=80;
@@ -779,20 +1009,34 @@ static void test_navigation(void){
         assert(guide_key(&key));env_tick++;navigation_step();
         assert(route_valid(a,r) && r->portal==2 && !nav_dist(r->goal,initial.goal));
         RouteReport note;
-        assert(guide_report(0,&note) && note.state==ROUTE_OPENING && note.before==1452 && note.after==1507);
+        assert(guide_report(0,&note) && note.state==ROUTE_OPENING && note.before==1452 && note.after==1507 && note.time_pct==4);
         print_choice("gap-original",&initial);
         print_choice("gap-chosen",r);
         walk_choice(a,*r);
+        SDL_KeyboardEvent speed={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_0,.mod=KMOD_CTRL|KMOD_SHIFT}};
+        assert(guide_key(&speed));env_tick++;navigation_step();
+        assert(guide_report(0,&note) && note.state==ROUTE_OPENING && note.time_pct==-4 &&
+               note.before==1507 && note.after==1452 && r->portal==1);
+        Route shorter=*r;
+        assert(guide_key(&speed));env_tick++;navigation_step();
+        assert(guide_report(0,&note) && note.state==ROUTE_DECLINED && note.time_pct==4 &&
+               note.before==1452 && note.after==1507 && !memcmp(&shorter,r,sizeof shorter));
+        puts("PASS speed order breach 1507 to 1452 (-4%), slower return (+4%) declined without changing route");
+        assert(guide_key(&key));env_tick++;navigation_step();assert(r->portal==2);
         assert(guide_key(&key));env_tick++;navigation_step();
         assert(route_valid(a,r) && r->portal==1);
         gaps[1].half=70;
         Route keep=*r;
+        key.keysym.sym=SDLK_9;
+        assert(guide_key(&key));env_tick++;navigation_step();
+        assert(guide_report(0,&note) && note.state==ROUTE_UNCHANGED && !memcmp(&keep,r,sizeof keep));
+        key.keysym.sym=SDLK_F7;
         assert(guide_key(&key));env_tick++;navigation_step();
         assert(!memcmp(&keep,r,sizeof keep));
         assert(guide_report(0,&note) && note.state==ROUTE_UNCHANGED &&
-               note.after==1452 && note.before==note.after);
+               note.after==1452 && note.before==note.after && !note.time_pct);
         guide_enabled=0;assert(!guide_report(0,&note));
-        puts("PASS route reports pending, 1168 to 1168, 1452 to 1507, unchanged, squad, hazard and expiry at 32");
+        puts("PASS route reports pending, 1168 to 1168 (-7%), 1452 to 1507 (+4%), unchanged, squad, hazard and expiry at 32");
         gaps[1].half=125;
         Route crossed=*r;crossed.next=1;
         struct Thing beyond=*a;beyond.Z=4200*256;
@@ -807,6 +1051,7 @@ static void test_navigation(void){
     assert(squad_bottleneck(mate)==1 && !squad_bottleneck(a));
     env_tick++;navigation_step();
     assert(route_valid(mate,routes+5) && routes[5].portal==2);
+    test_speed_split(a,mate);
     gaps[1].half=70;
     assert(plan_path(mate,ordered_point(mate),&check,squad_bottleneck(mate)) && check.portal==1);
     gaps[1].half=125;

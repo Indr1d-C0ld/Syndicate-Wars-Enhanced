@@ -15,8 +15,9 @@ static void stage_navigation(void);
 static void draw_tracks(void);
 static void draw_drill(void);
 static int guide_enabled;
-enum { ROUTE_UNCHANGED, ROUTE_FLANK, ROUTE_OPENING, ROUTE_QUEUED, REPORT_TURNS=32 };
-typedef struct {int state,before,after;unsigned tick;} RouteReport;
+enum { ROUTE_UNCHANGED, ROUTE_FLANK, ROUTE_OPENING, ROUTE_QUEUED, ROUTE_DECLINED, ROUTE_BUSY,
+       ROUTE_PREVIEW_FLANK, ROUTE_PREVIEW_GATE, REPORT_TURNS=32 };
+typedef struct {int state,before,after;unsigned tick;int time_pct,peers_before,peers_after;} RouteReport;
 static int guide_report(int,RouteReport *);
 static int guide_key(const SDL_KeyboardEvent *key);
 static void draw_route_guide(void);

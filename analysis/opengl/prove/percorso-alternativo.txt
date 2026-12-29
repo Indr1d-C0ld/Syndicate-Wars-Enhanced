@@ -1,4 +1,5 @@
 ./analysis/verifica-tattica.sh
+PASS route time 4096 clipped legs, partial bend, zero, sign, rounding and overflow
 PASS route guide toggle, native zoom, inactive modes, player order, spacing, fire and cancellation
 PASS squad guide four slots, shared goal, 284 budgets, control switch, no route or search changes
 alternative fire-original start=3712,4224 via=3904,4224 via=4096,4416 via=4288,4416 via=4480,4416 via=4736,4224
@@ -10,7 +11,7 @@ PASS early reroute on a later leg, unchanged goal, updated guide and two searche
 alternative gap-original start=4000,3450 via=4000,3642 via=4000,3834 via=3808,4026 via=3810,4196 via=4000,4410 via=4000,4602 via=4000,4750
 alternative gap-chosen start=4000,3450 via=4000,3642 via=4192,3834 via=4290,4004 via=4290,4196 via=4192,4410 via=4000,4602 via=4000,4750
 PASS chosen route steps=64 portal=2 remaining=9.4
-PASS route reports pending, 1168 to 1168, 1452 to 1507, unchanged, squad, hazard and expiry at 32
+PASS route reports pending, 1168 to 1168 (-7%), 1452 to 1507 (+4%), unchanged, squad, hazard and expiry at 32
 PASS alternate breach 1 to 2 and back, no change if too narrow or already passed
 PASS squad splits between breaches, shares sole crossing, releases changed orders and passed openings
 PASS changed destinations bypass retry delay, unchanged failed orders stay throttled

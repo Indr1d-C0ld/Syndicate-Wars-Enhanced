@@ -105,28 +105,30 @@ print("GL weapon timer phases=3 scales=1,2,3 pixel_mismatches=0")
 
 # Four tactical outcomes below the timer, implant and weapon panels.
 # Compare only the opaque rows, excluding the two-pixel gaps over the city.
-notice = "esiti-percorso.bmp"
-reference = capture(notice, 960, 540)
-for factor in (1, 2, 3):
-    width, height = (960, 540) if factor == 1 else (640*factor, 360*factor)
-    x = width - 241*factor
-    rendered = capture(notice, width, height)
-    ordinary = capture("dossier-083.bmp", width, height)
-    clip = (width, x, 28*factor, 234*factor, 140*factor)
-    if rectangle(rendered, *clip) != rectangle(ordinary, *clip):
-        raise ValueError(f"{notice}: {factor}x changed an earlier HUD panel")
-    for slot, age in enumerate((None, 4, 8, 12)):
-        y = 168 + slot*18
-        row = rectangle(reference, 960, 719, y, 234, 16)
-        actual = rectangle(rendered, width, x, y*factor, 234*factor, 16*factor)
-        if actual != b"".join(enlarged(row, factor, 234, 16)):
-            raise ValueError(f"{notice}: row {slot+1} mismatch at {factor}x")
-        pixels = memoryview(row).cast("I")
-        line = pixels[14*234+3:14*234+232]
-        expected = 0 if age is None else 229*(32-age)//32
-        if sum(v == pixels[0] for v in line) != expected or len(set(pixels)) < 4:
-            raise ValueError(f"{notice}: bad lifetime bar or text for row {slot+1}")
+for notice, ages in (("esiti-percorso.bmp", (None, 4, 8, 12)), ("esiti-tempo.bmp", (0, 0, 1, 1)),
+                     ("esiti-varchi.bmp", (0, 0)), ("esiti-stima.bmp", (0, 0, 1))):
+    reference = capture(notice, 960, 540)
+    for factor in (1, 2, 3):
+        width, height = (960, 540) if factor == 1 else (640*factor, 360*factor)
+        x = width - 241*factor
+        rendered = capture(notice, width, height)
+        ordinary = capture("dossier-083.bmp", width, height)
+        clip = (width, x, 28*factor, 234*factor, 140*factor)
+        if rectangle(rendered, *clip) != rectangle(ordinary, *clip):
+            raise ValueError(f"{notice}: {factor}x changed an earlier HUD panel")
+        for slot, age in enumerate(ages):
+            y = 168 + slot*18
+            row = rectangle(reference, 960, 719, y, 234, 16)
+            actual = rectangle(rendered, width, x, y*factor, 234*factor, 16*factor)
+            if actual != b"".join(enlarged(row, factor, 234, 16)):
+                raise ValueError(f"{notice}: row {slot+1} mismatch at {factor}x")
+            pixels = memoryview(row).cast("I")
+            line = pixels[14*234+3:14*234+232]
+            expected = 0 if age is None else 229*(32-age)//32
+            if sum(v == pixels[0] for v in line) != expected or len(set(pixels)) < 4:
+                raise ValueError(f"{notice}: bad lifetime bar or text for row {slot+1}")
 print("GL route reports states=4 scales=1,2,3 overlap=0 pixel_mismatches=0")
+print("GL speed decisions states=4 scales=1,2,3 overlap=0 pixel_mismatches=0")
 
 # The gun follows the implant panel as the maintenance timer appears.
 # A standard Uzi keeps 14 rounds until the queued feed actually finishes.
@@ -247,17 +249,55 @@ print("GL triage slots=4 zones=20 pips=60 modes=3 pixel_mismatches=0")
 digits = ((62, 81, 73, 69, 62), (0, 66, 127, 64, 0), (98, 81, 73, 73, 70),
           (34, 65, 73, 73, 54), (24, 20, 18, 127, 16), (39, 69, 69, 69, 57),
           (62, 73, 73, 73, 50), (1, 113, 9, 5, 3), (54, 73, 73, 73, 54),
-          (38, 73, 73, 73, 62), (8,)*5, (8, 8, 62, 8, 8), (0,)*5)
+          (38, 73, 73, 73, 62), (8,)*5, (8, 8, 62, 8, 8), (0,)*5,
+          (1, 1, 127, 1, 1), (35, 19, 8, 100, 98), (38, 73, 73, 73, 50),
+          (62, 65, 65, 65, 34), (126, 9, 9, 9, 126), (127, 9, 25, 41, 70),
+          (62, 65, 65, 65, 62), (127, 65, 65, 34, 28), (0, 65, 34, 20, 8),
+          (65, 65, 127, 65, 65), (127, 2, 12, 2, 127), (127, 64, 64, 64, 64),
+          (31, 32, 64, 32, 31))
 
 
-def check_text(frame, x, y, expected):
+def check_text(frame, x, y, expected, *, hud=False):
     for offset, ch in enumerate(expected):
-        tile = rectangle(frame, 640, x+offset*6, 360-y-7, 5, 7)
-        glyph = digits["0123456789-+ ".index(ch)]
+        # GL captures store the HUD top down, native menu surfaces bottom up.
+        tile = rectangle(frame, 960 if hud else 640, x+offset*6, y if hud else 360-y-7, 5, 7)
+        glyph = digits["0123456789-+ T%SCAROD>IMLV".index(ch)]
         for i in range(35):
             lit = max(tile[4*i:4*i+3]) > 90
-            if lit != bool(glyph[i % 5] & (1 << (6-i//5))):
-                raise ValueError(f"Triage expected {expected!r} at ({x}, {y})")
+            bit = i//5 if hud else 6-i//5
+            if lit != bool(glyph[i % 5] & (1 << bit)):
+                raise ValueError(f"Expected {expected!r} at ({x}, {y})")
+
+
+# The four full rows have already been compared at all three scales.
+reports = capture("esiti-percorso.bmp", 960, 540)
+# VIA INVARIATA uses the first column of the estimate field.
+for slot, estimate in enumerate(("      ", "T-7%  ", "T+4%  ", "     ")):
+    x = 508 if slot == 3 else 502
+    check_text(reports, 960-640+x, 172+18*slot, estimate, hud=True)
+print("GL route time estimates flank=-7% breach=+4% queued=blank unchanged=blank")
+
+speed = capture("esiti-tempo.bmp", 960, 540)
+for slot, estimate in enumerate(("T-7%", "T 0%", "T+4%", "T-4%")):
+    y = 172+18*slot
+    check_text(speed, 960-640+502, y, estimate, hud=True)
+    if slot in (1, 2):
+        check_text(speed, 960-640+430, y, "SCARTATA", hud=True)
+print("GL speed results accepted=-7%,-4% declined=0%,+4%")
+
+pair = capture("esiti-varchi.bmp", 960, 540)
+for slot, (decision, estimate) in enumerate((("SCARTATA", "T+4%"), ("CODA 0>1", "T-4%"))):
+    y = 172+18*slot
+    check_text(pair, 960-640+430, y, decision, hud=True)
+    check_text(pair, 960-640+502, y, estimate, hud=True)
+print("GL breach split peers=0>1 declined=+4% busy=-4% scales=1,2,3 overlap=0 pixel_mismatches=0")
+
+preview = capture("esiti-stima.bmp", 960, 540)
+for slot, estimate in enumerate(("T+4%", "T-4%", "T-7%")):
+    y = 172+18*slot
+    check_text(preview, 960-640+430, y, "STIMA V 0>1" if slot < 2 else "STIMA LATO", hud=True)
+    check_text(preview, 960-640+502, y, estimate, hud=True)
+print("GL previews breaches=2 flanks=1 estimates=+4%,-4%,-7% scales=1,2,3 overlap=0 pixel_mismatches=0")
 
 
 reference = None

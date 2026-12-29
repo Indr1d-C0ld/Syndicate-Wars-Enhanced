@@ -9,7 +9,7 @@
 
 **Espansione non ufficiale per Linux.** Apri un varco nella città, coordina quattro agenti e scegli quanto investire in armi, innesti e recupero. [Installazione](#installazione-su-linux) · [Manuale](#manuali-tecnici) · [Comandi](#comandi-e-opzioni)
 
-**Tags** · `syndicate-wars` `syndwarsfx` `cyberpunk` `real-time-tactics` `tactical-ai` `destructible-environments` `pixel-art` `vga` `opengl` `sdl2` `linux` `game-mod`
+**Tags** · `syndicate-wars` `syndwarsfx` `cyberpunk` `real-time-tactics` `tactical-ai` `pathfinding` `destructible-environments` `pixel-art` `vga` `opengl` `sdl2` `linux` `game-mod`
 
 ## English
 
@@ -102,9 +102,31 @@ The shortcut leaves your selection alone. An empty slot, an unconscious agent or
 
 **Read the route decision.** After either request, look below the implant and weapon panels. **IN CODA** means the agent is waiting for a search. **ALTRO LATO** confirms a change of side around a fire or solid object. **NUOVO VARCO** confirms a different breach. **VIA INVARIATA** means the agent is keeping the current route.
 
-The numbers compare the remaining distances from the same position, in map units (**U**). In the example, changing sides around the fire costs no extra distance. Taking the other breach adds 55 units. These figures describe the paths at the time of the decision. Travel time also depends on rubble, injuries and other agents. The thin line counts down the 32 simulation turns the result can stay on screen. Squad view can show a separate result for each agent.
+**How much time will you save?** When an agent changes route, **T** compares estimated travel time on the new path with the old one. Both distances in map units (**U**) start from the same position. Agent 02 still has 1,168 units to cover but avoids 256 units of rubble. **T-7%** means the trip should take about 7% less time. Agent 03 takes another breach and adds 55 units to the trip. **T+4%** means it should take slightly longer.
 
-![Four example route messages showing a pending search, a flank change, a longer route through another breach and an unchanged path](analysis/grafica/dossier-esiti-percorso.png)
+The estimate uses the ground conditions at the time of the search and assumes a steady pace, reduced to three quarters over rubble. **T 0%** means the times are equal after rounding. Injuries, queues at breaches and fresh collapses can change the actual time. The thin line counts down 32 simulation turns. Squad view shows a separate result for each agent.
+
+![Four example messages showing a pending search, a flank change saving 7% of travel time, a breach taking 4% longer and an unchanged path](analysis/grafica/dossier-esiti-percorso.png)
+
+**Compare two paths before giving an order.** Press **Ctrl + Shift + 9** on the top row or keypad. The single guide (**Shift + F7**) checks the agent you control. The squad guide (**Ctrl + F7**) checks each agent with a tactical route to a point. Agents keep moving and the arrows still show the path they are following.
+
+**STIMA LATO** compares the two sides of a fire or solid obstacle. **STIMA V 0>1** compares two breaches and counts the other agents heading for each one. Here agent 02 could save 4% of the travel time but would join agent 01 at the same breach. Agent 03 could save 7% by going around the other side of a fire.
+
+The preview lasts up to 32 simulation turns. To change route, press **Ctrl + Shift + F7** or use **Ctrl + Shift + 1–4** in squad view. The new order recalculates the path from the agent’s latest position. Previewing leaves pending orders in place.
+
+![Three previews before a route change. Two breaches with a teammate at the alternative opening and a change of side saving 7%](analysis/grafica/dossier-esiti-stima.png)
+
+**Change route only if it saves time.** After a collapse, press **Ctrl + Shift + 0** on the top row or keypad. With the single guide (**Shift + F7**), this checks the agent you control. With the squad guide (**Ctrl + F7**), each agent following an active detour to a point compares their route with one alternative. You keep your selection and everyone keeps their destination.
+
+An agent only switches sides or breaches when **T** shows a saving of at least 1% after rounding. **SCARTATA** means the agent kept the current path. The second distance and **T** describe the rejected alternative. In the example, agent 02 avoids a pointless switch and 03 avoids a longer trip. Agent 04 takes the closer breach. To change route for cover even if it takes longer, use **Ctrl + Shift + F7** or **Ctrl + Shift + 1–4**. A pending manual request takes priority.
+
+![Four time comparisons. Agents 01 and 04 change route while 02 and 03 keep their current paths](analysis/grafica/dossier-esiti-tempo.png)
+
+**Keep the breaches clear.** With **Ctrl + Shift + 0**, an agent keeps their current route if more teammates are heading for the faster opening. **CODA 0>1** means nobody else needs the current opening and one teammate still has to cross the proposed one. In the example, agent 02 could save 4% on an empty street. Instead, 02 stays on the current path and leaves the closer breach to agent 01.
+
+If the counts are equal, travel time decides. Try again once the first agent has crossed. To use the same opening anyway, request a manual change. For example, press **Ctrl + Shift + 2** in squad view for agent 02.
+
+![Two breaches. Agent 01 rejects the slower path and agent 02 leaves the closer opening to agent 01](analysis/grafica/dossier-esiti-varchi.png)
 
 **Squad movement.** Give two agents movement orders beyond a breached wall and the second can take a nearby opening to avoid queuing. They can still share a single passable breach. Agents waiting their turn resume when the opening clears. An unconscious teammate or one on another floor no longer holds the queue. If you change the destination, the planner can look for another crossing on its next available turn, even if the previous search failed.
 
@@ -542,6 +564,8 @@ On launch each preset gets its own generated `config.ini` in `analysis/work/gl/<
 | Ctrl + F7 in the field | Toggle all local squad detours with numbered destinations in `--ambiente` |
 | Ctrl + Shift + F7 in the field | With either guide active, ask the controlled agent to go around the other side of a fire or solid object, or use another breach |
 | Ctrl + Shift + 1–4 in squad view | Ask the numbered agent to change route while keeping control of your current agent |
+| Ctrl + Shift + 9 with a guide active | Preview distance, time and other agents heading for each breach while keeping current orders |
+| Ctrl + Shift + 0 with a guide active | Check one alternative per guided agent and switch only if it saves time without joining a busier breach |
 | Shift + F10 in the field | Toggle the controlled agent’s visor |
 | O or the visor button in Innesti or Moduli during a mission | Toggle the selected agent’s visor |
 | U while on standby in Innesti | Queue or cancel a single pulse |
@@ -598,9 +622,11 @@ The shot tests check 1,280 lighting samples across five materials, including a f
 
 The renderer checks the path of each fragment against static obstacles when it breaks free. It skips the source wall and passable openings. The fragments slow down on the ground and can be lifted by another blast. This is a visual effect. It leaves weapon damage, tactical cover and saved games unchanged. Fragments do not collide with each other or moving characters.
 
-After capturing the three materials, run `./analysis/cattura-impronte.sh --confronto` to make the side-by-side video using FFmpeg with `drawtext` and a monospaced font. The shots use the same frame numbers. The camera may still be moving at the first flash. The [shot tests](analysis/opengl/test-shots.c) exercise 8,320 trajectories with and without heat, including a solid obstacle, a passable opening and the source wall.
+**Compare the same moment on all three surfaces.** In the hidden London test the camera follows the same glide from frame 60 to 110 on every run. Watch the flash at frame 80 while the wall is still moving across the screen, then compare the damage at frames 110, 150 and 190. The camera stops at the first close-up. The game restores your view after each drawing pass. Mission controls, damage and saves stay unchanged.
 
-The [wall check](analysis/verifica-ancora.py) compares the original target with the projected mark and reads its coordinates back from the graphics card at 17 points from frame 80 to 240. A one-pixel error fails the check even while the camera is moving. The final seven samples must also stay at the same screen position. The [clinic run](analysis/opengl/prove/scala-clinica.txt) repeats this check in VGA mode at three resolutions. The readback runs only in the hidden test.
+After capturing the three materials, run `./analysis/cattura-impronte.sh --confronto` to make the side-by-side video using FFmpeg with `drawtext` and a monospaced font. The video samples every second frame. If the terrain still belongs to the previous camera position, the capture waits for the next draw. The stills follow the projected impact point. The game’s initial zoom and street traffic can still vary slightly between takes. The [shot tests](analysis/opengl/test-shots.c) exercise 8,320 trajectories with and without heat, including a solid obstacle, a passable opening and the source wall.
+
+The [wall check](analysis/verifica-ancora.py) compares the original target with the projected mark and reads its coordinates back from the graphics card at 17 points from frame 80 to 240. A one-pixel error fails the check even while the camera is moving. The `--glide` check also verifies camera coordinates at each sample and requires three moving projections followed by one fixed position. The [clinic run](analysis/opengl/prove/scala-clinica.txt) repeats this check in VGA mode at three resolutions. The readback runs only in the hidden test.
 
 Run the following from the repository root after building.
 
@@ -765,9 +791,31 @@ La selezione rimane invariata. Se il posto è vuoto, l’agente è incosciente o
 
 **Leggi l’esito della richiesta.** Per entrambi i comandi guarda sotto i riquadri degli innesti e dell’arma. **IN CODA** indica che l’agente attende una ricerca. **ALTRO LATO** conferma il cambio di lato attorno al fuoco o a un ostacolo solido. **NUOVO VARCO** conferma il cambio di breccia. **VIA INVARIATA** indica che l’agente conserva il percorso attuale.
 
-I numeri confrontano le distanze residue dalla stessa posizione, in unità di mappa (**U**). Nell’esempio il cambio di lato attorno al fuoco lascia invariata la distanza. Attraversare l’altra breccia aggiunge 55 unità. Le misure si riferiscono al momento della scelta. Il tempo di percorrenza dipende anche da macerie, ferite e altri agenti. La linea sottile si accorcia nei 32 turni di simulazione in cui l’esito può restare visibile. La vista di squadra mostra separatamente l’esito di ciascun agente.
+**Quanto tempo guadagni?** Quando l’agente cambia strada, **T** confronta il tempo stimato sul nuovo percorso con quello sul precedente. Le distanze in unità di mappa (**U**) partono dalla stessa posizione. L’agente 02 percorre ancora 1.168 unità, ma evita 256 unità di macerie. **T-7%** indica che dovrebbe impiegare circa il 7% in meno. L’agente 03 passa per un’altra breccia e aggiunge 55 unità al tragitto. **T+4%** indica che impiegherà un po’ di più.
 
-![Quattro esempi di messaggi con ricerca in coda, cambio di lato, varco più lontano e percorso invariato](analysis/grafica/dossier-esiti-percorso.png)
+La stima usa il terreno al momento della ricerca e presume un passo costante, ridotto a tre quarti sulle macerie. **T 0%** indica tempi equivalenti dopo l’arrotondamento. Ferite, code ai varchi e nuovi crolli possono cambiare il tempo effettivo. La barra si accorcia per 32 turni di simulazione. La guida di squadra mostra un esito per agente.
+
+![Quattro esempi con richiesta in coda, cambio di lato più rapido del 7%, altra breccia più lenta del 4% e percorso invariato](analysis/grafica/dossier-esiti-percorso.png)
+
+**Confronta due strade prima di dare l’ordine.** Premi **Ctrl + Maiusc + 9** sulla fila superiore o sul tastierino. Con **Maiusc + F7** confronti le vie dell’agente controllato. Con **Ctrl + F7** confronti quelle della squadra. Gli agenti proseguono sulla strada attuale. Le frecce continuano a indicare la via che stanno seguendo.
+
+**STIMA LATO** confronta i due lati di un incendio o di un ostacolo solido. **STIMA V 0>1** confronta due varchi e conta gli altri agenti diretti verso ciascuno. Nell’esempio il 02 potrebbe risparmiare il 4% del tempo, ma raggiungerebbe il varco del primo agente. Il 03 potrebbe guadagnare il 7% aggirando il fuoco dall’altro lato.
+
+La stima resta visibile fino a 32 turni di simulazione. Per cambiare strada puoi usare **Ctrl + Maiusc + F7** o, nella guida di squadra, **Ctrl + Maiusc + 1–4**. Il nuovo ordine ricalcola il tragitto dalla posizione raggiunta nel frattempo. Una richiesta di stima lascia in coda gli ordini già impartiti.
+
+![Tre stime prima di cambiare strada. Due varchi con un compagno sul passaggio alternativo e un cambio di lato più rapido del 7%](analysis/grafica/dossier-esiti-stima.png)
+
+**Cambia strada solo se risparmi tempo.** Dopo un crollo, premi **Ctrl + Maiusc + 0** sulla fila superiore o sul tastierino. Con la guida singola (**Maiusc + F7**) il comando riguarda l’agente controllato. Con la guida di squadra (**Ctrl + F7**) ciascun agente con una deviazione attiva verso un punto confronta il proprio percorso con un’alternativa. La squadra conserva le destinazioni e la selezione attuale.
+
+Un agente cambia lato o varco solo se **T** mostra un risparmio di almeno l’1% dopo l’arrotondamento. **SCARTATA** indica che ha tenuto la strada attuale. La seconda distanza e **T** descrivono l’alternativa scartata. Nell’esempio il 02 evita un cambio inutile e il 03 evita di allungare il tragitto. Il 04 prende il varco più vicino. Se preferisci una deviazione per evitare il tiro nemico, usa **Ctrl + Maiusc + F7** o **Ctrl + Maiusc + 1–4**. Una richiesta manuale in coda ha la precedenza.
+
+![Confronto dei tempi per quattro agenti. Il primo e il quarto cambiano percorso, gli altri mantengono la via attuale](analysis/grafica/dossier-esiti-tempo.png)
+
+**Tieni liberi i varchi.** Con **Ctrl + Maiusc + 0**, l’agente conserva la strada attuale se il varco più rapido è già sulla rotta di più compagni. **CODA 0>1** significa che nessun altro deve attraversare il suo varco e un compagno deve ancora passare da quello proposto. Nell’esempio il percorso alternativo del 02 richiederebbe il 4% di tempo in meno a strada libera. Il 02 resta sul proprio lato e lascia la breccia più vicina al primo agente.
+
+A parità di compagni conta il tempo. Se due agenti puntano alla stessa breccia, riprova dopo che il primo è passato. Per usare comunque il passaggio condiviso puoi chiedere un cambio manuale, anche dalla guida di squadra con **Ctrl + Maiusc + 2** per il secondo agente.
+
+![Due varchi distinti. Il primo agente rifiuta il percorso più lento, il secondo evita il passaggio già scelto dal primo](analysis/grafica/dossier-esiti-varchi.png)
 
 **Movimento di squadra.** Se ordini a due agenti di superare un muro, il secondo può scegliere una breccia vicina per evitare la coda. Se resta un solo varco praticabile possono condividerlo. Chi aspetta riparte appena si libera il passaggio. Un compagno privo di sensi o su un altro piano non trattiene la fila. Se cambi destinazione, il pianificatore può cercare un altro passaggio al primo turno disponibile anche dopo una ricerca fallita.
 
@@ -1117,6 +1165,8 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Ctrl + F7 sul campo | Mostra o nasconde le deviazioni della squadra con mete numerate in `--ambiente` |
 | Ctrl + Maiusc + F7 sul campo | Con una delle due guide attive, chiedi all’agente controllato di cambiare lato attorno al fuoco o a un ostacolo solido, oppure di cambiare breccia |
 | Ctrl + Maiusc + 1–4 nella guida di squadra | Chiedi all’agente indicato di cambiare percorso mantenendo il controllo di quello attuale |
+| Ctrl + Maiusc + 9 con guida attiva | Confronta distanza, tempo e compagni diretti ai varchi mantenendo gli ordini attuali |
+| Ctrl + Maiusc + 0 con guida attiva | Valuta una deviazione per ciascun agente della guida e seguila solo se più rapida e senza aumentare la coda al varco |
 | Maiusc + F10 sul campo | Alterna visore e vista normale per l’agente controllato |
 | O o pulsante del visore in Innesti o Moduli durante la missione | Alterna visore e vista normale per l’agente selezionato |
 | U in Innesti durante la sospensione | Prenota o annulla un singolo impulso |
@@ -1184,9 +1234,11 @@ Le prove degli spari controllano 1.280 campioni di luce su cinque materiali, com
 
 Al distacco, il motore grafico controlla la traiettoria di ciascun frammento rispetto agli ostacoli statici. Esclude la parete di origine e i passaggi aperti. Le schegge rallentano a terra e una nuova esplosione può risollevarle. L’effetto visivo lascia invariati i danni delle armi, le coperture tattiche e i salvataggi. I frammenti non collidono tra loro o con i personaggi in movimento.
 
-Dopo la cattura dei tre materiali, esegui `./analysis/cattura-impronte.sh --confronto` per generare il video affiancato con FFmpeg, il filtro `drawtext` e un carattere a spaziatura fissa. I colpi corrispondono agli stessi fotogrammi. Al primo lampo la telecamera può essere ancora in movimento. Le [prove degli spari](analysis/opengl/test-shots.c) verificano 8.320 traiettorie con e senza calore, davanti a un ostacolo solido, un varco aperto e la parete di origine.
+**Confronta lo stesso istante sui tre materiali.** Nella prova nascosta di Londra la telecamera segue la stessa traiettoria dal fotogramma 60 al 110 a ogni ripresa. Guarda il lampo al fotogramma 80, mentre la parete si sposta ancora sullo schermo, poi confronta i danni ai fotogrammi 110, 150 e 190. La telecamera si ferma sul primo dettaglio. Al termine di ogni passaggio di disegno il gioco ripristina la visuale. Comandi in missione, danni e salvataggi restano invariati.
 
-Il [controllo della parete](analysis/verifica-ancora.py) confronta la proiezione del bersaglio originale con quella del segno e rilegge le coordinate dalla scheda grafica in 17 istanti dal fotogramma 80 al 240. Basta uno scarto di un pixel per fallire la prova anche con la telecamera in movimento. Negli ultimi sette campioni deve restare fissa anche la posizione sullo schermo. La [prova della clinica](analysis/opengl/prove/scala-clinica.txt) ripete il controllo in modalità VGA alle tre risoluzioni. La rilettura avviene solo nella prova nascosta.
+Dopo la cattura dei tre materiali, esegui `./analysis/cattura-impronte.sh --confronto` per generare il video affiancato con FFmpeg, il filtro `drawtext` e un carattere a spaziatura fissa. Il filmato usa un fotogramma ogni due. Se il terreno corrisponde ancora alla posizione precedente della telecamera, la cattura attende il disegno successivo. I ritagli seguono il punto d’impatto proiettato sullo schermo. Lo zoom iniziale del gioco e il traffico possono variare leggermente fra le riprese. Le [prove degli spari](analysis/opengl/test-shots.c) verificano 8.320 traiettorie con e senza calore, davanti a un ostacolo solido, un varco aperto e la parete di origine.
+
+Il [controllo della parete](analysis/verifica-ancora.py) confronta la proiezione del bersaglio originale con quella del segno e rilegge le coordinate dalla scheda grafica in 17 istanti dal fotogramma 80 al 240. Basta uno scarto di un pixel per fallire la prova anche con la telecamera in movimento. Con `--glide` verifica anche le coordinate della telecamera a ogni campione e richiede tre proiezioni in movimento seguite da una posizione fissa. La [prova della clinica](analysis/opengl/prove/scala-clinica.txt) ripete il controllo in modalità VGA alle tre risoluzioni. La rilettura avviene solo nella prova nascosta.
 
 Dopo una modifica ai sorgenti chiudi il gioco ed esegui `./analysis/compila-gl.sh`. Se mancano materiali o sprite, usa `./analysis/genera-materiali.sh`. Per mappe o lingue mancanti controlla il collegamento `analysis/work/port`. Per errori di collegamento verifica le librerie i386.
 
