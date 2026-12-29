@@ -595,6 +595,41 @@
                 draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
                 CHECK(draft && SDL_SaveBMP(draft,"triage-gruppo.bmp")==0);
                 SDL_FreeSurface(draft);
+                // 02 and 03 cost 2700 together. Only 03 fits today. Do
+                // not bring the healthy but deliberately excluded 04 back.
+                arc_click(SDL_BUTTON_RIGHT,16,328);arc_click(SDL_BUTTON_LEFT,15,328);
+                arc_click(SDL_BUTTON_LEFT,152,347);arc_click(SDL_BUTTON_LEFT,151,348);
+                CHECK(team_excluded==9);
+                arc_key(SDLK_g);CHECK(team_excluded==11 && team_wait_prices().included==1);
+                arc_frame();draw_clinic();
+                draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+                CHECK(draft && SDL_SaveBMP(draft,"triage-ridotto.bmp")==0);
+                SDL_FreeSurface(draft);
+                arc_key(SDLK_g);CHECK(team_excluded==11);
+                arc_key(SDLK_3);arc_key(SDLK_g);CHECK(team_excluded==15);
+                arc_frame();draw_clinic();
+                draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+                CHECK(draft && SDL_SaveBMP(draft,"triage-vuoto.bmp")==0);
+                SDL_FreeSurface(draft);
+                arc_key(SDLK_2);arc_key(SDLK_g);arc_click(SDL_BUTTON_LEFT,16,328);
+                CHECK(team_excluded==13);
+                arc_frame();draw_clinic();
+                draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+                CHECK(draft && SDL_SaveBMP(draft,"triage-incapiente.bmp")==0);
+                SDL_FreeSurface(draft);
+                arc_key(SDLK_3);arc_key(SDLK_RIGHT);arc_key(SDLK_g);
+                CHECK(team_fit_rest==1 && team_excluded==9);
+                arc_key(SDLK_LEFT);arc_key(SDLK_UP);arc_key(SDLK_g);
+                CHECK(team_fit_target==FIT_STRIDE && team_excluded==9);
+                arc_key(SDLK_UP);arc_click(SDL_BUTTON_LEFT,151,347);
+                CHECK(team_fit_target==FIT_DAMAGE && team_excluded==11);
+                arc_key(SDLK_UP);arc_key(SDLK_2);arc_click(SDL_BUTTON_LEFT,16,328);
+                CHECK(team_fit_target==FIT_BOTH && team_excluded==11);
+                arc_key(SDLK_m);CHECK(team_excluded==3);
+                arc_key(SDLK_4);arc_key(SDLK_2);
+                CHECK(team_excluded==9 && !arc_agent && team_focus && team_zero &&
+                      !memcmp(&care_plan,&original,sizeof original) && care_cursor==cursor &&
+                      ingame.Credits==4500 && ingame.Expenditure==physio_spent);
                 arc_key(SDLK_v);CHECK(!team_wait && team_goal(0).agent==2);
                 arc_key(SDLK_v);CHECK(team_excluded==9 && team_wait_prices().total[0][0]==900);
                 arc_click(SDL_BUTTON_LEFT,16,104);arc_key(SDLK_4);CHECK(!team_excluded);
@@ -602,7 +637,7 @@
                 fprintf(stderr,"GL care plan combined=%d bills, one shared budget, exact fits and maximum credits checked\n",combined);
                 // Compare the greedy picker to every subset. Rank first
                 // by agent count, then price, then lower roster numbers.
-                int fits=0;
+                int fits=0,singles=0;
                 for(int sample=0;sample<625;sample++){
                     const int prices[]={-1,0,600,900,1500};
                     const long caps[]={0,599,600,899,900,1499,1500,2100,2147483647L};
@@ -615,22 +650,23 @@
                         q.price[a][0][0]=due[a]%900==0?due[a]:due[a]-600;
                         q.price[a][1][0]=due[a]-q.price[a][0][0];
                     }
-                    for(unsigned k=0;k<SDL_arraysize(caps);k++){
+                    for(int t=0;t<FIT_TARGETS;t++)for(unsigned k=0;k<SDL_arraysize(caps);k++){
                         q.budget=caps[k];
                         int size=-1,cost=0,rank=0;
                         unsigned chosen=0;
                         for(unsigned m=0;m<16;m++)if(!(m&~q.roster)){
                             int n=0,price=0,priority=0;
                             for(int a=0;a<4;a++)if(m&(1u<<a)){
-                                n++;price+=due[a];priority+=8>>a;
+                                n++;priority+=8>>a;
+                                price+=t==FIT_BOTH?due[a]:q.price[a][t-1][0];
                             }
                             if(price>q.budget || n<size)continue;
                             if(n==size && (price>cost || (price==cost && priority<=rank)))continue;
                             size=n;cost=price;rank=priority;chosen=m;
                         }
-                        TeamFit pick=team_affordable(&q,0);
+                        TeamFit pick=team_affordable(&q,0,t,0);
                         CHECK(pick.count==size && pick.excluded==(q.roster^chosen));
-                        fits++;
+                        if(t==FIT_BOTH)fits++;else singles++;
                     }
                 }
                 arc_click(SDL_BUTTON_RIGHT,162,328);arc_click(SDL_BUTTON_LEFT,298,347);
@@ -643,7 +679,7 @@
                 SDL_FreeSurface(draft);
                 // Cumulative prices in ascending order, including free patients.
                 const long budgets[]={0,599,600,899,900,1199,1200,1499,1500,2699,2700,3299,3300,6299,6300};
-                int scenarios=0;
+                int scenarios=0,trims=0;
                 for(unsigned k=0;k<SDL_arraysize(budgets);k++){
                     long cap=budgets[k];
                     TeamWait sample=all;
@@ -651,9 +687,27 @@
                     const unsigned skip[]={cap<900?7:cap<2700?3:cap<6300?1:0,
                         cap<1200?3:cap<3300?1:0,cap<600?3:cap<1200?2:0};
                     for(int j=0;j<3;j++){
-                        TeamFit pick=team_affordable(&sample,j);
+                        TeamFit pick=team_affordable(&sample,j,FIT_BOTH,0);
                         CHECK(pick.excluded==skip[j] && pick.count==(skip[j]==7?1:skip[j]==3?2:skip[j]?3:4));
                         scenarios++;
+                        for(int t=0;t<FIT_TARGETS;t++)for(unsigned omit=0;omit<16;omit++){
+                            int best=-1,cheapest=0,rank=0;
+                            unsigned chosen=0;
+                            for(unsigned m=0;m<16;m++)if(!(m&omit)){
+                                int n=0,cost=0,priority=0;
+                                for(int a=0;a<4;a++)if(m&(1u<<a)){
+                                    int walk=sample.price[a][0][j],hit=sample.price[a][1][j];
+                                    cost+=t==FIT_BOTH?walk+hit:t==FIT_STRIDE?walk:hit;
+                                    priority+=8>>a;n++;
+                                }
+                                if(cost>cap || n<best)continue;
+                                if(n==best && (cost>cheapest || (cost==cheapest && priority<=rank)))continue;
+                                best=n;cheapest=cost;rank=priority;chosen=m;
+                            }
+                            TeamFit subset=team_affordable(&sample,j,t,omit);
+                            CHECK(subset.count==best && subset.excluded==(15u^chosen));
+                            trims++;
+                        }
                     }
                 }
                 CHECK(!team_fit_rest && team_excluded==3);
@@ -676,6 +730,49 @@
                 arc_key(SDLK_LEFT);CHECK(team_fit_rest==2);
                 arc_click(SDL_BUTTON_LEFT,301,323);CHECK(!team_fit_rest && !team_excluded);
                 fprintf(stderr,"GL care plan scenarios=%d budgets, preview, wrap, retention and selection checked\n",scenarios);
+                fprintf(stderr,"GL care plan trim=%d groups and caps, three goals, three scenarios, mouse and keyboard checked\n",trims);
+                // Choosing a target only previews the group. M starts from
+                // all occupied slots even if a different filter was active.
+                CHECK(team_fit_target==FIT_BOTH && !team_excluded);
+                arc_key(SDLK_UP);CHECK(team_fit_target==FIT_STRIDE && !team_excluded);
+                arc_key(SDLK_m);CHECK(team_excluded==1 && team_wait_prices().total[0][0]==900);
+                arc_frame();draw_clinic();
+                draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+                CHECK(draft && SDL_SaveBMP(draft,"triage-passo-max.bmp")==0);
+                SDL_FreeSurface(draft);
+                arc_key(SDLK_v);arc_key(SDLK_v);
+                CHECK(team_fit_target==FIT_STRIDE && !team_fit_rest && team_excluded==1);
+                arc_key(SDLK_UP);CHECK(team_fit_target==FIT_DAMAGE && team_excluded==1);
+                arc_click(SDL_BUTTON_LEFT,297,347);CHECK(team_excluded==2 && !team_wait_prices().total[1][0]);
+                arc_key(SDLK_RIGHT);CHECK(team_fit_rest==1 && team_fit_target==FIT_DAMAGE && team_excluded==2);
+                arc_key(SDLK_m);CHECK(!team_excluded && team_wait_prices().total[1][1]==1200);
+                arc_frame();draw_clinic();
+                draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+                CHECK(draft && SDL_SaveBMP(draft,"triage-danno-max.bmp")==0);
+                SDL_FreeSurface(draft);
+                arc_key(SDLK_UP);CHECK(team_fit_target==FIT_BOTH);
+                arc_key(SDLK_DOWN);CHECK(team_fit_target==FIT_DAMAGE);
+                arc_key(SDLK_DOWN);CHECK(team_fit_target==FIT_STRIDE);
+                arc_key(SDLK_DOWN);CHECK(team_fit_target==FIT_BOTH);
+                arc_click(SDL_BUTTON_RIGHT,150,264);arc_click(SDL_BUTTON_LEFT,149,264);
+                arc_click(SDL_BUTTON_LEFT,378,292);arc_click(SDL_BUTTON_LEFT,392,293);
+                CHECK(team_fit_target==FIT_BOTH && team_fit_rest==1);
+                const unsigned expected_masks[2][3]={{1,1,0},{2,0,0}};
+                for(int i=0;i<2;i++)for(int j=0;j<3;j++){
+                    int x=150+242*i+76*j;
+                    arc_key(SDLK_0);arc_key(SDLK_4);
+                    arc_click(SDL_BUTTON_LEFT,x,264);
+                    CHECK(team_fit_rest==j && team_fit_target==FIT_STRIDE+i && team_excluded==8);
+                    arc_key(SDLK_m);CHECK(team_excluded==expected_masks[i][j]);
+                    arc_click(SDL_BUTTON_LEFT,146,310);
+                    CHECK(team_fit_target==FIT_BOTH && !team_fit_rest);
+                    arc_click(SDL_BUTTON_LEFT,x+75,292);
+                    CHECK(team_fit_target==FIT_STRIDE+i && team_fit_rest==j && team_excluded==expected_masks[i][j]);
+                }
+                arc_click(SDL_BUTTON_LEFT,301,323);
+                CHECK(!team_fit_rest && team_fit_target==FIT_BOTH && !team_excluded &&
+                      ingame.Credits==4500 && !memcmp(&care_plan,&original,sizeof original) && care_cursor==cursor);
+                fprintf(stderr,"GL care plan single=%d budgets, stride and damage, six tiles, preview and retention checked\n",singles);
                 arc_key(SDLK_0);arc_click(SDL_BUTTON_LEFT,162,328);CHECK(team_excluded==3);
                 arc_key(SDLK_0);arc_click(SDL_BUTTON_LEFT,297,347);CHECK(team_excluded==3);
                 arc_key(SDLK_1);arc_key(SDLK_v);arc_key(SDLK_m);
@@ -685,7 +782,7 @@
                 fprintf(stderr,"GL care plan fit=%d rosters and caps, free slots, ties, mouse and keyboard checked\n",fits);
                 arc_key(SDLK_3);arc_key(SDLK_5);arc_key(SDLK_LEFT);arc_key(SDLK_RIGHT);arc_key(SDLK_9);arc_key(SDLK_RETURN);
                 arc_click(SDL_BUTTON_LEFT,146,184);arc_click(SDL_BUTTON_LEFT,16,305);
-                arc_click(SDL_BUTTON_LEFT,16,328);arc_click(SDL_BUTTON_LEFT,76,266);
+                arc_click(SDL_BUTTON_LEFT,152,328);arc_click(SDL_BUTTON_LEFT,76,266);
                 CHECK(team_wait && team_excluded==4 && team_focus && team_zero && !team_limit && clinic_board &&
                       !memcmp(&care_plan,&original,sizeof original) && care_cursor==cursor &&
                       ingame.Credits==4500 && ingame.Expenditure==physio_spent);
@@ -845,11 +942,11 @@
             CHECK(clinic_board && team_page==TEAM_OPTIONS && team_offer(1,1).agent<0);
             arc_key(SDLK_v);arc_key(SDLK_2);arc_click(SDL_BUTTON_LEFT,16,184);
             CHECK(!team_excluded && team_wait_prices().included==1 && team_wait_prices().occupied==1);
-            arc_key(SDLK_1);CHECK(team_excluded==1 && !team_wait_prices().included);
+            arc_key(SDLK_1);arc_key(SDLK_g);CHECK(team_excluded==1 && !team_wait_prices().included);
             arc_key(SDLK_m);CHECK(!(team_excluded&~1u) && team_wait_prices().occupied==1);
-            arc_key(SDLK_LEFT);CHECK(team_fit_rest==2);
+            arc_key(SDLK_LEFT);arc_key(SDLK_DOWN);CHECK(team_fit_rest==2 && team_fit_target==FIT_DAMAGE);
             arc_key(SDLK_8);
-            CHECK(!team_excluded && !team_wait && !team_fit_rest);
+            CHECK(!team_excluded && !team_wait && !team_fit_rest && team_fit_target==FIT_BOTH);
             cryo_agents.NumAgents=2;
             arc_key(SDLK_7);CHECK(!team_care_estimate(2,1).cost);
             arc_key(SDLK_3);arc_click(SDL_BUTTON_LEFT,16,184);

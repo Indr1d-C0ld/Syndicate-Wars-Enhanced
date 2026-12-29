@@ -180,12 +180,14 @@ static int team_page,team_focus,team_limit,team_zero,team_wait;
 // This mask filters only the forecast. It survives V to allow a budget
 // change, but never follows the player out of this comparison.
 static unsigned team_excluded;
-static int team_fit_rest;
+enum { FIT_BOTH, FIT_STRIDE, FIT_DAMAGE, FIT_TARGETS };
+static int team_fit_rest,team_fit_target;
 static void team_show(int page){
     team_page=team_page==page?TEAM_INJURIES:page;
     team_focus=team_limit=team_zero=team_wait=0;
     team_excluded=0;
     team_fit_rest=0;
+    team_fit_target=FIT_BOTH;
 }
 static int team_care_available(void){
     return arc_active() && ingame.DisplayMode==DpM_PURPLEMNU && screentype==SCRT_CRYO;
@@ -299,10 +301,12 @@ static const SDL_Rect team_objective={16,328,132,20};
 static const SDL_Rect team_wait_button={402,328,94,20};
 static const SDL_Rect team_all_button={306,328,88,20};
 static const SDL_Rect team_fit_button={162,328,136,20};
-static SDL_Rect team_scenario(int rest){
-    return (SDL_Rect){146+161*rest,310,156,14};
+static const SDL_Rect team_trim_button={16,328,136,20};
+static SDL_Rect team_scenario(int target,int rest){
+    if(target==FIT_BOTH)return (SDL_Rect){146+161*rest,310,156,14};
+    return (SDL_Rect){150+242*(target-FIT_STRIDE)+76*rest,264,76,29};
 }
-static void team_fit_apply(void);
+static void team_fit_apply(int trim);
 static void team_wait_toggle(int a){
     if(!clinic_board || !team_wait || !team_care_available())return;
     if(a<0)team_excluded=0;
@@ -328,10 +332,11 @@ static void team_care_click(int button,SDL_Point mouse){
         if(SDL_PointInRect(&mouse,&team_wait_button)){team_wait=!team_wait;return;}
         if(team_wait){
             if(SDL_PointInRect(&mouse,&team_all_button)){team_wait_toggle(-1);return;}
-            if(SDL_PointInRect(&mouse,&team_fit_button)){team_fit_apply();return;}
-            for(int j=0;j<3;j++){
-                SDL_Rect tile=team_scenario(j);
-                if(SDL_PointInRect(&mouse,&tile)){team_fit_rest=j;return;}
+            if(SDL_PointInRect(&mouse,&team_trim_button)){team_fit_apply(1);return;}
+            if(SDL_PointInRect(&mouse,&team_fit_button)){team_fit_apply(0);return;}
+            for(int t=0;t<FIT_TARGETS;t++)for(int j=0;j<3;j++){
+                SDL_Rect tile=team_scenario(t,j);
+                if(SDL_PointInRect(&mouse,&tile)){team_fit_target=t;team_fit_rest=j;return;}
             }
             for(int a=0;a<4;a++){
                 SDL_Rect name=team_cell(a,-1);
@@ -396,15 +401,17 @@ static TeamBill team_wait_both(const TeamWait *q,int rest){
 }
 // Every agent counts once. Taking the cheapest complete recoveries
 // first maximises headcount at minimum cost. Equal prices keep HUD order.
-// Always start from the occupied slots, even after a manual exclusion.
+// M considers everyone. G only searches within the current selection.
 typedef struct {unsigned excluded;int count;} TeamFit;
-static TeamFit team_affordable(const TeamWait *q,int rest){
+static TeamFit team_affordable(const TeamWait *q,int rest,int target,unsigned skip){
     TeamFit fit={q->roster,0};
     long left=SDL_max(0L,q->budget);
     while(fit.excluded){
         int next=-1,price=0;
-        for(int a=0;a<4;a++)if(fit.excluded&(1u<<a)){
-            int cost=q->price[a][0][rest]+q->price[a][1][rest];
+        for(int a=0;a<4;a++)if((fit.excluded&~skip)&(1u<<a)){
+            int cost=0;
+            if(target!=FIT_DAMAGE)cost+=q->price[a][0][rest];
+            if(target!=FIT_STRIDE)cost+=q->price[a][1][rest];
             if(next<0 || cost<price){next=a;price=cost;}
         }
         if(next<0 || price>left)break;
@@ -414,10 +421,12 @@ static TeamFit team_affordable(const TeamWait *q,int rest){
     }
     return fit;
 }
-static void team_fit_apply(void){
+static void team_fit_apply(int trim){
     if(!clinic_board || !team_wait || !team_care_available())return;
     TeamWait q=team_wait_prices();
-    team_excluded=team_affordable(&q,team_fit_rest).excluded;
+    TeamFit fit=team_affordable(&q,team_fit_rest,team_fit_target,trim?team_excluded:0);
+    // Keep the manual group for comparison if nobody qualifies.
+    if(!trim || (fit.count && fit.count<q.included))team_excluded=fit.excluded;
 }
 static void draw_team_wait(int a,const TeamWait *q){
     for(int i=0;i<2;i++){
@@ -486,7 +495,8 @@ static void draw_team_care(void){
     ink(team_back.x,team_back.y,team_back.w,team_back.h,166);
     edge(team_back.x,team_back.y,team_back.w,team_back.h,174);
     label(541,58,1,15,"D  INDIETRO");
-    label(23,87,1,45,"AGENTE");
+    if(team_wait)label(21,87,1,143,"1-4 O CLIC SUL NOME");
+    else label(23,87,1,45,"AGENTE");
     if(options){
         SDL_Rect r=team_wait_button;
         ink(r.x,r.y,r.w,r.h,team_wait?166:20);edge(r.x,r.y,r.w,r.h,team_wait?174:43);
@@ -577,7 +587,8 @@ static void draw_team_care(void){
         for(int i=0;i<2;i++){
             ink(146+242*i,264,236,29,20);
             for(int j=0;j<3;j++){
-                int x=154+242*i+76*j,cost=wait.total[i][j];
+                SDL_Rect tile=team_scenario(FIT_STRIDE+i,j);
+                int x=tile.x+4,cost=wait.total[i][j];
                 long long balance=(long long)wait.budget-cost;
                 label(x,269,1,254,"%5d",cost);
                 label(x,281,1,balance<0?222:142,"%+5lld",balance);
@@ -592,28 +603,41 @@ static void draw_team_care(void){
         const char *scenario[]={"OGGI","VITTORIA","SUPPORTO"};
         for(int j=0;j<3;j++){
             TeamBill bill=team_wait_both(&wait,j);
-            SDL_Rect tile=team_scenario(j);
+            SDL_Rect tile=team_scenario(FIT_BOTH,j);
             int x=tile.x+4;
             ink(tile.x,tile.y,tile.w,tile.h,20);
-            if(j==team_fit_rest)edge(tile.x,tile.y,tile.w,tile.h,174);
             label(x,313,1,15,"%s",scenario[j]);
             label(x+51,313,1,254,"%5d",bill.cost);
             label(x+86,313,1,bill.balance<0?222:142,"%+5lld",bill.balance);
         }
-        label(17,334,1,15,"1 - 4 O CLIC SUL NOME");
-        TeamFit fit=team_affordable(&wait,team_fit_rest);
+        SDL_Rect target=team_scenario(team_fit_target,team_fit_rest);
+        edge(target.x,target.y,target.w,target.h,174);
+        TeamFit group=team_affordable(&wait,team_fit_rest,team_fit_target,team_excluded);
+        SDL_Rect trim=team_trim_button;
+        int reduce=group.count && group.count<wait.included;
+        ink(trim.x,trim.y,trim.w,trim.h,reduce?20:33);
+        edge(trim.x,trim.y,trim.w,trim.h,reduce?43:36);
+        if(!wait.included)label(trim.x+20,trim.y+6,1,45,"G  GRUPPO VUOTO");
+        else if(!group.count)label(trim.x+20,trim.y+6,1,222,"G  FUORI BUDGET");
+        else label(trim.x+20,trim.y+6,1,reduce?142:45,reduce?"G  RIDUCI A %d/%d":"G  GRUPPO OK %d/%d",
+                   group.count,wait.included);
+        TeamFit fit=team_affordable(&wait,team_fit_rest,team_fit_target,0);
         SDL_Rect pick=team_fit_button;
         int selected=fit.excluded==(team_excluded&wait.roster);
         ink(pick.x,pick.y,pick.w,pick.h,selected?166:20);
         edge(pick.x,pick.y,pick.w,pick.h,selected?174:43);
-        const char *goal=team_fit_rest?scenario[team_fit_rest]:"MAX OGGI";
-        label(pick.x+14,pick.y+6,1,selected?15:142,"M  %s %d SU %d",goal,fit.count,wait.occupied);
+        if(team_fit_target==FIT_BOTH)
+            label(pick.x+14,pick.y+6,1,selected?15:142,"M  %s %d SU %d",
+                  team_fit_rest?scenario[team_fit_rest]:"MAX OGGI",fit.count,wait.occupied);
+        else
+            label(pick.x+(team_fit_rest?8:20),pick.y+6,1,selected?15:142,"M %s %s %d/%d",
+                  team_fit_target==FIT_STRIDE?"PASSO":"DANNO",scenario[team_fit_rest],fit.count,wait.occupied);
         SDL_Rect all=team_all_button;
         int filtered=wait.included<wait.occupied;
         ink(all.x,all.y,all.w,all.h,filtered?20:33);
         edge(all.x,all.y,all.w,all.h,filtered?43:36);
         label(all.x+16,all.y+6,1,filtered?142:45,"0  TUTTI");
-        label(17,350,1,143,"FRECCE O CLIC  SCENARIO   STIMA SENZA NUOVE FERITE   SUPPORTO  VETERANO SCHIERATO E SOPRAVVISSUTO");
+        label(17,350,1,143,"FRECCE O CLIC SUI TOTALI   STIMA SENZA NUOVE FERITE   SUPPORTO  VETERANO SCHIERATO E SOPRAVVISSUTO");
         return;
     }
     if(options){

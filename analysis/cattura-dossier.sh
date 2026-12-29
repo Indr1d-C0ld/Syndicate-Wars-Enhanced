@@ -86,7 +86,12 @@ ffmpeg -y -loglevel error -i "$dir/triage-massimo.bmp" -frames:v 1 grafica/dossi
 grep -q '^GL care plan scenarios=45 ' "$log"
 ffmpeg -y -loglevel error -i "$dir/triage-vittoria-max.bmp" -frames:v 1 grafica/dossier-triage-vittoria-max.png
 ffmpeg -y -loglevel error -i "$dir/triage-supporto-max.bmp" -frames:v 1 grafica/dossier-triage-supporto-max.png
+grep -q '^GL care plan single=11250 ' "$log"
+ffmpeg -y -loglevel error -i "$dir/triage-passo-max.bmp" -frames:v 1 grafica/dossier-triage-passo-max.png
+ffmpeg -y -loglevel error -i "$dir/triage-danno-max.bmp" -frames:v 1 grafica/dossier-triage-danno-max.png
 ffmpeg -y -loglevel error -i "$dir/triage-gruppo.bmp" -frames:v 1 grafica/dossier-triage-gruppo.png
+grep -q '^GL care plan trim=2160 ' "$log"
+ffmpeg -y -loglevel error -i "$dir/triage-ridotto.bmp" -frames:v 1 grafica/dossier-triage-ridotto.png
 ffmpeg -y -loglevel error -i "$dir/triage-attesa.bmp" -frames:v 1 grafica/dossier-triage-attesa.png
 ffmpeg -y -loglevel error -i "$dir/triage-saldo.bmp" -frames:v 1 grafica/dossier-triage-saldo.png
 ffmpeg -y -loglevel error -i "$dir/triage-zero.bmp" -frames:v 1 grafica/dossier-triage-zero.png

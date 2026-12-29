@@ -234,8 +234,10 @@ static void arc_key(SDL_Keycode k){
         else if(team_page==TEAM_OPTIONS && k==SDLK_v)team_wait=!team_wait;
         else if(team_wait){
             if(k==SDLK_0 || k==SDLK_KP_0)team_wait_toggle(-1);
-            else if(k==SDLK_m)team_fit_apply();
+            else if(k==SDLK_m || k==SDLK_g)team_fit_apply(k==SDLK_g);
             else if(k==SDLK_LEFT || k==SDLK_RIGHT)team_fit_rest=(team_fit_rest+(k==SDLK_RIGHT?1:2))%3;
+            else if(k==SDLK_UP || k==SDLK_DOWN)
+                team_fit_target=(team_fit_target+(k==SDLK_UP?1:FIT_TARGETS-1))%FIT_TARGETS;
             else if(k>=SDLK_1 && k<=SDLK_4)team_wait_toggle(k-SDLK_1);
             else if(k>=SDLK_KP_1 && k<=SDLK_KP_4)team_wait_toggle(k-SDLK_KP_1);
         }
