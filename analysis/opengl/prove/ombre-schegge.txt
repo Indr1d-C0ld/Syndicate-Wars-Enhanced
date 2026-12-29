@@ -1,0 +1,32 @@
+./analysis/verifica-spari.sh
+PASS 8120 shard shadows, contact, lift, settling, clipping, relaunch and reserved capacity
+PASS 1280 shard lighting samples, two faces, camera wrap, incandescence and landing
+PASS 8320 shard paths, 8093 blocked, five materials, hot and cold, rebound, slide and rest
+./analysis/cattura-impronte.sh
+1280x720 vetro
+GL facets material=vetro samples=11 reflective=75 bright=7
+GL wall samples=17 projections=4 gpu_mismatches=0 drift=0
+GL shard contacts samples=15 bursts=4 changed=7859 outside=0
+1280x720 cemento
+GL facets material=cemento samples=11 reflective=0 bright=0
+GL wall samples=17 projections=4 gpu_mismatches=0 drift=0
+GL shard contacts samples=15 bursts=4 changed=6728 outside=0
+1280x720 metallo
+GL facets material=metallo samples=11 reflective=75 bright=16
+GL wall samples=17 projections=4 gpu_mismatches=0 drift=0
+GL shard contacts samples=15 bursts=4 changed=8522 outside=0
+SWFX_VGA_TEST=1 SWFX_VGA_CAPTURE=1 ./analysis/verifica-gl.sh 960x540 impronte
+GL wall samples=17 projections=4 gpu_mismatches=0 drift=0
+GL shard contacts samples=14 bursts=4 changed=5177 outside=0
+GL VGA frame=240 changed=435457 colors=136 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+SWFX_VGA_TEST=1 SWFX_VGA_CAPTURE=1 ./analysis/verifica-gl.sh 1280x720 impronte
+GL wall samples=17 projections=4 gpu_mismatches=0 drift=0
+GL shard contacts samples=15 bursts=4 changed=9429 outside=0
+GL VGA frame=240 changed=788018 colors=144 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+SWFX_VGA_TEST=1 SWFX_VGA_CAPTURE=1 ./analysis/verifica-gl.sh 1920x1080 impronte
+GL wall samples=17 projections=4 gpu_mismatches=0 drift=0
+GL shard contacts samples=15 bursts=4 changed=17786 outside=0
+GL VGA frame=240 changed=1801681 colors=147 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600

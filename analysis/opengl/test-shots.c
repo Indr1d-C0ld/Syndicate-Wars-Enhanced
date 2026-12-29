@@ -9,6 +9,41 @@ struct ColVect *game_col_vects=obstacles;
 struct ColVectList *game_col_vects_list=links;
 ushort next_col_vect=2,next_vects_list=2;
 int alt_at_point(short x,short z){return 0;}
+static void test_shard_shadows(void){
+    int w=hi_w,h=hi_h,samples=0;
+    hi_w=960;hi_h=540;
+    for(int r=1;r<=8;r++)for(int age=0;age<=6;age++){
+        float alpha=1,width=0;
+        for(int lift=0;lift<=144;lift++){
+            shadow_pending=0;
+            shard_footprint(210,330,r,lift,age);
+            float expected=.64f*(144-lift)*(144-lift)/(144*144)*(6-age)/6;
+            assert(shadow_pending==(expected>=.01f));
+            if(shadow_pending){
+                Billboard *b=shard_shadows;
+                assert(fabsf(b->color[3]-expected)<.00001f && b->color[3]<=alpha);
+                assert(b->xywh[0]==210 && b->xywh[1]==330 && b->xywh[2]>=width);
+                assert(!b->xywh[3] && b->effect[0]==CONTACT && !b->effect[1] &&
+                       b->effect[2]>=1 && b->effect[2]<b->xywh[2] && b->effect[3]==-1);
+                width=b->xywh[2];alpha=b->color[3];
+            }
+            samples++;
+        }
+    }
+    shard_footprint(-15,30,1,0,0);shard_footprint(100,560,2,0,0);
+    shard_footprint(100,50,0,0,0);assert(!shadow_pending);
+    for(int i=0;i<64;i++)shard_footprint(37+i,220,1,0,-1);
+    assert(shadow_pending==48 && shard_shadows[0].color[3]==.64f);
+    optical_count[CONTACT]=191;
+    optical[CONTACT][190].xywh[0]=555;
+    finish_shadows();
+    assert(shadow_added==1 && optical_count[CONTACT]==192);
+    assert(optical[CONTACT][190].xywh[0]==555 && optical[CONTACT][191].xywh[0]==37);
+    finish_shadows();assert(!shadow_added && optical_count[CONTACT]==192);
+    shadow_pending=optical_count[CONTACT]=0;
+    hi_w=w;hi_h=h;
+    printf("PASS %d shard shadows, contact, lift, settling, clipping, relaunch and reserved capacity\n",samples);
+}
 static void test_shards(void){
     int samples=0;
     for(int kind=W_GLASS;kind<=W_BOARD;kind++){
@@ -265,6 +300,7 @@ static void test_cover(void){
     puts("PASS selective breaches, angle, residual energy, shards, rotating armour, collision samples and reset");
 }
 int main(void){
+    test_shard_shadows();
     test_shards();
     test_cover();
     float age[3];

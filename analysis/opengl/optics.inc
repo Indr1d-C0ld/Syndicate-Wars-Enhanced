@@ -11,6 +11,37 @@ static int optical_count[OPTICAL_LAYERS],optic_test,optic_map,optic_mission;
 static GLuint optic_program,scene_copy;
 static int copy_w,copy_h,action_test,weather_test;
 #include "ocular.inc"
+// Keep short contact shadows out of the particle and tactical guide pools.
+// The CONTACT shader clips both axes to visible ground, behind the actors.
+static Billboard shard_shadows[48];
+static int shadow_pending,shadow_added;
+static void shard_footprint(float x,float y,float radius,float height,float age){
+    if(shadow_pending>=(int)SDL_arraysize(shard_shadows) || radius<=0)return;
+    float lift=SDL_clamp(height/144.f,0.f,1.f);
+    float fade=1-SDL_clamp(age/6.f,0.f,1.f);
+    float opacity=.64f*(1-lift)*(1-lift)*fade;
+    if(opacity<.01f)return;
+    float a=SDL_max(1.7f,radius*1.48f)*(1+.75f*lift);
+    float b=SDL_max(1.12f,.58f*a);
+    if(x+a<0 || y+b<0 || x-a>=hi_w || y-b>=hi_h)return;
+    shard_shadows[shadow_pending++]=(Billboard){{x,y,a,0},{.035f,.023f,.047f,opacity},{CONTACT,0,b,-1}};
+}
+static void shard_contact(PanelPoint p,float ground,float size,float settled){
+    if(!optic_program || p.y-ground>=144 || settled>=6 ||
+       shadow_pending>=(int)SDL_arraysize(shard_shadows))return;
+    // The chip sits three units above the receiving surface at rest.
+    float height=p.y-ground;
+    p.y=ground-3;
+    struct ShEnginePoint foot=project_piece(p);
+    shard_footprint(foot.X,foot.Y,size,height,settled);
+}
+static void finish_shadows(void){
+    // Larger objects and structural rubble have first claim on this layer.
+    int n=optical_count[CONTACT];
+    shadow_added=SDL_min(shadow_pending,(int)SDL_arraysize(optical[CONTACT])-n);
+    if(shadow_added)memcpy(optical[CONTACT]+n,shard_shadows,shadow_added*sizeof *shard_shadows);
+    optical_count[CONTACT]+=shadow_added;
+}
 static const char *optic_fragment=
 "#version 330 core\n"
 "uniform usampler2D overlay,geometry,visibility,people,outlines;"
@@ -310,8 +341,11 @@ static void optics_draw(int w,int h,int check){
     sampler(optic_program,"shaped",actors_active && shape_on && (shape_count || civil_count || car_count));
     glEnable(GL_BLEND);
     size_t bytes=(size_t)w*h*4;
-    Uint8 *old=check && (weather_test || flash_test || optic_test || action_test || room_test)?malloc(bytes):NULL,*now=old?malloc(bytes):NULL;
-    if(now)glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,old);
+    int sample=scar_test && !breach_test && frames%10==0 && shadow_added &&
+               optical_count[CONTACT]==shadow_added;
+    int inspect=check && (weather_test || flash_test || optic_test || action_test || room_test);
+    Uint8 *old=(inspect || sample)?malloc(bytes):NULL,*now=old?malloc(bytes):NULL;
+    if(now && inspect)glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,old);
     for(int k=0;k<OPTICAL_LAYERS;k++){
         if(!optical_count[k])continue;
         if(k==THERMAL || (k==WAVE && !optical_count[THERMAL])){
@@ -323,12 +357,13 @@ static void optics_draw(int w,int h,int check){
             glCopyTexSubImage2D(GL_TEXTURE_2D,0,0,0,0,0,w,h);
         }
         glBlendFuncSeparate(GL_SRC_ALPHA,(k==REFLECTION || k==SHAFT || k==GLOW)?GL_ONE:GL_ONE_MINUS_SRC_ALPHA,GL_ZERO,GL_ONE);
+        if(now && sample && !inspect && k==CONTACT)glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,old);
         for(int i=0;i<optical_count[k];i+=64){
             int n=SDL_min(64,optical_count[k]-i);
             glUniform4fv(glGetUniformLocation(optic_program,"data[0]"),n*3,optical[k][i].xywh);
             glDrawArrays(GL_TRIANGLES,0,n*6);
         }
-        if(now){
+        if(now && (inspect || (sample && k==CONTACT))){
             glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,now);
             unsigned changed=0,invalid=0;
             for(int y=0;y<h;y++)for(int x=0;x<w;x++){
@@ -339,7 +374,9 @@ static void optics_draw(int w,int h,int check){
                    (actors_active && actors[y*w+x].layer) ||
                    (actors_active && shape_on && (shape_count || civil_count || car_count) && shapes[y*w+x].pose))invalid++;
             }
-            fprintf(stderr,"GL optics frame=%d layer=%d count=%d changed=%u outside=%u\n",frames,k,optical_count[k],changed,invalid);
+            if(sample && k==CONTACT)
+                fprintf(stderr,"GL shard shadows frame=%d count=%d pixels=%u outside=%u\n",frames,shadow_added,changed,invalid);
+            if(inspect)fprintf(stderr,"GL optics frame=%d layer=%d count=%d changed=%u outside=%u\n",frames,k,optical_count[k],changed,invalid);
             Uint8 *tmp=old;old=now;now=tmp;
         }
     }

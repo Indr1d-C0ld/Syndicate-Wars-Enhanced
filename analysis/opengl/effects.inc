@@ -22,7 +22,7 @@ static int guide_report(int,RouteReport *);
 static int guide_key(const SDL_KeyboardEvent *key);
 static void draw_route_guide(void);
 static void report_guide(void);
-static int guide_count;
+static int guide_count,guide_dots;
 static void report_scars(void);
 static void frontage_report(void);
 static int frontage_test;
@@ -96,9 +96,18 @@ static const char *plume_fragment=
 "uint d=texelFetch(geometry,2*p,0).g;"
 "if(d>1u && params.w>float(d)+2.)discard;"
 "float r=length(uv);float alpha=paint.a;vec3 c=paint.rgb;int kind=int(params.x);"
-"if(((kind>=33 && kind<=36)||kind==42||kind==43) && maskedCases && (texelFetch(occupants,p,0).b&128u)!=0u)discard;"
+"if(((kind>=33 && kind<=36)||kind==42||kind==43||kind==44) && maskedCases && (texelFetch(occupants,p,0).b&128u)!=0u)discard;"
+// Keep preview dots on visible roads. Amber rings announce slower
+// ground, solid amber discs sit on it. Keep the two legible in grayscale.
+"if(kind==44){if((d!=1u && d!=255u) || (texelFetch(visibility,ivec2(p.x/8,p.y),0).r & (1u<<uint(p.x&7)))==0u)discard;"
+"float aa=clamp(.55*fwidth(r),.05,.2);"
+"float edge=params.z>0.?.70:.52;"
+"float ink=1.-smoothstep(edge-aa,edge+aa,r);"
+"if(params.z==1.)ink*=smoothstep(.36-aa,.36+aa,r);"
+"c=mix(vec3(.01,.03,.08),c,ink);"
+"alpha*=1.-smoothstep(.93-aa,.93+aa,r);}"
 // Each numbered squad destination occupies just one masked billboard.
-"if(kind==43 && params.z>0.){ivec2 cell=ivec2(floor(uv*5.+vec2(1.5,2.5)));"
+"else if(kind==43 && params.z>0.){ivec2 cell=ivec2(floor(uv*5.+vec2(1.5,2.5)));"
 "bool digit=cell.x>=0 && cell.x<3 && cell.y>=0 && cell.y<5 && ((int(params.z)>>(3*cell.y+cell.x))&1)==1;"
 "float aa=.55*fwidth(r);float border=1.-smoothstep(.085-aa,.085+aa,abs(r-.79));"
 "c=digit?vec3(1.):mix(vec3(.015,.05,.11),c,border);alpha*=1.-smoothstep(.96-aa,.96+aa,r);}"
@@ -522,7 +531,7 @@ static void muzzle_flash(GunDraw *g,int look,Uint32 dt,float fade,unsigned seed)
 // Hidden vehicle preview only. Retain the actual flame anchor across redraws.
 static struct {int x,y,height;} fire_probe;
 static void prepare_fx(void){
-    guide_count=0;
+    guide_count=guide_dots=0;
     fire_probe.height=0;
     memset(&fracture_stats,0,sizeof fracture_stats);
     memset(&spent,0,sizeof spent);
@@ -532,6 +541,7 @@ static void prepare_fx(void){
     memset(&aftermath,0,sizeof aftermath);
     memset(&dynamics,0,sizeof dynamics);
     memset(optical_count,0,sizeof optical_count);
+    shadow_pending=shadow_added=0;
     if(!fx_active || !hi_ready)return;
     static Uint8 buildings[THINGS_LIMIT];
     int reset=optic_map!=current_map || optic_mission!=ingame.CurrentMission || render_anim_turn<fx_time;
@@ -757,6 +767,7 @@ static void prepare_fx(void){
         fx_at(FLASH_FX,hi_w*.28f,hi_h*.6f,scale,.15f+phase*.55f,64);
     }
     if(smoke_trails.count)lingering_smoke();
+    finish_shadows();
     // Let the guide use only spare instances, after all physical effects.
     int start_guide=fx_count;
     draw_route_guide();
@@ -889,7 +900,30 @@ static void draw_fx(int w,int h,int check){
             glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,base);
         }
         glUniform4fv(glGetUniformLocation(plume_program,"data[0]"),guide_count*3,motes[physical].xywh);
-        glDrawArrays(GL_TRIANGLES,0,guide_count*6);
+        int test_dots=base?guide_dots:0;
+        if(test_dots){
+            glDrawArrays(GL_TRIANGLES,0,test_dots*6);
+            Uint8 *dots=malloc(bytes);
+            if(dots){
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,dots);
+                int changed=0,invalid=0,amber=0,rings=0,discs=0;
+                for(int i=0;i<test_dots;i++){
+                    float slow=motes[physical+i].effect[2];
+                    rings+=slow==1;discs+=slow==2;
+                }
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                    int k=4*((h-1-y)*w+x),b=y*mask_width+x/8;
+                    if(!memcmp(base+k,dots+k,3))continue;
+                    changed++;
+                    amber+=dots[k]>190 && dots[k+1]>90 && dots[k+1]<200 && dots[k+2]<80;
+                    if((mask[b]|~visible[b])&(1<<(x%8)))invalid++;
+                }
+                fprintf(stderr,"GL sketch frame=%d dots=%d pixels=%d outside=%d\n",frames,test_dots,changed,invalid);
+                fprintf(stderr,"GL sketch-road frame=%d rings=%d discs=%d amber=%d\n",frames,rings,discs,amber);
+                free(dots);
+            }
+        }
+        glDrawArrays(GL_TRIANGLES,test_dots*6,(guide_count-test_dots)*6);
         if(base){
             Uint8 *after=malloc(bytes);
             if(after){

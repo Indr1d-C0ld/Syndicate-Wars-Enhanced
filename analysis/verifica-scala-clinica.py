@@ -257,13 +257,13 @@ digits = ((62, 81, 73, 69, 62), (0, 66, 127, 64, 0), (98, 81, 73, 73, 70),
           (31, 32, 64, 32, 31))
 
 
-def check_text(frame, x, y, expected, *, hud=False):
+def check_text(frame, x, y, expected, *, hud=False, threshold=90):
     for offset, ch in enumerate(expected):
         # GL captures store the HUD top down, native menu surfaces bottom up.
         tile = rectangle(frame, 960 if hud else 640, x+offset*6, y if hud else 360-y-7, 5, 7)
         glyph = digits["0123456789-+ T%SCAROD>IMLV".index(ch)]
         for i in range(35):
-            lit = max(tile[4*i:4*i+3]) > 90
+            lit = max(tile[4*i:4*i+3]) > threshold
             bit = i//5 if hud else 6-i//5
             if lit != bool(glyph[i % 5] & (1 << bit)):
                 raise ValueError(f"Expected {expected!r} at ({x}, {y})")
@@ -351,3 +351,57 @@ for width, height in ((960, 540), (1280, 720), (1920, 1080)):
             check_text(frame, x+178, 312, f"{price:4}")
     check_text(capped, 550, 312, "1500")
 print("GL triage offers=4 modes=3 cap=1500 overflow=0 pixel_mismatches=0")
+
+
+def check_team_options(frame, options):
+    for a in range(4):
+        for i in range(2):
+            x, y = 146+242*i, 104+40*a
+            bar = rectangle(frame, 640, x+12, 360-y-27, 212, 4)
+            if (a, i) not in options:
+                if len(set(memoryview(bar).cast("I"))) != 1:
+                    raise ValueError(f"Unexpected benefit bar in slot {a+1}, column {i+1}")
+                continue
+            gain, local, sessions, price = options[a, i]
+            # Violet focus reaches 134. All three text colours reach at least 243.
+            check_text(frame, x+12, y+8, f"+{gain}%", threshold=180)
+            check_text(frame, x+96, y+8, str(local), threshold=180)
+            check_text(frame, x+162, y+8, str(sessions), threshold=180)
+            check_text(frame, x+182, y+8, f"{price:4}", threshold=180)
+            length = 212*gain//(6 if i else 18)
+            if any((max(bar[j*4:j*4+3]) > 90) != (j % 212 < length) for j in range(848)):
+                raise ValueError(f"Bad benefit bar in slot {a+1}, column {i+1}")
+
+
+# A 1,500 credit limit still leaves patient 03 an affordable option even
+# though the squad shortcut recommends 01. At 900 the first two change.
+reference = {}
+options = {(0, 0): (8, 1, 1, 1500), (1, 1): (4, 2, 0, 1200), (2, 0): (6, 0, 1, 900)}
+limited = {(0, 0): (6, 0, 1, 900), (1, 1): (2, 1, 0, 600), (2, 0): (6, 0, 1, 900)}
+for width, height in ((960, 540), (1280, 720), (1920, 1080)):
+    initial = capture("triage-confronto.bmp", width, height, native=True)
+    reduced = capture("triage-riserva.bmp", width, height, native=True)
+    for frame, limit, choices in ((initial, 1500, options), (reduced, 900, limited)):
+        board = rectangle(frame, 640, 0, 0, 640, 318)
+        if limit in reference and reference[limit] != board:
+            raise ValueError(f"Triage choices changed at {width}x{height}, cap {limit}")
+        reference[limit] = board
+        check_team_options(frame, choices)
+        check_text(frame, 309, 273, str(4500-limit))
+        check_text(frame, 550, 312, str(limit))
+        check_text(frame, 88, 273, "-")
+        for i in range(2):
+            gain, _, _, price = choices[i, i]
+            check_text(frame, 136+244*i, 312, f"+{gain}%")
+            check_text(frame, 194+244*i, 312, f"{price:4}")
+    check_text(reduced, 122, 273, "+")
+    # The third patient's quote and the inactive row must not move.
+    for x, y, w, h in ((0, 42, 640, 62), (0, 184, 640, 78), (0, 326, 640, 34)):
+        if rectangle(initial, 640, x, 360-y-h, w, h) != rectangle(reduced, 640, x, 360-y-h, w, h):
+            raise ValueError(f"Budget controls affected unrelated content at {width}x{height}")
+    for x, w, changes in ((76, 30, False), (110, 30, True), (144, 102, True)):
+        same = rectangle(initial, 640, x, 74, w, 20) == rectangle(reduced, 640, x, 74, w, 20)
+        if same == changes:
+            raise ValueError(f"Unexpected control state at {x} in {width}x{height}")
+print("GL triage choices=8 enabled=3 modes=3 cap=1500 pixel_mismatches=0")
+print("GL triage limits=1500,900 reserves=3000,3600 controls=3 modes=3 pixel_mismatches=0")

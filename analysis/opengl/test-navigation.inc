@@ -318,9 +318,28 @@ static void test_route_guide(struct Thing *a,Route *r){
     assert(guide_rubble(marks[1].pos) && guide_rubble((NavPoint){4864,3500}));
     assert(!guide_rubble(marks[2].pos) && !guide_rubble((NavPoint){4863,3500}));
     assert(!guide_rubble((NavPoint){-1,3500}) && guide_marks(&straight,(NavPoint){4400,3500},marks)==len);
+    // At full density the first dot is on the patch, the next warns.
+    // With only one slot, preserve the intervening hazard as a ring.
+    straight.prior=(NavPoint){4400,3500};
+    Route before=straight;
+    for(int free_slots=0;free_slots<=64;free_slots++){
+        int dots=sketch_line(&straight,64,64-free_slots,&surface);
+        assert(dots==SDL_min(free_slots,len-1));
+        int rings=0,discs=0;
+        for(int i=1;i<=dots;i++){
+            int kind=guide_bars(&surface,i);
+            rings+=kind==1;discs+=kind==2;
+        }
+        assert(rings==(dots>0) && discs==(dots>=4));
+    }
     street[patch].fire=env_tick;
     assert(!guide_marks(&straight,(NavPoint){4400,3500},marks));
+    assert(!sketch_line(&straight,64,1,&surface) && !surface.quota);
     street[patch].fire=street[patch].rubble=0;
+    assert(sketch_line(&straight,64,1,&surface)==len-1);
+    for(int i=1;i<surface.quota;i++)assert(!guide_bars(&surface,i));
+    assert(!memcmp(&straight,&before,sizeof straight));
+    puts("PASS sketch road 65 capacities, ring, disc, fire, clearance and unchanged path");
     assert(guide_marks(&straight,(NavPoint){4400,3500},marks)==len && !guide_rubble(marks[1].pos));
     puts("PASS rubble guide live surface, adjacent cell, fire priority, clearance and unchanged spacing");
     assert(guide_marks(&straight,(NavPoint){4500,3500},marks)<len && marks[1].pos.x==4918);
@@ -466,12 +485,55 @@ static void test_alternate_fire(struct Thing *a,Route *r){
     assert(guide_report(0,&note) && note.state==ROUTE_PREVIEW_FLANK && note.time_pct==-7 &&
            note.before==1168 && note.after==1168);
     assert(!memcmp(&equal,r,sizeof equal));
+    {
+        const Route *ghost=guide_sketch();
+        assert(ghost && ghost!=r && ghost->count==frozen.count && !nav_dist(ghost->prior,nav_pos(a)));
+        assert(!memcmp(ghost->path,frozen.path,ghost->count*sizeof *ghost->path));
+        assert(guide_marks(ghost,ghost->prior,marks)>1 && !nav_dist(marks[0].pos,ordered_point(a)));
+        RouteReceipt copy=guide_reports[0];
+        unsigned t=env_tick;
+        env_tick+=REPORT_TURNS-1;assert(guide_sketch()==ghost);
+        env_tick++;assert(!guide_sketch());env_tick=t;
+        int other=city_index(4224,4032);
+        Street old=street[other];
+        street[other].rubble=env_tick;
+        GuideLine detour;
+        assert(sketch_line(ghost,64,1,&detour)>2);
+        int disc=0,ring=0;
+        for(int i=1;i<detour.quota;i++){
+            int state=guide_bars(&detour,i);
+            disc+=state==2;ring+=state==1;
+        }
+        assert(disc && ring && guide_report(0,&note) && note.time_pct==-7);
+        assert(!memcmp(&copy,guide_reports,sizeof copy) && !memcmp(&equal,r,sizeof equal));
+        street[other].fire=env_tick;
+        assert(!fire_ahead(nav_pos(a),r) && !guide_sketch() && !guide_report(0,&note));
+        street[other]=old;
+        assert(guide_sketch()==ghost && !memcmp(&copy,guide_reports,sizeof copy));
+        assert(!memcmp(&equal,r,sizeof equal));
+        int trials=0;
+        for(int capacity=0;capacity<=80;capacity++)for(int used=0;used<=SDL_min(capacity,64);used++)
+            for(int n=0;n<=64;n++){
+                int dots=sketch_quota(capacity,used,n);
+                assert(dots>=0 && used+dots<=64 && used+dots<=capacity);
+                assert(dots==(n<2?0:SDL_min(n-1,SDL_min(capacity,64)-used)));
+                int last=0;
+                GuideLine row={.count=n,.quota=dots+1};
+                for(int i=0;i<dots;i++){
+                    int j=guide_index(&row,i+1);
+                    assert(j>last && j<n);last=j;
+                }
+                assert(!dots || last==n-1);
+                trials++;
+            }
+        printf("PASS sketch %d budgets, snapshot, unchanged flank, spreading fire and timeout\n",trials);
+    }
     preview.repeat=1;assert(guide_key(&preview) && !r->alternative);
     preview.keysym.mod=0;assert(guide_key(&preview));preview.repeat=0;assert(!guide_key(&preview));
     preview.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
     // The rubble is gone. A new search should find no time saving.
     assert(guide_key(&preview) && guide_key(&speed) && guide_key(&preview));
-    assert(r->alternative==REQUEST_FASTER);
+    assert(r->alternative==REQUEST_FASTER && !guide_sketch());
     puts("PASS preview fire -7%, unchanged order, repeat, inactive modes, speed priority and fresh comparison");
     assert(guide_key(&speed) && r->alternative==REQUEST_FASTER);
     env_tick++;navigation_step();
@@ -887,6 +949,7 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
     assert(guide_key(&key));env_tick++;navigation_step();
     for(int i=0;i<2;i++){
         assert(guide_report(i,&note) && note.state==ROUTE_PREVIEW_GATE);
+        assert(guide_reports[i].sketch.portal==(i?1:2));
         assert(note.peers_before==0 && note.peers_after==1 && note.time_pct==(i?-4:4));
         assert(note.before==(i?1507:1452) && note.after==(i?1452:1507));
     }

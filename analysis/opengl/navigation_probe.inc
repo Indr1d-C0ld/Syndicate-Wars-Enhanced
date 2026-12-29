@@ -237,6 +237,7 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
 }
 static void stage_navigation(void){
     static Route demo[4];
+    static int preview_patch;
     static NavPoint start[4];
     static int moves[4],unsafe[4],slowed[4],mismatches[4];
     static int ids[]={28,14,47,49};
@@ -277,6 +278,30 @@ static void stage_navigation(void){
                     ids[i],slot,start[i].x,start[i].z,goal.x,goal.z,r->count);
         }
         if(guide_squad_demo && local_player_no<PLAYERS_LIMIT)check_squad_keys(demo,ids);
+        // Plot a second approach around the same sector centre. Keep the
+        // four real drill paths untouched and release the overlay at 120.
+        sketch_demo=(Route){0};
+        int rough=guide_demo && !strcmp(getenv("SWFX_GUIDE_TEST"),"preview-rubble");
+        if(rough || (guide_demo && !strcmp(getenv("SWFX_GUIDE_TEST"),"preview"))){
+            NavPoint here=start[3];
+            RouteAvoid avoid={.centre=centre};
+            for(int j=demo[3].next-1;j>=0;j--){
+                avoid.side=crossing_side(&avoid,here,demo[3].path[j]);
+                if(avoid.side)break;
+                here=demo[3].path[j];
+            }
+            sketch_demo=(Route){.prior=start[3],.focus=centre,.sector=demo[3].sector};
+            if(avoid.side)search_path(things+ids[3],demo[3].goal,&sketch_demo,0,&avoid);
+            // Change the road under the preview after the search.
+            GuideMark marks[GUIDE_LIMIT];
+            if(rough && guide_marks(&sketch_demo,start[3],marks)>8){
+                int k=city_index(marks[8].pos.x,marks[8].pos.z);
+                if(k && !street[k].rubble){
+                    preview_patch=k;
+                    street[k].rubble=env_tick;
+                }
+            }
+        }
         // A new rubble patch after planning, only in the hidden drill.
         if(guide_demo && !strcmp(getenv("SWFX_GUIDE_TEST"),"rubble")){
             GuideMark marks[GUIDE_LIMIT];
@@ -285,6 +310,10 @@ static void stage_navigation(void){
                 if(k)street[k].rubble=env_tick;
             }
         }
+    }
+    if(frames==100 && preview_patch){
+        street[preview_patch].rubble=0;
+        preview_patch=0;
     }
     for(int i=0;i<4;i++){
         struct Thing *t=things+ids[i];

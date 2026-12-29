@@ -19,6 +19,9 @@ if [[ ${1:-} == --confronto ]]; then
         [2:v]$pane,$title:fontcolor=0xcab5ff:text='03   METALLO / METAL'[m];\
         [v][c][m]hstack=inputs=3:shortest=1[out]" -map '[out]' -an \
         -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart grafica/impronte-confronto.mp4
+    # Frame 110 in the game is frame 25 of the half-rate comparison.
+    ffmpeg -y -loglevel error -i grafica/impronte-confronto.mp4 -vf 'select=eq(n\,25)' \
+        -frames:v 1 grafica/impronte-ombre.png
     exit 0
 fi
 dir=work/gl/1280x720

@@ -26,7 +26,19 @@ log=work/percorso.log
 file=grafica/percorso-tattico.png
 frame=043
 crop=640:360:216:166
-if [[ ${1:-} == --squadra || ${1:-} == --macerie || ${1:-} == --mete ]]; then
+if [[ ${1:-} == --stima || ${1:-} == --stima-macerie ]]; then
+    guide=preview
+    crop=512:350:268:96
+    frame=012
+    log=work/percorso-stima.log
+    file=grafica/percorso-stima.png
+    if [[ $1 == --stima-macerie ]]; then
+        guide=preview-rubble
+        log=work/percorso-stima-macerie.log
+        file=grafica/percorso-stima-macerie.png
+    fi
+    shift
+elif [[ ${1:-} == --squadra || ${1:-} == --macerie || ${1:-} == --mete ]]; then
     guide=squad
     log=work/percorsi-squadra.log
     file=grafica/percorsi-squadra.png
@@ -50,6 +62,13 @@ if [[ ${1:-} != --esporta ]]; then
         ./verifica-gl.sh 1280x720 riparo >"$log"
 fi
 grep -q '^GL guide frame=120 .* HUD mismatches=0$' "$log"
+if [[ $guide == preview || $guide == preview-rubble ]]; then
+    grep -Eq '^GL sketch frame=60 dots=[1-9][0-9]* pixels=[1-9][0-9]* outside=0$' "$log"
+    if [[ $guide == preview-rubble ]]; then
+        grep -Eq '^GL sketch-road frame=60 rings=[1-9][0-9]* discs=[1-9][0-9]* amber=[1-9][0-9]*$' "$log"
+        grep -q '^GL sketch-road frame=120 rings=0 discs=0 amber=0$' "$log"
+    fi
+fi
 if [[ $guide == squad || $guide == rubble || $guide == cluster ]]; then
     grep -q '^GL squad guide ' "$log"
     if [[ $guide == cluster ]]; then

@@ -54,6 +54,29 @@ def verify(lines, *, glide=False):
     return len(pixels)
 
 
+def verify_shadows(lines):
+    """Check isolated ground contacts at each of the four scripted hits."""
+    samples = {}
+    for line in lines:
+        if not line.startswith("GL shard shadows "):
+            continue
+        row = dict(item.split("=", 1) for item in line.split()[3:])
+        frame, count, changed, outside = (int(row[k]) for k in ("frame", "count", "pixels", "outside"))
+        if frame not in range(80, 241, 10) or frame in samples:
+            raise ValueError(f"unexpected shard shadow frame {frame}")
+        if not 1 <= count <= 48 or changed < 0 or outside:
+            raise ValueError(f"invalid shard shadows at {frame}")
+        samples[frame] = changed
+    for hit, stop in ((76, 116), (116, 156), (156, 194), (194, 241)):
+        if not any(px for frame, px in samples.items() if hit < frame < stop):
+            raise ValueError(f"no visible shard shadows after frame {hit}")
+    return len(samples), sum(samples.values())
+
+
 if __name__ == "__main__":
-    count = verify(Path(sys.argv[1]).read_text().splitlines(), glide="--glide" in sys.argv[2:])
+    lines = Path(sys.argv[1]).read_text().splitlines()
+    count = verify(lines, glide="--glide" in sys.argv[2:])
     print(f"GL wall samples=17 projections={count} gpu_mismatches=0 drift=0")
+    if "--shadows" in sys.argv[2:]:
+        samples, changed = verify_shadows(lines)
+        print(f"GL shard contacts samples={samples} bursts=4 changed={changed} outside=0")

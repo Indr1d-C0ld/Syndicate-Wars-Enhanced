@@ -229,11 +229,16 @@ static void arc_key(SDL_Keycode k){
     if(k==SDLK_TAB){arc_switch_tab((arc_tab+1)%5);return;}
     if(arc_tab==3 && (clinic_board || (k==SDLK_d && team_care_available()))){
         if(k==SDLK_d)team_care_toggle();
-        else if(k==SDLK_7 || k==SDLK_KP_7)team_forecast=!team_forecast;
-        else if(k==SDLK_5 || k==SDLK_KP_5)team_goal_open(0);
-        else if(k==SDLK_6 || k==SDLK_KP_6)team_goal_open(1);
-        else if(k>=SDLK_1 && k<=SDLK_4)team_care_choose(k-SDLK_1,-1);
-        else if(k>=SDLK_KP_1 && k<=SDLK_KP_4)team_care_choose(k-SDLK_KP_1,-1);
+        else if(k==SDLK_7 || k==SDLK_KP_7)team_show(TEAM_RECOVERY);
+        else if(k==SDLK_8 || k==SDLK_KP_8)team_show(TEAM_OPTIONS);
+        else if(team_page==TEAM_OPTIONS && (k==SDLK_LEFT || k==SDLK_RIGHT))team_focus=k==SDLK_RIGHT;
+        else if(k==SDLK_MINUS || k==SDLK_KP_MINUS)team_limit=team_limit_step(-1);
+        else if(k==SDLK_PLUS || k==SDLK_EQUALS || k==SDLK_KP_PLUS)team_limit=team_limit_step(1);
+        else if(k==SDLK_b)team_limit=team_limit_step(0);
+        else if(k==SDLK_5 || k==SDLK_KP_5)team_apply(team_goal(0));
+        else if(k==SDLK_6 || k==SDLK_KP_6)team_apply(team_goal(1));
+        else if(k>=SDLK_1 && k<=SDLK_4)team_slot(k-SDLK_1);
+        else if(k>=SDLK_KP_1 && k<=SDLK_KP_4)team_slot(k-SDLK_KP_1);
         return;
     }
     if(arc_tab && (k==SDLK_LEFT || k==SDLK_RIGHT)){

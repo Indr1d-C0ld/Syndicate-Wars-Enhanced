@@ -1,0 +1,41 @@
+./analysis/verifica-tattica.sh
+PASS sketch 207025 budgets, snapshot, unchanged flank, spreading fire and timeout
+PASS preview fire -7%, unchanged order, repeat, inactive modes, speed priority and fresh comparison
+PASS preview squad keypad, three paths in two turns, selection and flanks unchanged
+PASS preview gates +4% and -4%, both 0>1, no reservation or movement change
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=preview SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 960x540 riparo
+GL sketch frame=60 dots=18 pixels=2069 outside=0
+GL guide frame=60 marks=34 pixels=4822 HUD mismatches=0
+GL sketch frame=120 dots=18 pixels=1972 outside=0
+GL guide frame=120 marks=27 pixels=3967 HUD mismatches=0
+GL guide frame=180 marks=3 pixels=909 HUD mismatches=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL VGA frame=240 changed=435340 colors=138 outside=0 HUD mismatches=0 lamps=0 sparks=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=preview SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1280x720 riparo
+GL sketch frame=60 dots=18 pixels=2111 outside=0
+GL guide frame=60 marks=34 pixels=5275 HUD mismatches=0
+GL sketch frame=120 dots=18 pixels=1961 outside=0
+GL guide frame=120 marks=27 pixels=3972 HUD mismatches=0
+GL guide frame=180 marks=3 pixels=917 HUD mismatches=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL VGA frame=240 changed=787787 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=preview SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1920x1080 riparo
+GL sketch frame=60 dots=18 pixels=2134 outside=0
+GL guide frame=60 marks=34 pixels=5386 HUD mismatches=0
+GL sketch frame=120 dots=18 pixels=1925 outside=0
+GL guide frame=120 marks=27 pixels=3940 HUD mismatches=0
+GL guide frame=180 marks=3 pixels=921 HUD mismatches=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600
+GL VGA frame=240 changed=1801525 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0

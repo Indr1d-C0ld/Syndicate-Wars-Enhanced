@@ -1,0 +1,75 @@
+./analysis/verifica-tattica.sh
+PASS sketch road 65 capacities, ring, disc, fire, clearance and unchanged path
+PASS rubble approach, diagonal in both directions, 1458 vertex contacts, bent paths, fire, clearance and 85344 thinned intervals
+PASS sketch 207025 budgets, snapshot, unchanged flank, spreading fire and timeout
+PASS preview fire -7%, unchanged order, repeat, inactive modes, speed priority and fresh comparison
+PASS preview squad keypad, three paths in two turns, selection and flanks unchanged
+PASS preview gates +4% and -4%, both 0>1, no reservation or movement change
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=preview-rubble SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 960x540 riparo
+GL sketch frame=60 dots=18 pixels=1944 outside=0
+GL sketch-road frame=60 rings=1 discs=2 amber=247
+GL guide frame=60 marks=34 pixels=4367 HUD mismatches=0
+GL sketch frame=120 dots=18 pixels=2034 outside=0
+GL sketch-road frame=120 rings=0 discs=0 amber=0
+GL guide frame=120 marks=28 pixels=4191 HUD mismatches=0
+GL guide frame=180 marks=3 pixels=909 HUD mismatches=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL VGA frame=240 changed=435334 colors=138 outside=0 HUD mismatches=0 lamps=0 sparks=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=preview-rubble SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1280x720 riparo
+GL sketch frame=60 dots=18 pixels=2393 outside=0
+GL sketch-road frame=60 rings=1 discs=2 amber=256
+GL guide frame=60 marks=34 pixels=5583 HUD mismatches=0
+GL sketch frame=120 dots=18 pixels=1961 outside=0
+GL sketch-road frame=120 rings=0 discs=0 amber=0
+GL guide frame=120 marks=27 pixels=3972 HUD mismatches=0
+GL guide frame=180 marks=3 pixels=917 HUD mismatches=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL VGA frame=240 changed=787699 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=preview-rubble SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1920x1080 riparo
+GL sketch frame=60 dots=18 pixels=2404 outside=0
+GL sketch-road frame=60 rings=1 discs=2 amber=256
+GL guide frame=60 marks=34 pixels=5656 HUD mismatches=0
+GL sketch frame=120 dots=18 pixels=1925 outside=0
+GL sketch-road frame=120 rings=0 discs=0 amber=0
+GL guide frame=120 marks=27 pixels=3940 HUD mismatches=0
+GL guide frame=180 marks=3 pixels=921 HUD mismatches=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600
+GL VGA frame=240 changed=1801525 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0
+./analysis/cattura-percorso.sh --stima
+GL sketch frame=60 dots=18 pixels=2139 outside=0
+GL sketch-road frame=60 rings=0 discs=0 amber=0
+GL guide frame=60 marks=34 pixels=5272 HUD mismatches=0
+GL sketch frame=120 dots=18 pixels=1961 outside=0
+GL sketch-road frame=120 rings=0 discs=0 amber=0
+GL guide frame=120 marks=27 pixels=3972 HUD mismatches=0
+GL guide frame=180 marks=3 pixels=917 HUD mismatches=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+./analysis/cattura-percorso.sh --stima-macerie
+GL sketch frame=60 dots=18 pixels=2374 outside=0
+GL sketch-road frame=60 rings=1 discs=2 amber=256
+GL guide frame=60 marks=34 pixels=5507 HUD mismatches=0
+GL sketch frame=120 dots=18 pixels=1961 outside=0
+GL sketch-road frame=120 rings=0 discs=0 amber=0
+GL guide frame=120 marks=27 pixels=3972 HUD mismatches=0
+GL guide frame=180 marks=3 pixels=917 HUD mismatches=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600

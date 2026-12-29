@@ -57,6 +57,10 @@ grep -q '^GL care plan history=16 ' "$log"
 grep -q '^GL care plan triage=3072 ' "$log"
 grep -q '^GL care plan squad=6144 ' "$log"
 grep -q '^GL care plan team goals=300 ' "$log"
+grep -q '^GL care plan options=1200 ' "$log"
+grep -q '^GL care plan team limits=1950 ' "$log"
+ffmpeg -y -loglevel error -i "$dir/triage-riserva.bmp" -frames:v 1 grafica/dossier-triage-riserva.png
+ffmpeg -y -loglevel error -i "$dir/triage-confronto.bmp" -frames:v 1 grafica/dossier-triage-confronto.png
 ffmpeg -y -loglevel error -i "$dir/triage-priorita.bmp" -frames:v 1 grafica/dossier-triage-priorita.png
 ffmpeg -y -loglevel error -i "$dir/triage-vittoria.bmp" -frames:v 1 grafica/dossier-triage-vittoria.png
 ffmpeg -y -loglevel error -i "$dir/triage.bmp" -frames:v 1 grafica/dossier-triage.png

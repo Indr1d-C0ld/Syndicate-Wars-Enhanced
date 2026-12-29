@@ -114,6 +114,16 @@ La stima resta visibile fino a 32 turni di simulazione. Per cambiare strada puoi
 
 ![Tre stime prima di cambiare strada. Due varchi con un compagno sul passaggio alternativo e un cambio di lato più rapido del 7%](grafica/dossier-esiti-stima.png)
 
+**Guarda la deviazione sulla strada.** Attiva la guida singola con **Maiusc + F7**, poi premi **Ctrl + Maiusc + 9**. Le frecce ciano indicano l’ordine attivo. I punti avorio tracciano l’alternativa dalla posizione in cui hai chiesto la stima. La destinazione è la stessa. Nella guida di squadra le stime restano nei messaggi individuali per mantenere leggibili i quattro percorsi colorati.
+
+I punti scompaiono alla scadenza della stima o se la via proposta si blocca. Ripeti il confronto dopo esserti spostato per aggiornarlo. Entro il limite di 64 indicatori hanno la precedenza le frecce, gli avvisi di macerie e la meta. Se la scena è affollata i punti possono diradarsi o mancare. L’[esercitazione a Londra](opengl/prove/percorso-stima.txt) mostra due vie attorno allo stesso punto.
+
+![Le frecce ciano indicano il percorso attivo e i punti avorio mostrano una seconda via verso la stessa meta](grafica/percorso-stima.png)
+
+**Prima di svoltare, controlla il fondo stradale.** Sulla via proposta un **anello ambra** avverte che incontrerai macerie nel tratto verso il prossimo punto o la meta. Un **disco ambra pieno** indica che proprio lì il passo scende a tre quarti. I simboli si aggiornano anche se il crollo avviene dopo il confronto. Il valore **T** resta quello della stima iniziale. Premi di nuovo **Ctrl + Maiusc + 9** per misurare il tempo sul terreno cambiato.
+
+![Un anello ambra precede i dischi pieni sulle macerie lungo la deviazione a sinistra. Le frecce ciano continuano sulla destra](grafica/percorso-stima-macerie.png)
+
 **Cambia strada solo se risparmi tempo.** Dopo un crollo, premi **Ctrl + Maiusc + 0** sulla fila superiore o sul tastierino. Con la guida singola (**Maiusc + F7**) il comando riguarda l’agente controllato. Con la guida di squadra (**Ctrl + F7**) ciascun agente con una deviazione attiva verso un punto confronta il proprio percorso con un’alternativa. La squadra conserva le destinazioni e la selezione attuale.
 
 Un agente cambia lato o varco solo se **T** mostra un risparmio di almeno l’1% dopo l’arrotondamento. **SCARTATA** indica che ha tenuto la strada attuale. La seconda distanza e **T** descrivono l’alternativa scartata. Nell’esempio il 02 evita un cambio inutile e il 03 evita di allungare il tragitto. Il 04 prende il varco più vicino. Se preferisci una deviazione per evitare il tiro nemico, usa **Ctrl + Maiusc + F7** o **Ctrl + Maiusc + 1–4**. Una richiesta manuale in coda ha la precedenza.
@@ -125,6 +135,10 @@ Un agente cambia lato o varco solo se **T** mostra un risparmio di almeno l’1%
 A parità di compagni conta il tempo. Se due agenti puntano alla stessa breccia, riprova dopo che il primo è passato. Per usare comunque il passaggio condiviso puoi chiedere un cambio manuale, anche dalla guida di squadra con **Ctrl + Maiusc + 2** per il secondo agente.
 
 ![Due varchi distinti. Il primo agente rifiuta il percorso più lento, il secondo evita il passaggio già scelto dal primo](grafica/dossier-esiti-varchi.png)
+
+La traccia temporanea usa i vertici della ricerca già eseguita. Il disegno verifica i tratti contro incendi, detriti solidi e chiusure dei varchi. Non prenota passaggi. Se scegli di cambiare strada, il pianificatore riparte dalla posizione corrente. La prova `./analysis/cattura-percorso.sh --stima` usa due vie attorno al centro dell’esercitazione. Il confronto grafico misura separatamente i pixel dei punti chiari ai fotogrammi 60 e 120 e verifica la loro scomparsa al 180. La prova tattica controlla l’ordine effettivo, l’incendio sulla sola alternativa e la scadenza dopo 32 turni.
+
+La prova [Macerie sulla seconda via](opengl/prove/percorso-stima-macerie.txt) si riproduce con `./analysis/cattura-percorso.sh --stima-macerie`. L’esercitazione aggiunge le macerie dopo la ricerca e le rimuove al fotogramma 100. Il controllo confronta il terreno ai fotogrammi 60 e 120. Se occorre diradare la traccia, ogni punto rimasto controlla anche le curve intermedie fino al punto seguente. La meta resta unica per le due vie.
 
 Il confronto con il 9 usa una delle due ricerche disponibili per turno. Con tre ordini attivi la terza stima può quindi arrivare al turno successivo. Il risultato è una fotografia al momento della ricerca. Il varco proposto resta disponibile agli altri agenti. Se dopo il confronto la situazione cambia, premi di nuovo il 9 con i modificatori per aggiornare la stima. Il cambio manuale ha precedenza sullo zero e lo zero sulla stima. Se manca una seconda via praticabile, il messaggio riporta la sola distanza attuale.
 

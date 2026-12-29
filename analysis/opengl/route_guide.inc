@@ -8,6 +8,19 @@ static const Route *guided_order(struct Thing *t){
     if(!r->next || r->target || !route_valid(t,r) || debris_ahead(t,r))return NULL;
     return r;
 }
+// The dotted line and its estimate share the same starting point, even
+// while the walker keeps moving on the active path. Recheck the edges
+// without asking the planner for another route or changing the order.
+static int sketch_clear(struct Thing *t,const Route *sketch){
+    if(sketch->count<1 || sketch->count>LEG_N || sketch->next!=sketch->count)return 0;
+    NavPoint from=sketch->prior;
+    for(int i=sketch->count-1;i>=0;i--){
+        int via;
+        if(nav_edge(t,from,sketch->path[i],&via)<0)return 0;
+        from=sketch->path[i];
+    }
+    return 1;
+}
 // A slot may be occupied by another agent or receive a new order during
 // the display interval. Only show a result while its route is still live.
 static int guide_report(int a,RouteReport *out){
@@ -23,6 +36,8 @@ static int guide_report(int a,RouteReport *out){
     if(note->route!=r || note->uid!=r->uid || note->until!=r->until ||
        env_tick-note->report.tick>=REPORT_TURNS || nav_dist(note->goal,r->goal)>=1 ||
        fire_ahead(nav_pos(t),r))return 0;
+    if((note->report.state==ROUTE_PREVIEW_FLANK || note->report.state==ROUTE_PREVIEW_GATE) &&
+       !sketch_clear(t,&note->sketch))return 0;
     *out=note->report;
     return 1;
 }
@@ -209,6 +224,7 @@ static void guide_layout(struct ShEnginePoint p[4],int mask,int radius,int width
 }
 // Only set by the hidden four-sector drill.
 static const Route *guide_demo;
+static Route sketch_demo;
 static const int *guide_ids;
 static int guide_squad_demo,guide_cluster_demo;
 static struct {int mask,visible,rough,approach,actor[4],radius,pairs,overlap;} guide_probe;
@@ -239,16 +255,55 @@ static int collect_guides(GuideLine lines[4],int squad){
     }
     return mask;
 }
+static const Route *guide_sketch(void){
+    if(guide_demo)return sketch_demo.next && frames<=120?&sketch_demo:NULL;
+    int a=controlled_agent();
+    RouteReport note;
+    if(a<0 || a>=4 || !guide_report(a,&note) ||
+       (note.state!=ROUTE_PREVIEW_FLANK && note.state!=ROUTE_PREVIEW_GATE))return NULL;
+    return &guide_reports[a].sketch;
+}
+// Keep every active arrow, warning and destination. Use the remaining
+// instances for the alternative, drawn underneath the live instructions.
+static int sketch_quota(int capacity,int used,int marks){
+    int spare=SDL_min(GUIDE_LIMIT,capacity)-used;
+    return SDL_max(0,SDL_min(spare,marks-1));
+}
+// Use the shared goal as interval zero. It takes no extra draw slot.
+// As on the active path, keep warnings on spans skipped when thinning.
+static int sketch_line(const Route *r,int capacity,int used,GuideLine *line){
+    line->count=guide_marks(r,r->prior,line->marks);
+    int dots=sketch_quota(capacity,used,line->count);
+    line->quota=dots?dots+1:0;
+    return dots;
+}
+static void draw_sketch(const Route *r,float size,int capacity,int used){
+    if(!r || !sketch_quota(capacity,used,2))return;
+    GuideLine line;
+    int dots=sketch_line(r,capacity,used,&line);
+    int start=fx_count;
+    for(int i=1;i<=dots;i++){
+        int j=guide_index(&line,i),slow=guide_bars(&line,i);
+        float radius=slow?SDL_max(5.f,size*.76f):SDL_max(3.f,size*.57f);
+        struct ShEnginePoint p=guide_project(line.marks[j].pos);
+        fx_depth=SDL_clamp(125+p.Depth/48,2,254);
+        mote(p.X,p.Y,radius,radius,44,0,slow,slow?0xffa51b:0xfffcde,.96f);
+    }
+    guide_dots=fx_count-start;
+}
 static void draw_route_guide(void){
     if(!guide_enabled && !guide_demo)return;
     int squad=guide_demo?guide_squad_demo:guide_enabled==GUIDE_SQUAD;
     GuideLine lines[4];
     int mask=collect_guides(lines,squad);
-    if(!mask || !guide_budget(lines,SDL_arraysize(motes)-fx_count))return;
+    int capacity=(int)SDL_arraysize(motes)-fx_count;
+    int used=guide_budget(lines,capacity);
+    if(!mask || !used)return;
     static const int colors[]={0x42ffef,0xffc442,0xff84e6,0xb5ff62};
     // Three bits per row, top row in the least significant octal digit.
     static const int digits[]={072232,071747,074747,044755};
     float size=SDL_clamp(overall_scale*.078f,5.f,11.f);
+    if(!squad)draw_sketch(guide_sketch(),size,capacity,used);
     int rough=0,approach=0;
     for(int a=0;a<4;a++){
         const GuideLine *line=lines+a;

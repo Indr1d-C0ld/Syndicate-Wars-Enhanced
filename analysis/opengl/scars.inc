@@ -256,7 +256,12 @@ static void draw_scar_chips(void){
                 light_shard(&motes[before],light);
                 scar_facets++;scar_glints+=light.glint>.45f;
             }
-            scar_chips+=fx_count>before;
+            if(fx_count>before){
+                float rest=overall_scale*(.004f+.0013f*((h>>17)&3));
+                float slide=SDL_clamp((t-16)/5,0.f,1.f);
+                shard_contact(p,ground,r+slide*(rest-r),0);
+                scar_chips++;
+            }
         }
     }
     fx_depth=0;

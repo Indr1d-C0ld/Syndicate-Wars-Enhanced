@@ -16,7 +16,9 @@ static Route routes[THINGS_LIMIT];
 static unsigned nav_turn;
 static int nav_cursor=1;
 // Keep messages out of route state. A failed search leaves the path intact.
-typedef struct {const Route *route;int uid;unsigned until;NavPoint goal;RouteReport report;} RouteReceipt;
+typedef struct {const Route *route;int uid;unsigned until;NavPoint goal;RouteReport report;
+    Route sketch; // Display copy only. Never fed back into a movement order.
+} RouteReceipt;
 static RouteReceipt guide_reports[4];
 static unsigned guide_digits;
 static void reset_navigation(void){
@@ -564,15 +566,16 @@ static void resolve_alternative(struct Thing *t,Route *r,int request){
                 note.peers_after=load[to];
             }
         }
-        // A preview never reserves the crossing or stores a path for
-        // later use. A subsequent command searches from the new position.
+        // A preview never reserves the crossing. A subsequent command
+        // searches from the new position, independently of the sketch.
         if(request==REQUEST_PREVIEW)
             note.state=state==ROUTE_OPENING?ROUTE_PREVIEW_GATE:ROUTE_PREVIEW_FLANK;
         else if(pct>=0)note.state=ROUTE_DECLINED;
         else if(note.peers_after>note.peers_before)note.state=ROUTE_BUSY;
     }
     if(note.state==ROUTE_OPENING || note.state==ROUTE_FLANK)*r=candidate;
-    guide_reports[a]=(RouteReceipt){r,r->uid,r->until,r->goal,note};
+    guide_reports[a]=(RouteReceipt){.route=r,.uid=r->uid,.until=r->until,.goal=r->goal,.report=note};
+    if(state && request==REQUEST_PREVIEW)guide_reports[a].sketch=candidate;
 }
 static void navigation_step(void){
     if(nav_turn==env_tick || !game_col_vects || !game_col_vects_list)return;

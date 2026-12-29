@@ -25,7 +25,8 @@ static void loose_chip(int slot,Uint32 born,float settled,PanelPoint p,unsigned 
     LooseChip *c=loose+slot;
     if(c->born!=born)*c=(LooseChip){.born=born};
     if(c->hit){p.x=c->x+c->dx;p.z=c->z+c->dz;}
-    p.y=ground_height(p.x,p.z)+3;
+    float ground=ground_height(p.x,p.z)+3;
+    p.y=ground;
     for(int j=0;j<blast_count;j++)if(kick_chip(c,p,blast_sites[j],seed,settled)){
         float f=sweep_piece(p,c->dx,c->dz,0,0,-1);
         c->dx*=f;c->dz*=f;
@@ -35,7 +36,9 @@ static void loose_chip(int slot,Uint32 born,float settled,PanelPoint p,unsigned 
     if(c->hit){
         float u=SDL_min(1.f,(render_anim_turn-c->hit)/(256.f*c->flight));
         p.x=c->x+u*c->dx;p.z=c->z+u*c->dz;
-        p.y=ground_height(p.x,p.z)+3+4*c->height*u*(1-u);
+        ground=ground_height(p.x,p.z)+3;
+        p.y=ground+4*c->height*u*(1-u);
+        settled=(render_anim_turn-c->hit)/256.f-c->flight;
         spin+=u*11;
         if(u<1){
             aftermath.airborne++;
@@ -49,7 +52,9 @@ static void loose_chip(int slot,Uint32 born,float settled,PanelPoint p,unsigned 
     struct ShEnginePoint pt=project_piece(p);
     int prior=fx_depth;
     fx_depth=SDL_clamp(128+pt.Depth/48-1,2,254);
+    int before=fx_count;
     mote(pt.X,pt.Y,size,size*.62f,3,spin,0,color,.94f);
+    if(slot>=SCAR_CHIPS && fx_count>before)shard_contact(p,ground,size,settled);
     fx_depth=prior;
 }
 // Fire travels through fallen contents of adjacent openings. Derive arrival

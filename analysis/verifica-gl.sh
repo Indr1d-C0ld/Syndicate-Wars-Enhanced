@@ -396,7 +396,7 @@ elif [[ $profile == impronte ]]; then
     done
     grep -Eq "GL scars frame=240 sites=2 hits=4 chips=[0-9]+ first=3 material=$SWFX_SCAR_TEST " "$log"
     # Verify both the mark and the frame-based London camera path.
-    python3 analysis/verifica-ancora.py "$log" --glide
+    python3 analysis/verifica-ancora.py "$log" --glide --shadows
     grep -Eq 'GL FX frame=240 .*HUD mismatches=0' "$log"
 fi
 
@@ -443,6 +443,25 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
         for frame in 60 120 180; do
             grep -Eq "^GL guide frame=$frame marks=[1-9][0-9]* pixels=[1-9][0-9]* HUD mismatches=0$" "$log"
         done
+        if [[ $SWFX_GUIDE_TEST == preview || $SWFX_GUIDE_TEST == preview-rubble ]]; then
+            # The drill holds the comparison for two samples and then
+            # removes just the dotted path. Live arrows stay visible.
+            test "$(grep -c '^GL sketch ' "$log")" = 2
+            test "$(grep -c '^GL sketch-road ' "$log")" = 2
+            for frame in 60 120;do
+                grep -Eq "^GL sketch frame=$frame dots=[1-9][0-9]* pixels=[1-9][0-9]* outside=0$" "$log"
+                if [[ $SWFX_GUIDE_TEST == preview-rubble && $frame == 60 ]]; then
+                    grep -Eq '^GL sketch-road frame=60 rings=[1-9][0-9]* discs=[1-9][0-9]* amber=[1-9][0-9]*$' "$log"
+                else
+                    grep -q "^GL sketch-road frame=$frame rings=0 discs=0 amber=0$" "$log"
+                fi
+            done
+            awk -F '[ =]' '/^GL sketch / {dots[$4]=$6}
+                /^GL sketch-road / {if ($6+$8>dots[$4]) exit 1}
+                /^GL guide frame=/ {if ($6>64 || $6<=dots[$4]) exit 1}' "$log"
+        elif grep -Eq '^GL sketch(-road)? ' "$log"; then
+            exit 1
+        fi
         if [[ $SWFX_GUIDE_TEST == rubble ]]; then
             grep -Eq '^GL rubble approach frame=60 arrows=[1-9][0-9]*$' "$log"
             grep -Eq '^GL rubble guide frame=60 warnings=[1-9][0-9]*$' "$log"
