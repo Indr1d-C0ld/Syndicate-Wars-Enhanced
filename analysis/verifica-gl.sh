@@ -521,6 +521,9 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
         if [[ $SWFX_GUIDE_TEST == squad || $SWFX_GUIDE_TEST == rubble || $SWFX_GUIDE_TEST == cluster || $SWFX_GUIDE_TEST == squad-preview || $SWFX_GUIDE_TEST == squad-dense* ]]; then
             grep -q '^GL squad targeted mask=f mismatches=0$' "$log"
             grep -q '^GL squad savings ties=f mismatches=0$' "$log"
+            grep -q '^GL squad traffic flanks=f mismatches=0$' "$log"
+            grep -q '^GL squad split ignored=f mismatches=0$' "$log"
+            grep -q '^GL squad cancelled mask=f mismatches=0$' "$log"
             grep -q '^GL squad preview mask=f mismatches=0$' "$log"
             grep -q '^GL squad speed mask=f manual=f mismatches=0$' "$log"
             grep -q '^GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0$' "$log"

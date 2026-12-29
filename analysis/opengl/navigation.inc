@@ -5,7 +5,7 @@
 enum { NAV_SIDE=25, GRID_N=NAV_SIDE*NAV_SIDE, NODE_N=GRID_N+2*GAP_LIMIT+1, LEG_N=48 };
 typedef struct {float x,z;} NavPoint;
 // Lower nonzero values have priority while a request is pending.
-enum { REQUEST_OTHER=1, REQUEST_FASTER, REQUEST_PREVIEW };
+enum { REQUEST_OTHER=1, REQUEST_QUIETER, REQUEST_FASTER, REQUEST_PREVIEW };
 typedef struct {
     NavPoint path[LEG_N],goal,focus,prior;
     int count,next,uid,target,target_uid,group,sector,stalled,waiting,portal,withdraw,alternative;
@@ -577,6 +577,9 @@ static void resolve_alternative(struct Thing *t,Route *r,int request){
     RouteMeasure before=route_measure(here,r);
     Route candidate=*r;
     int state=alternate_path(t,&candidate);
+    // A changed street can turn a gate comparison into a flank search.
+    // A request to split the squad must never authorise that detour.
+    if(request==REQUEST_QUIETER && state!=ROUTE_OPENING)state=ROUTE_UNCHANGED;
     RouteMeasure after=state?route_measure(here,&candidate):before;
     int pct=route_time_pct(before,after);
     // Compare using the displayed precision. A tie must not reset a
@@ -592,10 +595,12 @@ static void resolve_alternative(struct Thing *t,Route *r,int request){
         // searches from the new position, independently of the sketch.
         if(request==REQUEST_PREVIEW)
             note.state=state==ROUTE_OPENING?ROUTE_PREVIEW_GATE:ROUTE_PREVIEW_FLANK;
+        else if(request==REQUEST_QUIETER)
+            note.state=note.peers_after<note.peers_before?ROUTE_QUIETER:ROUTE_BUSY;
         else if(pct>=0)note.state=ROUTE_DECLINED;
         else if(note.peers_after>note.peers_before)note.state=ROUTE_BUSY;
     }
-    if(note.state==ROUTE_OPENING || note.state==ROUTE_FLANK)*r=candidate;
+    if(note.state==ROUTE_OPENING || note.state==ROUTE_FLANK || note.state==ROUTE_QUIETER)*r=candidate;
     guide_reports[a]=(RouteReceipt){.route=r,.uid=r->uid,.until=r->until,.goal=r->goal,.report=note};
     if(state && request==REQUEST_PREVIEW)preview_paths(guide_reports+a,r,&candidate);
 }

@@ -48,6 +48,8 @@
 !/analysis/opengl/prove/percorso-stima-squadra.txt
 !/analysis/opengl/prove/percorsi-squadra.txt
 !/analysis/opengl/prove/mete-vicine.txt
+!/analysis/opengl/prove/mete-bordi.txt
+!/analysis/opengl/prove/mete-radar.txt
 !/analysis/opengl/prove/percorso-macerie.txt
 !/analysis/opengl/prove/dossier.txt
 !/analysis/opengl/prove/incendi.txt
@@ -70,6 +72,8 @@
 !/analysis/grafica/percorso-stima-densa.png
 !/analysis/grafica/percorsi-squadra.png
 !/analysis/grafica/mete-vicine.png
+!/analysis/grafica/mete-bordi.png
+!/analysis/grafica/mete-radar.png
 !/analysis/grafica/percorso-macerie.png
 !/analysis/grafica/passo-macerie.png
 !/analysis/grafica/dossier*.png

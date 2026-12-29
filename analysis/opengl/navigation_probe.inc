@@ -212,7 +212,7 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
     int preview=0,speed=0;
     // Exercise the real key handler against each HUD slot. Duplicate
     // the drill path as a valid sketch for this input-only check.
-    int targeted=0,ties=0;
+    int targeted=0,ties=0,flanks=0,ignored=0;
     for(int i=0;i<4;i++){
         struct Thing *t=things+ids[i];
         int a=career_slot(t);
@@ -234,6 +234,14 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
         else errors++;
         key.keysym.sym=i%2?SDLK_KP_8:SDLK_8;
         if(!guide_key(&key) || guide_focus!=a+1)errors++;
+        key.keysym.sym=i%2?SDLK_KP_5:SDLK_5;
+        if(guide_key(&key) && !guide_focus && !r->alternative && has_sketch(a))flanks|=1<<a;
+        else errors++;
+        key.keysym.sym=i%2?SDLK_KP_8:SDLK_8;
+        if(!guide_key(&key) || guide_focus!=a+1)errors++;
+        key.keysym.sym=i%2?SDLK_KP_MINUS:SDLK_MINUS;
+        if(guide_key(&key) && guide_focus==a+1 && !r->alternative && has_sketch(a))ignored|=1<<a;
+        else errors++;
         key.keysym.sym=i%2?SDLK_KP_7:SDLK_7;
         if(guide_key(&key) && !guide_focus && r->alternative==REQUEST_FASTER)targeted|=1<<a;
         else errors++;
@@ -241,6 +249,8 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
         r->alternative=0;
         *note=(RouteReceipt){0};
     }
+    fprintf(stderr,"GL squad split ignored=%x mismatches=%d\n",ignored,errors);
+    fprintf(stderr,"GL squad traffic flanks=%x mismatches=%d\n",flanks,errors);
     fprintf(stderr,"GL squad savings ties=%x mismatches=%d\n",ties,errors);
     fprintf(stderr,"GL squad targeted mask=%x mismatches=%d\n",targeted,errors);
     key.keysym.sym=SDLK_9;
@@ -268,6 +278,19 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
            note.state==ROUTE_QUEUED && !nav_dist(ordered_point(t),r->goal))mask|=1<<a;
         else errors++;
     }
+    int cancelled=0;
+    key.keysym.sym=SDLK_BACKSPACE;
+    if(!guide_key(&key))errors++;
+    for(int i=0;i<4;i++){
+        struct Thing *t=things+ids[i];
+        Route *r=routes+ids[i];
+        int a=career_slot(t);
+        RouteReport note;
+        if(a>=0 && !r->alternative && guide_report(a,&note) && note.state==ROUTE_CANCELLED &&
+           r->next==demo[i].next && !nav_dist(ordered_point(t),r->goal))cancelled|=1<<a;
+        else errors++;
+    }
+    fprintf(stderr,"GL squad cancelled mask=%x mismatches=%d\n",cancelled,errors);
     for(int i=0;i<4;i++){things[ids[i]]=saved[i];routes[ids[i]]=old[i];}
     memcpy(guide_reports,receipts,sizeof receipts);
     fprintf(stderr,"GL squad speed mask=%x manual=%x mismatches=%d\n",speed,mask,errors);
@@ -288,6 +311,8 @@ static void stage_navigation(void){
             guide_demo=demo;guide_ids=ids;
             const char *mode=getenv("SWFX_GUIDE_TEST");
             guide_cluster_demo=!strcmp(mode,"cluster");
+            const char *edges=getenv("SWFX_GUIDE_EDGES");
+            guide_edges_demo=guide_cluster_demo && edges?(!strcmp(edges,"radar")?2:1):0;
             guide_dense_demo=!strcmp(mode,"squad-dense") || !strcmp(mode,"squad-dense-preview");
             guide_squad_demo=guide_dense_demo || guide_cluster_demo || !strcmp(mode,"squad") || !strcmp(mode,"rubble") ||
                              !strcmp(mode,"squad-preview");

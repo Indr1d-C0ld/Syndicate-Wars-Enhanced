@@ -42,6 +42,12 @@ ffmpeg -y -loglevel error -i "$dir/esiti-scelta.bmp" -vf 'vflip,crop=468:104:798
     -frames:v 1 grafica/dossier-esiti-scelta.png
 ffmpeg -y -loglevel error -i "$dir/esiti-vantaggio.bmp" -vf 'vflip,crop=468:104:798:336' \
     -frames:v 1 grafica/dossier-esiti-vantaggio.png
+ffmpeg -y -loglevel error -i "$dir/esiti-coda.bmp" -vf 'vflip,crop=468:104:798:336' \
+    -frames:v 1 grafica/dossier-esiti-coda.png
+ffmpeg -y -loglevel error -i "$dir/esiti-separa.bmp" -vf 'vflip,crop=468:104:798:336' \
+    -frames:v 1 grafica/dossier-esiti-separa.png
+ffmpeg -y -loglevel error -i "$dir/esiti-annulla.bmp" -vf 'vflip,crop=468:104:798:336' \
+    -frames:v 1 grafica/dossier-esiti-annulla.png
 ffmpeg -y -loglevel error -i "$dir/esiti-mirato.bmp" -vf 'vflip,crop=468:104:798:336' \
     -frames:v 1 grafica/dossier-esiti-mirato.png
 ffmpeg -y -loglevel error -i "$dir/esiti-fondo.bmp" -vf 'vflip,crop=468:104:798:336' \

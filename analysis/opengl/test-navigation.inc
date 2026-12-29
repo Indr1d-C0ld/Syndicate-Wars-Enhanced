@@ -66,20 +66,20 @@ static void test_guide_layout(void){
     for(int r=10;r<=15;r+=5){
         struct ShEnginePoint p[4]={0};
         for(int i=0;i<4;i++){p[i].X=480;p[i].Y=270;}
-        guide_layout(p,15,r,960);
+        guide_layout(p,15,r,960,540);
         for(int i=0;i<4;i++)assert(p[i].X==480+(2*i-3)*r);
         // A 3:4:5 triangle is already tangent. Increasing the vertical
         // separation should never push the two destinations farther apart.
         p[0].X=350;p[1].X=350+6*r/5;p[1].Y=270+8*r/5;
-        guide_layout(p,3,r,960);
+        guide_layout(p,3,r,960,540);
         assert(p[0].X==350 && p[1].X==350+6*r/5);
         p[1].X=350;p[1].Y=270+2*r;
-        guide_layout(p,3,r,960);
+        guide_layout(p,3,r,960,540);
         assert(p[0].X==350 && p[1].X==350);
         // Slots 1 and 3 arrive in reverse screen order. The other
         // two are absent, even though their coordinates coincide.
         p[0].X=352;p[2].X=350;p[1].X=p[3].X=351;
-        guide_layout(p,5,r,960);
+        guide_layout(p,5,r,960,540);
         assert(p[0].X==351+r && p[2].X==351-r && p[1].X==351 && p[3].X==351);
         // Dense clusters at both edges and mid-screen. Include broken
         // chains, vertical separation and all 15 active slot masks.
@@ -95,7 +95,7 @@ static void test_guide_layout(void){
                 original[i].Depth=100+i;
             }
             memcpy(p,original,sizeof p);
-            guide_layout(p,mask,r,width);
+            guide_layout(p,mask,r,width,width*9/16);
             for(int i=0;i<4;i++){
                 assert(p[i].Y==original[i].Y && p[i].Depth==original[i].Depth);
                 if(!(mask&(1<<i))){assert(p[i].X==original[i].X);continue;}
@@ -110,6 +110,112 @@ static void test_guide_layout(void){
         }
     }
     printf("PASS badge layout %d clusters, both radii, all slot masks, edges, shared goals, tangency and unchanged depth\n",cases);
+    // Re-check separation after clipping Y. Include off-screen slots,
+    // a non-byte-aligned viewport, empty masks and two touching pairs.
+    int edges=0,panels=0;
+    for(int r=10;r<=15;r+=5){
+        enum { W=323,H=241,PITCH=(W+7)/8 };
+        Uint8 hud[PITCH*H];
+        for(int mask=0;mask<16;mask++)for(int k=0;k<1024;k++){
+            struct ShEnginePoint p[4]={0};
+            for(int i=0;i<4;i++){
+                p[i].X=k%3==0?i:k%3==1?W-1-i:W/2+i;
+                int y=(k*(i+1)+7*i)%(3*r);
+                p[i].Y=k&(1<<(i+3))?y:H-y-1;
+                p[i].Depth=100+i;
+            }
+            struct ShEnginePoint orig[4];memcpy(orig,p,sizeof orig);
+            guide_layout(p,mask,r,W,H);
+            for(int i=0;i<4;i++){
+                assert(p[i].Depth==orig[i].Depth);
+                if(!(mask&(1<<i))){assert(!memcmp(p+i,orig+i,sizeof *p));continue;}
+                assert(p[i].X>=r && p[i].X<=W-r);
+                int y=orig[i].Y;
+                assert(p[i].Y==(y<r?r:y>H-r?H-r:y));
+                for(int j=0;j<i;j++)if(mask&(1<<j)){
+                    int dx=p[i].X-p[j].X,dy=p[i].Y-p[j].Y;
+                    assert(dx*dx+dy*dy>=4*r*r);
+                }
+            }
+            edges++;
+        }
+        for(int step=-1;step<=1;step+=2)for(int depth=0;depth<=6*r+1;depth++){
+            memset(hud,0,sizeof hud);
+            for(int j=0;j<depth;j++)memset(hud+PITCH*(step>0?j:H-1-j),255,PITCH);
+            Billboard b[6]={0};
+            int y=step>0?r:H-r;
+            for(int i=0;i<6;i++){
+                b[i].xywh[0]=r+i*2*r;b[i].xywh[1]=y;
+                b[i].xywh[2]=b[i].xywh[3]=r;
+                b[i].effect[0]=i==4?42:43;
+                b[i].effect[2]=i==5?0:guide_badge(i%4,2);
+                b[i].effect[3]=111+i;
+            }
+            Billboard expected[6];memcpy(expected,b,sizeof b);
+            if(depth<=6*r)for(int i=0;i<4;i++)expected[i].xywh[1]+=step*depth;
+            guide_clear_panels(b,6,hud,W,H);
+            assert(!memcmp(expected,b,sizeof b));
+            panels++;
+        }
+        // A panel shifts the first badge but it cannot cover its
+        // neighbour. A one-pixel obstruction on the right counts too.
+        memset(hud,0,sizeof hud);
+        hud[(2*r-1)*PITCH+(2*r-1)/8]=1u<<((2*r-1)%8);
+        Billboard close[2]={0};
+        for(int i=0;i<2;i++){
+            close[i].xywh[0]=close[i].xywh[2]=close[i].xywh[3]=r;
+            close[i].xywh[1]=r+i*2*r;
+            close[i].effect[0]=43;close[i].effect[2]=guide_badge(i,0);
+        }
+        guide_clear_panels(close,2,hud,W,H);
+        assert(close[0].xywh[1]==5*r && close[1].xywh[1]==3*r);
+    }
+    printf("PASS badge edges %d layouts, %d panel depths, clipping before packing, two radii, no new overlap\n",edges,panels);
+    // Deliberately use an odd pitch. Four adjacent numbers can be in
+    // reverse slot order and one can be the inverted preview endpoint.
+    int margins=0;
+    for(int r=10;r<=15;r+=5){
+        enum { W=647,H=363,P=(W+7)/8 };
+        Uint8 hud[P*H];
+        for(int reverse=0;reverse<2;reverse++)for(int depth=0;depth<=6*r;depth++){
+            memset(hud,0,sizeof hud);
+            for(int y=0;y<H;y++)for(int x=0;x<depth;x++)hud[y*P+x/8]|=1u<<(x&7);
+            Billboard b[4]={0};
+            for(int i=0;i<4;i++){
+                b[i].xywh[0]=r+2*r*(reverse?3-i:i);
+                b[i].xywh[1]=H*2/3;b[i].xywh[2]=b[i].xywh[3]=r;
+                b[i].effect[0]=43;b[i].effect[2]=guide_badge(i,3);
+                b[i].effect[3]=109+i;
+            }
+            Billboard expected[4];memcpy(expected,b,sizeof b);
+            for(int i=0;i<4;i++)expected[i].xywh[0]+=depth;
+            guide_clear_panels(b,4,hud,W,H);
+            assert(!memcmp(expected,b,sizeof b));
+            margins++;
+        }
+        // A later marker cannot advance into the panel at its right.
+        // Neither the first marker nor its neighbour may cross the other.
+        memset(hud,0,sizeof hud);
+        Billboard b[4]={0};
+        for(int j=0;j<4;j++){
+            b[j].xywh[0]=j<2?r+2*r*j:W/5-8+(j==2?-r:r);
+            b[j].xywh[1]=j<2?H/3:H-100;
+            b[j].xywh[2]=b[j].xywh[3]=r;
+            b[j].effect[0]=43;b[j].effect[2]=guide_badge(j,0);
+        }
+        for(int x=0;x<W/5;x++){
+            hud[(H-100)*P+x/8]|=1u<<(x&7);
+            if(x<r || x>=4*r)hud[(H/3)*P+x/8]|=1u<<(x&7);
+        }
+        guide_clear_panels(b,4,hud,W,H);
+        assert(b[0].xywh[0]==r && b[1].xywh[0]==3*r);
+        assert(b[2].xywh[0]==W/5+r && b[3].xywh[0]==W/5+3*r);
+        // No jump across the whole radar, even with ample room beyond it.
+        b[0].xywh[1]=H-100;
+        guide_clear_panels(b,1,hud,W,H);
+        assert(b[0].xywh[0]==r);
+    }
+    printf("PASS badge radar %d strip layouts, reversed slots, paired movement, rollback, deep panel and depth preserved\n",margins);
 }
 static void test_squad_guide(struct Thing *a,Route *r){
     SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F7,.mod=KMOD_RCTRL|KMOD_CAPS}};
@@ -501,6 +607,14 @@ static void test_alternate_fire(struct Thing *a,Route *r){
     assert(guide_report(0,&note) && note.time_pct==0 && note.revised && note.tick==env_tick);
     assert(!memcmp(&equal,r,sizeof equal));
     {
+        // A new fire may change the result of a pending gate search.
+        // Never follow a different flank on a traffic-only request.
+        RouteReceipt gate_guard=guide_reports[0];
+        resolve_alternative(a,r,REQUEST_QUIETER);
+        assert(guide_report(0,&note) && note.state==ROUTE_UNCHANGED &&
+               !note.time_pct && note.before==note.after && !memcmp(r,&equal,sizeof equal));
+        guide_reports[0]=gate_guard;
+        puts("PASS quieter gate ignores flanks even when a fresh search can find another side");
         const Route *ghost=guide_sketch();
         assert(ghost && ghost!=r && ghost->count==frozen.count && !nav_dist(ghost->prior,nav_pos(a)));
         assert(!memcmp(ghost->path,frozen.path,ghost->count*sizeof *ghost->path));
@@ -754,6 +868,42 @@ static void test_fire_orders(struct Thing *a){
         int delayed=0;
         for(int id=2;id<=4;id++)delayed+=routes[id].alternative==REQUEST_PREVIEW;
         assert(delayed==1);
+        // Interrupt the real two-search turn. Finished previews must
+        // remain selectable with their exact original expiry and geometry.
+        {
+            RouteReceipt reports[4];
+            Route orders[3];
+            memcpy(reports,guide_reports,sizeof reports);
+            memcpy(orders,routes+2,sizeof orders);
+            unsigned last=nav_turn,tick=env_tick;
+            int pos=nav_cursor,waiting=-1;
+            for(int i=0;i<3;i++)if(orders[i].alternative)waiting=i;
+            assert(waiting>=0);
+            SDL_KeyboardEvent cancel=key;
+            cancel.keysym.sym=SDLK_BACKSPACE;
+            next_sketch();
+            int focus=guide_focus;
+            assert(focus && focus!=waiting+1);
+            assert(guide_key(&cancel) && guide_focus==focus);
+            RouteReport receipt;
+            for(int i=0;i<3;i++){
+                Route unchanged=orders[i];
+                unchanged.alternative=0;
+                assert(!memcmp(routes+2+i,&unchanged,sizeof unchanged));
+                if(i==waiting)assert(guide_report(i,&receipt) && receipt.state==ROUTE_CANCELLED);
+                else assert(!memcmp(guide_reports+i,reports+i,sizeof *reports));
+            }
+            assert(nav_turn==last && nav_cursor==pos && players[0].DirectControl[0]==2);
+            env_tick++;navigation_step();
+            assert(guide_report(waiting,&receipt) && receipt.state==ROUTE_CANCELLED && receipt.tick==tick);
+            assert(guide_key(&cancel) && guide_report(waiting,&receipt) && receipt.tick==tick);
+            env_tick=tick+REPORT_TURNS;
+            assert(!guide_report(waiting,&receipt));
+            env_tick=tick;nav_turn=last;nav_cursor=pos;guide_focus=0;
+            memcpy(routes+2,orders,sizeof orders);
+            memcpy(guide_reports,reports,sizeof reports);
+            puts("PASS cancel pending third request only, two completed previews and focus intact, expiry and no extra plan");
+        }
         env_tick++;navigation_step();
         for(int id=2;id<=4;id++){
             RouteReport report;
@@ -772,6 +922,37 @@ static void test_fire_orders(struct Thing *a){
             unsigned last=nav_turn;
             int pos=nav_cursor;
             assert(!guide_focus && !guide_sketch());
+            SDL_KeyboardEvent cancel=key;
+            cancel.keysym.sym=SDLK_BACKSPACE;
+            guide_enabled=0;assert(!guide_key(&cancel));guide_enabled=GUIDE_SQUAD;
+            in_network_game=1;assert(!guide_key(&cancel));in_network_game=0;
+            pktrec_mode=PktR_PLAYBACK;assert(!guide_key(&cancel));pktrec_mode=PktR_NONE;
+            cancel.keysym.mod=KMOD_SHIFT;assert(!guide_key(&cancel));
+            cancel.keysym.mod=KMOD_CTRL|KMOD_SHIFT|KMOD_ALT;assert(!guide_key(&cancel));
+            cancel.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+            for(int kind=REQUEST_OTHER;kind<=REQUEST_PREVIEW;kind++)for(int mask=0;mask<8;mask++){
+                for(int i=0;i<3;i++)if(mask&(1<<i))assert(guide_request(i,0,kind));
+                guide_enabled=GUIDE_SINGLE;
+                assert(guide_key(&cancel) && !routes[2].alternative);
+                guide_enabled=GUIDE_SQUAD;
+                for(int i=1;i<3;i++)assert(routes[2+i].alternative==((mask&(1<<i))?kind:0));
+                if(mask&1)assert(guide_request(0,0,kind));
+                cancel.repeat=1;cancel.keysym.mod=0;
+                assert(guide_key(&cancel) && routes[2].alternative==((mask&1)?kind:0));
+                cancel.repeat=0;assert(!guide_key(&cancel));
+                cancel.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+                assert(guide_key(&cancel));
+                for(int i=0;i<3;i++){
+                    RouteReport outcome;
+                    assert(guide_report(i,&outcome));
+                    if(mask&(1<<i))assert(outcome.state==ROUTE_CANCELLED && outcome.tick==env_tick);
+                    else assert(!memcmp(guide_reports+i,reports+i,sizeof *reports));
+                }
+                assert(!memcmp(orders,routes+2,sizeof orders));
+                memcpy(guide_reports,reports,sizeof reports);
+            }
+            assert(nav_turn==last && nav_cursor==pos && players[0].DirectControl[0]==2);
+            puts("PASS cancel pending 32 request sets, single then squad, repeated key, disabled, network and playback");
             for(int pad=0;pad<2;pad++)for(int mask=0;mask<8;mask++){
                 memcpy(guide_reports,reports,sizeof reports);
                 for(int a=0;a<3;a++)if(!(mask&(1<<a)))guide_reports[a].report.tick=env_tick-REPORT_TURNS;
@@ -1124,6 +1305,30 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
         }
         puts("PASS savings focus 4096 squads, ties by slot, no queued, decided, slower or busier alternatives");
     }
+    // Ascending preference by traffic reduction, then walking time.
+    // The test chooses the highest-ranked entry with the lowest slot.
+    {
+        const RouteReport options[]={
+            {.state=ROUTE_QUEUED,.peers_before=3},
+            {.state=ROUTE_OPENING,.time_pct=-20,.peers_before=3},
+            {.state=ROUTE_PREVIEW_FLANK,.time_pct=-7,.peers_before=3},
+            {.state=ROUTE_PREVIEW_GATE,.time_pct=-9,.peers_after=1},
+            {.state=ROUTE_PREVIEW_GATE,.time_pct=-4,.peers_before=1,.peers_after=1},
+            {.state=ROUTE_PREVIEW_GATE,.time_pct=4,.peers_before=1},
+            {.state=ROUTE_PREVIEW_GATE,.time_pct=-4,.peers_before=2,.peers_after=1},
+            {.state=ROUTE_PREVIEW_GATE,.time_pct=7,.peers_before=2}};
+        for(int mask=0;mask<4096;mask++){
+            RouteReport views[4];
+            int rank=4,slot=0;
+            for(int i=0;i<4;i++){
+                int k=(mask>>(3*i))&7;
+                views[i]=options[k];
+                if(k>rank){rank=k;slot=i+1;}
+            }
+            assert(quieter_sketch(views)==slot);
+        }
+        puts("PASS traffic focus 4096 squads, fewer walkers then time and slot, longer walks included");
+    }
     // Search from the current street. A teammate can finish crossing
     // after the key press but before the request reaches the planner.
     {
@@ -1223,10 +1428,38 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
         assert(left->portal==2-i && guide_report(1,&note) && note.state==ROUTE_PREVIEW_GATE);
         assert(note.peers_before==1-i && note.peers_after==i && note.revised==!i);
         assert(note.time_pct==-4 && note.tick==observer.report.tick);
+        Route peer=*left;
+        unsigned planned=nav_turn;
+        int position=nav_cursor;
+        SDL_KeyboardEvent pick=key;
+        for(int pad=0;pad<2;pad++){
+            pick.keysym.sym=pad?SDLK_KP_5:SDLK_5;
+            guide_enabled=GUIDE_SINGLE;
+            assert(!guide_key(&pick));
+            guide_enabled=GUIDE_SQUAD;
+            pick.keysym.mod=KMOD_CTRL|KMOD_SHIFT|KMOD_ALT;
+            assert(!guide_key(&pick));
+            pick.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+            assert(guide_key(&pick) && guide_focus==(i?0:2));
+            if(!i)assert(guide_sketch()==&guide_reports[1].sketch);
+            pick.repeat=1;pick.keysym.mod=0;
+            assert(guide_key(&pick) && guide_focus==(i?0:2));
+            pick.repeat=0;
+            assert(!guide_key(&pick));
+        }
+        if(!i){
+            pick.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+            guide_reports[1].report.tick=env_tick-REPORT_TURNS;
+            assert(guide_key(&pick) && !guide_focus);
+            guide_reports[1]=observer;
+            assert(guide_key(&pick) && guide_focus==2);
+        }
+        assert(nav_turn==planned && nav_cursor==position && !memcmp(&peer,left,sizeof peer));
         assert(!memcmp(&observer,guide_reports+1,sizeof observer) && !memcmp(right,&long_path,sizeof *right));
         assert(players[0].DirectControl[0]==lead->ThingOffset);
     }
     *left=short_path;
+    puts("PASS traffic focus gate 02 selected at 1>0, cleared at 0>1, keypad, timeout and repeat, no orders");
     puts("PASS live gate remote agent 01 switches twice, agent 02 reads 0>1 to 1>0 to 0>1, same -4% and deadline");
     key.keysym.sym=SDLK_0;
     assert(guide_key(&key));env_tick++;navigation_step();
@@ -1241,6 +1474,114 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
     assert(guide_key(&key));env_tick++;navigation_step();
     assert(guide_report(1,&note) && note.state==ROUTE_OPENING && right->portal==1);
     assert(players[0].DirectControl[0]==lead->ThingOffset);
+    // Match the HUD fixture. Both walkers now share the shorter
+    // opening. Splitting up takes longer, so only traffic can select it.
+    {
+        RouteReceipt pair[2]={guide_reports[0],guide_reports[1]};
+        Route shared=*right;
+        resolve_alternative(lead,left,REQUEST_PREVIEW);
+        resolve_alternative(mate,right,REQUEST_PREVIEW);
+        for(int i=0;i<2;i++){
+            assert(guide_report(i,&note) && note.state==ROUTE_PREVIEW_GATE);
+            assert(note.peers_before==1 && !note.peers_after && note.time_pct==4);
+            assert(note.before==1452 && note.after==1507);
+        }
+        key.keysym.sym=SDLK_6;
+        assert(guide_key(&key) && !guide_focus);
+        key.keysym.sym=SDLK_5;
+        assert(guide_key(&key) && guide_focus==1 && guide_sketch()==&guide_reports[0].sketch);
+        assert(!memcmp(left,&short_path,sizeof *left) && !memcmp(right,&shared,sizeof *right));
+        // Try both keys, with and without a peer clearing the original
+        // opening between the command and its turn in the search queue.
+        RouteReceipt initial[2]={guide_reports[0],guide_reports[1]};
+        unsigned now=env_tick,planned=nav_turn;
+        int position=nav_cursor;
+        for(int pad=0;pad<2;pad++)for(int clear=0;clear<2;clear++){
+            SDL_KeyboardEvent pick=key;
+            pick.keysym.sym=pad?SDLK_KP_MINUS:SDLK_MINUS;
+            guide_focus=0;
+            assert(guide_key(&pick) && !left->alternative && !right->alternative);
+            guide_focus=1;
+            guide_enabled=GUIDE_SINGLE;
+            assert(!guide_key(&pick) && !left->alternative);
+            guide_enabled=GUIDE_SQUAD;
+            pick.keysym.mod=KMOD_CTRL|KMOD_SHIFT|KMOD_ALT;
+            assert(!guide_key(&pick) && guide_focus==1);
+            pick.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+            guide_reports[0].report.tick=env_tick-REPORT_TURNS;
+            assert(guide_key(&pick) && !guide_focus && !left->alternative);
+            guide_reports[0]=initial[0];
+            assert(guide_key(&key) && guide_focus==1);
+            pick.repeat=1;
+            assert(guide_key(&pick) && !left->alternative && guide_focus==1);
+            pick.repeat=0;
+            assert(guide_key(&pick) && !guide_focus && left->alternative==REQUEST_QUIETER);
+            assert(guide_report(0,&note) && note.state==ROUTE_QUEUED);
+            assert(guide_request(0,0,REQUEST_PREVIEW) && guide_request(0,0,REQUEST_FASTER));
+            assert(left->alternative==REQUEST_QUIETER && !right->alternative);
+            pick.repeat=1;pick.keysym.mod=0;
+            assert(guide_key(&pick));
+            pick.repeat=0;assert(!guide_key(&pick));
+            assert(nav_turn==planned && nav_cursor==position);
+            if(clear)right->next=1;
+            env_tick++;navigation_step();
+            assert(guide_report(0,&note) && note.state==(clear?ROUTE_BUSY:ROUTE_QUIETER));
+            assert(note.peers_before==!clear && note.peers_after==0 && note.time_pct==4);
+            assert(note.before==1452 && note.after==1507 && left->portal==(clear?1:2));
+            if(clear)assert(!memcmp(left,&short_path,sizeof *left));
+            else{
+                assert(guide_report(1,&note) && note.state==ROUTE_PREVIEW_GATE && note.revised);
+                assert(!note.peers_before && note.peers_after==1 && note.tick==now && note.time_pct==4);
+                assert(!memcmp(right,&shared,sizeof shared));
+            }
+            assert(!memcmp(guide_reports+1,initial+1,sizeof *initial));
+            assert(players[0].DirectControl[0]==lead->ThingOffset);
+            *left=short_path;*right=shared;
+            memcpy(guide_reports,initial,sizeof initial);
+            env_tick=now;nav_turn=planned;nav_cursor=position;
+        }
+        // Two orders can be waiting at once. The second search must
+        // see the first walker's new crossing in the same planning turn.
+        for(int first=0;first<2;first++){
+            nav_cursor=first?mate->ThingOffset:lead->ThingOffset;
+            for(int i=0;i<2;i++){
+                key.keysym.sym=SDLK_5;
+                assert(guide_key(&key) && guide_focus==i+1);
+                key.keysym.sym=SDLK_MINUS;
+                assert(guide_key(&key) && !guide_focus);
+            }
+            assert(left->alternative==REQUEST_QUIETER && right->alternative==REQUEST_QUIETER);
+            env_tick++;navigation_step();
+            assert(left->portal==2-first && right->portal==1+first);
+            for(int i=0;i<2;i++){
+                assert(guide_report(i,&note) && note.state==(i==first?ROUTE_QUIETER:ROUTE_BUSY));
+                assert(note.peers_before==(i==first) && note.peers_after==(i!=first));
+            }
+            *left=short_path;*right=shared;
+            memcpy(guide_reports,initial,sizeof initial);
+            env_tick=now;nav_turn=planned;nav_cursor=position;
+        }
+        guide_focus=1;
+        key.keysym.sym=SDLK_MINUS;
+        assert(guide_key(&key) && left->alternative==REQUEST_QUIETER);
+        Gap exit_before=gaps[1];
+        gaps[1].half=0;
+        env_tick++;navigation_step();
+        assert(guide_report(0,&note) && note.state==ROUTE_UNCHANGED);
+        assert(!memcmp(left,&short_path,sizeof *left) && !memcmp(right,&shared,sizeof shared));
+        gaps[1]=exit_before;
+        memcpy(guide_reports,initial,sizeof initial);
+        env_tick=now;nav_turn=planned;nav_cursor=position;
+        puts("PASS quieter gate closed exit and two same-turn requests in both planner orders, one walker per gate");
+        guide_focus=1;
+        assert(guide_key(&key) && left->alternative==REQUEST_QUIETER);
+        assert(guide_request(0,0,REQUEST_OTHER) && left->alternative==REQUEST_OTHER);
+        *left=short_path;
+        guide_focus=0;
+        memcpy(guide_reports,pair,sizeof pair);
+        puts("PASS quieter gate 4 key and crossing pairs, +4%, 1>0 accepted, 0>0 declined, neighbour revised, priority and timeout");
+        puts("PASS traffic focus shared gate 01 and 02 both 1>0, 1452 to 1507, +4%, speed none, traffic 01");
+    }
     *right=long_path;
     // A changed, unsafe or abandoned order no longer reserves a breach.
     int cell=city_index(3810,4026);
@@ -1285,11 +1626,23 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
             assert(guide_report(1,&note) && note.state==ROUTE_PREVIEW_GATE);
             assert(note.peers_before==slow && note.peers_after==fast && note.tick==snapshot.report.tick);
             assert(note.time_pct==(rough?-1:-4) && note.revised==(rough || fast!=1 || slow!=0));
+            key.keysym.sym=rough?SDLK_KP_5:SDLK_5;
+            assert(guide_key(&key) && guide_focus==(slow>fast?2:0));
             assert(!memcmp(&snapshot,guide_reports+1,sizeof snapshot) && !memcmp(right,&long_path,sizeof *right));
+            resolve_alternative(mate,right,REQUEST_QUIETER);
+            assert(guide_report(1,&note) && note.state==(slow>fast?ROUTE_QUIETER:ROUTE_BUSY));
+            assert(note.peers_before==slow && note.peers_after==fast && note.time_pct==(rough?-1:-4));
+            if(slow>fast)assert(right->portal==1);
+            else assert(!memcmp(right,&long_path,sizeof *right));
+            *right=long_path;
+            guide_reports[1]=snapshot;
         }
     }
     street[debris]=prior_road;
     *left=short_path;
+    guide_focus=0;
+    puts("PASS quieter gate 54 assignments and surfaces, only strict reductions, no faster detour into a queue");
+    puts("PASS traffic focus gate 02 across 27 assignments and 2 surfaces, snapshot unchanged");
     puts("PASS live gate loads 27 assignments x 2 surfaces, 0>1, 0>0, 1>0, 0>3, immutable preview and decision");
     for(int mask=0;mask<9;mask++){
         int n=mask,fast=1,slow=0;

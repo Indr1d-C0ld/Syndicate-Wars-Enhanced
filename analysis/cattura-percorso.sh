@@ -2,6 +2,27 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ ${1:-} == --bordi || ${1:-} == --radar ]]; then
+    name=mete-${1#--}
+    log=work/$name.log
+    edges=1
+    crops='[a]crop=180:108:iw*3/5-90:0[top];[b]crop=180:108:iw*3/5-90:ih-108[bottom]'
+    if [[ $1 == --radar ]]; then
+        edges=radar
+        crops='[a]crop=180:108:0:ih/3-54[top];[b]crop=180:108:iw/5-60:ih-154[bottom]'
+    fi
+    if [[ ${2:-} != --esporta ]]; then
+        SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=cluster SWFX_GUIDE_EDGES="$edges" SWFX_PANEL_CLIP=1 \
+            ./verifica-gl.sh 1280x720 riparo >"$log"
+    fi
+    grep -Eq '^GL guide layout mask=f radius=(10|15) overlaps=2 remaining=0$' "$log"
+    grep -q '^GL guide frame=60 .* HUD mismatches=0$' "$log"
+    python3 verifica-meta.py work/gl/1280x720 "$1" "$log"
+    ffmpeg -y -loglevel error -i work/gl/1280x720/riparo-009.bmp \
+        -filter_complex "[0]split=2[a][b];$crops;[top][bottom]hstack,scale=iw*2:ih*2:flags=neighbor" \
+        -frames:v 1 "grafica/$name.png"
+    exit 0
+fi
 if [[ ${1:-} == --passo ]]; then
     for mode in squad rubble; do
         log="work/passo-$mode.log"

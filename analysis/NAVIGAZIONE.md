@@ -28,9 +28,21 @@ Il pianificatore esclude questi personaggi prima di assegnare le due ricerche di
 
 Entrambe le viste leggono i percorsi locali già calcolati. Non impartiscono ordini e non avviano nuove ricerche. I percorsi attivi dei quattro agenti condividono 64 indicatori. Sui tratti lunghi le frecce si diradano per lasciare spazio a tutte le mete. L’esercitazione londinese usa un bersaglio virtuale per mostrare insieme i quattro percorsi. In partita compaiono solo gli ordini validi sul terreno gestiti dal pianificatore locale.
 
-**Distingui i compagni all’uscita di un vicolo.** Se due mete appaiono molto vicine sullo schermo, i cerchi numerati si separano in orizzontale. Ciascuno conserva la sua altezza e il suo colore. Se più agenti condividono un punto, leggi i numeri in ordine da sinistra a destra. Le frecce continuano a indicare le mete effettive. Puoi così chiedere una deviazione al compagno giusto anche quando tutti convergono sullo stesso ingresso.
+**Distingui i compagni all’uscita di un vicolo.** Se due mete appaiono molto vicine sullo schermo, i cerchi numerati si separano in orizzontale. Ciascuno conserva il suo colore e la sua profondità. Se più agenti condividono un punto, leggi i numeri in ordine da sinistra a destra. Le frecce continuano a indicare le mete effettive. Puoi così chiedere una deviazione al compagno giusto anche quando tutti convergono sullo stesso ingresso.
 
 ![Quattro numeri distinti sopra le frecce convergenti nella prova londinese con mete virtuali ravvicinate](grafica/mete-vicine.png)
+
+**Segui una meta al bordo dello schermo.** Con **Ctrl + F7** osserva le frecce mentre sposti la telecamera. Finché la meta è in campo, il suo numero rientra dal margine superiore o inferiore. Se il pannello della squadra copre il cerchio, il gioco cerca uno spazio libero nelle vicinanze. Le frecce continuano a puntare alla destinazione originale. Quando la meta esce dall’inquadratura, il numero scompare.
+
+Nella prova di Londra vedi a sinistra il bordo superiore e a destra quello inferiore, entrambi ingranditi due volte. Il numero 1 scende sotto il pannello dell’arma e il 2 trova spazio accanto. Edifici, veicoli e pannelli estesi possono ancora nascondere un numero.
+
+![Due coppie di mete numerate vicino ai bordi superiore e inferiore dello schermo](grafica/mete-bordi.png)
+
+**Leggi i numeri accanto al radar.** Quando due mete raggiungono il margine destro del radar o la barra verticale a sinistra, i cerchi possono scorrere insieme verso destra. Leggili nello stesso ordine da sinistra a destra, poi segui le punte delle frecce per capire dove si fermeranno gli agenti. Gli anelli colorati identificano sempre gli stessi compagni.
+
+Il primo ritaglio mostra 1 e 2 accanto alla barra di stato. Nel secondo, 3 e 4 affiancano il radar. Se una meta è molto all’interno del radar, il numero può restare nascosto. Sposta la telecamera per scoprirlo.
+
+![I numeri della squadra rimangono in ordine accanto alla barra di stato e al radar](grafica/mete-radar.png)
 
 La numerazione segue i posti della squadra indicati sull’interfaccia. La guida esclude il tratto di un agente se uno degli attraversamenti futuri non è più sicuro. Gli altri percorsi restano visibili. Se non c’è spazio nemmeno per tutte le mete, il gioco dà precedenza agli effetti della scena e omette la guida per quel fotogramma.
 
@@ -38,7 +50,15 @@ Dalla radice usa `./analysis/cattura-percorso.sh --squadra` per ricreare l’imm
 
 Con `./analysis/cattura-percorso.sh --mete` riproduci la [prova delle mete vicine](opengl/prove/mete-vicine.txt). Le quattro mete virtuali distano dieci unità di mappa l’una dalla successiva. La prova conta le sovrapposizioni prima e dopo la disposizione dei cerchi, verifica la maschera dell’interfaccia e misura gli spostamenti per il confronto con la prova ordinaria. La verifica tattica copre 30.720 disposizioni con entrambe le dimensioni dei cerchi.
 
+Con `./analysis/cattura-percorso.sh --bordi` riproduci la [prova dei margini](opengl/prove/mete-bordi.txt). Due coppie di mete virtuali partono ai bordi opposti. La prova legge 60 celle delle cifre a ciascuna delle tre risoluzioni. Le verifiche tattiche coprono 32.768 disposizioni ai bordi e 308 spessori dei pannelli.
+
+Con `./analysis/cattura-percorso.sh --radar` riproduci la [prova del radar](opengl/prove/mete-radar.txt). La prova colloca due mete virtuali sul margine sinistro e altre due appena dentro il radar. Controlla le quattro cifre alle tre risoluzioni. Le verifiche tattiche coprono 304 disposizioni della barra, ordine invertito dei posti e spazio insufficiente per spostare una coppia.
+
 Il calcolo avviene dopo la proiezione. Per ogni coppia si ricava lo spazio orizzontale necessario dal diametro e dalla differenza di quota sullo schermo. Due passaggi in direzioni opposte ripartiscono lo spostamento tra i cerchi. I bordi laterali limitano la correzione. Una meta fuori campo non sposta quelle visibili. Pareti, veicoli e pannelli possono ancora coprire i numeri. Le guide attive condividono 64 segni.
+
+Il gioco riporta il cerchio entro i margini verticali prima di separare i numeri in orizzontale. Entro cinque raggi dal bordo, cerca una posizione libera verso il centro della finestra, per uno spostamento massimo di altri sei raggi. Rispetta gli altri cerchi e la maschera dell’interfaccia. Se manca spazio il pannello ha la precedenza. La correzione riguarda solo i numeri della guida di squadra.
+
+Vicino al lato sinistro e nel quarto sinistro della metà inferiore dello schermo, la guida cerca una fascia libera a destra. Legge la maschera del pannello colonna per colonna e può spostare ogni cerchio al massimo di sei raggi. Se lo spazio finisce, annulla gli spostamenti che coprirebbero o scavalcherebbero un vicino. A ogni fotogramma riparte dalle posizioni proiettate, anche quando il motore riutilizza la stessa scena.
 
 La prova sostituisce solo le tracce disegnate nei primi istanti dell’esercitazione. Gli agenti continuano a eseguire i quattro ordini della formazione. Le posizioni delle mete virtuali servono a verificare la leggibilità e non simulano l’affollamento di un varco.
 
@@ -152,6 +172,28 @@ Qui il 03 risparmierebbe il 7% aggirando le macerie. Il 02 guadagnerebbe il 4% m
 
 ![La cornice evidenzia il 03 con un risparmio del 7%. Il 02 troverebbe un varco più affollato](grafica/dossier-esiti-vantaggio.png)
 
+**Cerca un varco meno affollato.** Se due agenti puntano alla stessa apertura, puoi separarli anche a costo di far camminare un po’ di più uno dei due. Nella guida di squadra (**Ctrl + F7**) chiedi le stime con **Ctrl + Maiusc + 9**, poi premi **Ctrl + Maiusc + 5** sulla fila numerica o sul tastierino. La cornice e la linea a punti indicano chi eviterebbe più compagni cambiando varco. A parità di compagni evitati prevale la variazione percentuale di tempo più bassa, poi il numero di agente inferiore.
+
+Nell’esempio il 01 e il 02 potrebbero entrambi passare da un varco condiviso a uno libero (**1>0**), camminando il **4%** in più. La cornice sceglie il 01. La deviazione più veloce del 03 aggira un ostacolo e lascia invariata la coda. Per mandare il 01 dall’altra parte premi **Ctrl + Maiusc + 1**. L’ordine cerca di nuovo la via dalla posizione attuale. Prima di deviare anche un altro compagno ricontrolla il traffico.
+
+**Ctrl + Maiusc + 5** seleziona solo una stima. Ripeti il comando per confrontare i conteggi aggiornati. Se nessuna proposta valida riduce l’affollamento, la cornice scompare. Restano invariati ordini, prenotazioni, agente controllato e scadenza delle stime.
+
+![Il 01 e il 02 potrebbero evitare un compagno con il 4% di tempo in più. A parità di condizioni la cornice va al 01](grafica/dossier-esiti-coda.png)
+
+**Separa gli agenti solo se il secondo varco è ancora meno affollato.** Nella guida di squadra incornicia una stima fra due varchi e premi **Ctrl + Maiusc + meno** sulla tastiera o sul tastierino. Il pianificatore cerca di nuovo la via per il solo agente in esame. Può accettare un tragitto più lungo, ma solo se al momento della ricerca ci sono meno compagni diretti alla seconda apertura. Con una stima di aggiramento, una previsione scaduta o nessuna cornice il comando non impartisce ordini.
+
+Nell’esempio **VARCO 1>0** conferma che il 01 ha cambiato percorso. Il tempo di cammino aumenta del **4%**. Il 02 prosegue sulla strada iniziale. La sua stima ora indica **ORA V 0>1** perché cambiando lato tornerebbe dietro al 01. Se il compagno avesse già superato il varco prima del controllo, **CODA 0>0** avrebbe lasciato il 01 sulla strada iniziale. I numeri contano gli altri agenti in avvicinamento al varco. La stima del cammino esclude le attese.
+
+Se chiedi due separazioni nello stesso turno, il secondo controllo tiene conto del nuovo tragitto del primo agente. Così due compagni possono dividersi senza finire entrambi all’altro varco. Durante l’attesa, una nuova stima o una ricerca per velocità lascia in coda la richiesta. Un ordine diretto con **Ctrl + Maiusc + 1–4** per lo stesso agente ha la precedenza.
+
+![Il 01 cambia varco, il 02 vede invertirsi la coda e il 03 conserva la stima di aggiramento](grafica/dossier-esiti-separa.png)
+
+**Ritira una ricerca in attesa.** Premi **Ctrl + Maiusc + Backspace** per annullare le richieste in coda dell’agente controllato nella guida singola o di tutti gli agenti nella guida di squadra. Vale per le stime, le vie più rapide, i varchi meno affollati e la richiesta diretta di un percorso alternativo. Gli agenti continuano a muoversi. Le stime pronte conservano la scadenza e i cambi di percorso già eseguiti restano validi. Se la coda è vuota, il comando non ha effetto.
+
+Il gioco può eseguire due ricerche per turno. Qui il 01 e il 02 hanno già ricevuto le stime quando premi la combinazione. Solo il 03 mostra **RICERCA ANNULLATA**, con una barra bianca che si esaurisce in 32 turni di simulazione.
+
+![Il 01 e il 02 conservano le stime mentre il 03 ritira la ricerca in attesa](grafica/dossier-esiti-annulla.png)
+
 **Cerca una via più rapida solo per l’agente incorniciato.** Nella guida di squadra confronta le vie con **Ctrl + Maiusc + 9**, evidenzia un compagno con **Ctrl + Maiusc + 8** e premi **Ctrl + Maiusc + 7** per chiedere una nuova verifica solo per lui. Funzionano la fila superiore e il tastierino. Mantieni il controllo del tuo agente. Gli altri conservano gli ordini e le loro stime proseguono fino alla scadenza iniziale. Senza cornice o con una stima ormai scaduta o impraticabile il comando non impartisce ordini.
 
 L’agente continua a camminare mentre la richiesta è in coda. La ricerca riparte dalla posizione attuale e verifica di nuovo fondo stradale e affollamento. Il percorso cambia solo se il tempo diminuisce alla precisione mostrata e i compagni diretti alla seconda breccia non superano quelli diretti alla prima. Nell’esempio il 02 risparmierebbe il 4%, ma **CODA 0>1** indica che raggiungerebbe un compagno all’altro varco. Il 02 resta sulla sua strada. Se il compagno libera il varco prima della verifica, lo stesso risparmio può far cambiare percorso. Per controllare tutta la squadra usa **Ctrl + Maiusc + 0**.
@@ -182,7 +224,7 @@ La traccia temporanea usa i vertici della ricerca già eseguita. Il disegno veri
 
 La prova [Macerie sulla seconda via](opengl/prove/percorso-stima-macerie.txt) si riproduce con `./analysis/cattura-percorso.sh --stima-macerie`. L’esercitazione aggiunge le macerie dopo la ricerca e le rimuove al fotogramma 100. Il controllo confronta il terreno ai fotogrammi 60 e 120. Se occorre diradare la traccia, ogni punto rimasto controlla anche le curve intermedie fino al punto seguente. La meta resta unica per le due vie. La scena misura un aggravio iniziale del 12%, che sale al 15% con le macerie e torna al 12% a strada libera. Le tre righe del pannello del 03 illustrano invece la prova tattica con due vie di pari lunghezza.
 
-La [prova del confronto di squadra](opengl/prove/percorso-stima-squadra.txt) verifica 16 combinazioni di posti disponibili e tasti della fila superiore o del tastierino. A Londra il fotogramma 60 mostra 35 indicatori attivi e 18 punti della proposta, fra cui un anello ambra e due dischi pieni. I quattro agenti compiono lo stesso numero di passi con e senza anteprima. La prova separata dei messaggi controlla i 54 pixel della cornice attorno al numero 02. La prova stradale verifica il bordo ciano e il contrasto delle 15 celle del numero durante la proposta e dopo la scadenza. Per riprodurre la vista stradale usa `./analysis/cattura-percorso.sh --stima-squadra`. Con `--stima-densa` la prova ravvicina le frecce per riempire tutti i 64 posti. Al fotogramma 60 della ripresa a 1280×720 il gioco disegna prima i 18 punti e poi i 64 indicatori attivi. A 960×540 il totale può variare di una freccia. Restano visibili tutte e quattro le mete. Al fotogramma 120 il gioco invia tutti i 51 indicatori alla GPU in un solo blocco. La selezione per risparmio copre 4.096 combinazioni, comprese le parità. Prove separate verificano la scadenza, il fuoco e un varco che si libera al passaggio di un compagno.
+La [prova del confronto di squadra](opengl/prove/percorso-stima-squadra.txt) verifica 16 combinazioni di posti disponibili e tasti della fila superiore o del tastierino. A Londra il fotogramma 60 mostra 35 indicatori attivi e 18 punti della proposta, fra cui un anello ambra e due dischi pieni. I quattro agenti compiono lo stesso numero di passi con e senza anteprima. La prova separata dei messaggi controlla i 54 pixel della cornice attorno al numero 02. La prova stradale verifica il bordo ciano e il contrasto delle 15 celle del numero durante la proposta e dopo la scadenza. Per riprodurre la vista stradale usa `./analysis/cattura-percorso.sh --stima-squadra`. Con `--stima-densa` la prova ravvicina le frecce per riempire tutti i 64 posti. Al fotogramma 60 della ripresa a 1280×720 il gioco disegna prima i 18 punti e poi i 64 indicatori attivi. A 960×540 il totale può variare di una freccia. Restano visibili tutte e quattro le mete. Al fotogramma 120 il gioco invia tutti i 51 indicatori alla GPU in un solo blocco. La selezione per risparmio copre 4.096 combinazioni, comprese le parità. Prove separate verificano la scadenza, il fuoco e un varco che si libera al passaggio di un compagno. La prova del varco meno affollato confronta altre 4.096 combinazioni. Segue il 02 mentre un compagno cambia due volte varco e verifica la cornice, i conteggi e i colori dei tempi alle tre risoluzioni. La prova di separazione controlla entrambi i tasti meno, le 27 distribuzioni di tre compagni su due fondi e un passaggio che si libera durante l’attesa. La prova di annullamento verifica 32 combinazioni di richieste in coda e la conservazione di due stime pronte quando si ritira la terza ricerca.
 
 La prova della richiesta individuale controlla i quattro posti a Londra. In una prova separata su due brecce, il primo agente conserva la stima mentre il secondo mantiene il percorso se trova un compagno in più al varco alternativo e cambia strada se il passaggio si libera prima della ricerca.
 

@@ -90,7 +90,8 @@ static void draw_route_report(int y,int a,RouteReport report){
     static const char *names[]={"VIA INVARIATA","ALTRO LATO","NUOVO VARCO","ALTERNATIVA","SCARTATA"};
     int state=report.state;
     int preview=state==ROUTE_PREVIEW_FLANK || state==ROUTE_PREVIEW_GATE;
-    int color=(state==ROUTE_QUEUED || preview)?254:(state==ROUTE_OPENING || state==ROUTE_FLANK)?142:222;
+    int color=(state==ROUTE_QUEUED || preview)?254:(state==ROUTE_OPENING || state==ROUTE_FLANK || state==ROUTE_QUIETER)?142:222;
+    if(state==ROUTE_CANCELLED)color=15;
     ink(399,y,234,16,17);ink(399,y,2,16,color);
     ink(405,y+2,18,11,20);label(408,y+4,1,15,"%02d",a+1);
     if(preview && guide_focus==a+1)edge(405,y+2,18,11,15);
@@ -101,13 +102,16 @@ static void draw_route_report(int y,int a,RouteReport report){
         label(report.revised?466:478,y+4,1,change>0?222:change<0?142:15,
               "%d>%d",report.peers_before,report.peers_after);
     }else if(state==ROUTE_PREVIEW_FLANK)label(430,y+4,1,color,"%s LATO",estimate);
+    else if(state==ROUTE_QUIETER)label(430,y+4,1,color,"VARCO %d>%d",report.peers_before,report.peers_after);
+    else if(state==ROUTE_CANCELLED)label(430,y+4,1,color,"RICERCA");
     else if(state==ROUTE_BUSY)label(430,y+4,1,color,"CODA %d>%d",report.peers_before,report.peers_after);
     else label(430,y+4,1,color,"%s",names[state]);
     if(state==ROUTE_QUEUED){
         label(557,y+4,1,color,"IN CODA");
         return;
     }
-    if(state==ROUTE_UNCHANGED)label(569,y+4,1,15,"%5d U",report.after);
+    if(state==ROUTE_CANCELLED)label(557,y+4,1,color,"ANNULLATA");
+    else if(state==ROUTE_UNCHANGED)label(569,y+4,1,15,"%5d U",report.after);
     else{
         int pct=report.time_pct;
         if(pct>999)label(502,y+4,1,222,"T>999%%");
@@ -320,6 +324,38 @@ static void arc_capture(int w,int h){
                 arc_present(w,h,0);
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
                 SDL_SaveBMP(snap,"esiti-vantaggio.bmp");
+                // Two walkers share the short approach. Reducing the queue
+                // would cost both 4% in walking time. The first slot wins.
+                RouteReport less_busy[4]={forecast[0],forecast[0],forecast[2]};
+                for(int a=0;a<2;a++){
+                    less_busy[a].peers_before=1;
+                    less_busy[a].peers_after=0;
+                }
+                guide_focus=quieter_sketch(less_busy);
+                for(int a=0;a<3;a++)draw_route_report(168+18*a,a,less_busy[a]);
+                arc_present(w,h,0);
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
+                SDL_SaveBMP(snap,"esiti-coda.bmp");
+                // One turn later 01 takes the quieter breach. The second
+                // walker now has the original crossing to themselves.
+                guide_focus=0;
+                less_busy[0].state=ROUTE_QUIETER;
+                less_busy[1].peers_before=0;
+                less_busy[1].peers_after=1;
+                less_busy[1].revised=1;
+                less_busy[1].tick--;
+                less_busy[2].tick--;
+                for(int a=0;a<3;a++)draw_route_report(168+18*a,a,less_busy[a]);
+                arc_present(w,h,0);
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
+                SDL_SaveBMP(snap,"esiti-separa.bmp");
+                // Two searches completed this turn. Withdrawing the third
+                // leaves their estimates and deadlines untouched.
+                for(int a=0;a<2;a++)draw_route_report(168+18*a,a,forecast[a]);
+                draw_route_report(204,2,(RouteReport){.state=ROUTE_CANCELLED,.tick=env_tick});
+                arc_present(w,h,0);
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
+                SDL_SaveBMP(snap,"esiti-annulla.bmp");
                 guide_focus=2;
                 for(int a=0;a<3;a++)draw_route_report(168+18*a,a,forecast[a]);
                 arc_present(w,h,0);

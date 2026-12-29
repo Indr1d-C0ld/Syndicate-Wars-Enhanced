@@ -16,12 +16,14 @@ static void draw_tracks(void);
 static void draw_drill(void);
 static int guide_enabled,guide_focus; // 0 hides the squad sketch, 1..4 select a HUD slot.
 enum { ROUTE_UNCHANGED, ROUTE_FLANK, ROUTE_OPENING, ROUTE_QUEUED, ROUTE_DECLINED, ROUTE_BUSY,
-       ROUTE_PREVIEW_FLANK, ROUTE_PREVIEW_GATE, REPORT_TURNS=32 };
+       ROUTE_PREVIEW_FLANK, ROUTE_PREVIEW_GATE, ROUTE_QUIETER, ROUTE_CANCELLED, REPORT_TURNS=32 };
 typedef struct {int state,before,after;unsigned tick;int time_pct,peers_before,peers_after,revised;} RouteReport;
 static int guide_report(int,RouteReport *);
 static int best_sketch(const RouteReport views[4]);
+static int quieter_sketch(const RouteReport views[4]);
 static int guide_key(const SDL_KeyboardEvent *key);
 static void draw_route_guide(void);
+static void guide_clear_panels(Billboard *,int,const Uint8 *,int,int);
 static void report_guide(void);
 static int guide_count,guide_dots;
 static void report_scars(void);
@@ -901,6 +903,13 @@ static void draw_fx(int w,int h,int check){
         glDrawArrays(GL_TRIANGLES,0,n*6);
     }
     if(guide_count){
+        // Destinations are the final (at most four) guide billboards.
+        // Adjust only this presentation. Reusing the terrain must not
+        // advance a badge farther or retain an old panel position.
+        int last=SDL_min(guide_count,4);
+        Billboard *goals=motes+fx_count-last,anchors[4];
+        memcpy(anchors,goals,last*sizeof *goals);
+        guide_clear_panels(goals,last,mask,w,h);
         Uint8 *base=check && verify && getenv("SWFX_GUIDE_TEST")?malloc(bytes):NULL;
         if(base){
             report_guide();
@@ -963,6 +972,12 @@ static void draw_fx(int w,int h,int check){
                     Billboard *b=motes+i;
                     if(b->effect[0]!=43 || !b->effect[2])continue;
                     badges++;
+                    if(frames==60 && getenv("SWFX_GUIDE_EDGES")){
+                        int x=b->xywh[0],y=b->xywh[1],r=b->xywh[2],covered=0;
+                        for(int v=y-r;v<y+r;v++)for(int u=x-r;u<x+r;u++)
+                            covered+=v<0 || v>=h || u<0 || u>=w || (mask[v*mask_width+u/8]&(1<<(u%8)));
+                        fprintf(stderr,"GL guide edge slot=%d centre=%d,%d radius=%d covered=%d\n",badges,x,y,r,covered);
+                    }
                     if(!((int)b->effect[2]&0x8000))continue;
                     inverted++;
                     int cx=b->xywh[0],cy=b->xywh[1],radius=b->xywh[2];
@@ -981,6 +996,7 @@ static void draw_fx(int w,int h,int check){
             }
             free(base);
         }
+        memcpy(goals,anchors,last*sizeof *goals);
     }
     glDisable(GL_BLEND);glUseProgram(prog);
     if(before){

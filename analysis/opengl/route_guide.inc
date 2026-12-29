@@ -86,10 +86,26 @@ static int best_sketch(const RouteReport views[4]){
     }
     return slot;
 }
-static void focus_saving(void){
+// Crossing traffic is a separate choice from speed. Compare the number
+// of other walkers avoided, then the displayed time delta, then HUD order.
+// A longer walk can still be worth inspecting. Never assign a route here.
+static int quieter_sketch(const RouteReport views[4]){
+    int slot=0,best=0;
+    for(int a=0;a<4;a++){
+        const RouteReport *v=views+a;
+        if(v->state!=ROUTE_PREVIEW_GATE)continue;
+        int fewer=v->peers_before-v->peers_after;
+        if(fewer<=0 || fewer<best)continue;
+        if(slot && fewer==best && v->time_pct>=views[slot-1].time_pct)continue;
+        slot=a+1;
+        best=fewer;
+    }
+    return slot;
+}
+static void focus_preview(int traffic){
     RouteReport views[4]={0};
     for(int a=0;a<4;a++)guide_report(a,views+a);
-    guide_focus=best_sketch(views);
+    guide_focus=traffic?quieter_sketch(views):best_sketch(views);
 }
 static int guide_request(int a,int repeat,int kind){
     struct Thing *t=a<0?NULL:arc_person(a);
@@ -103,6 +119,21 @@ static int guide_request(int a,int repeat,int kind){
     }
     return 1;
 }
+// The two searches per turn are shared. Withdraw only requests still
+// waiting for a turn, never movement, a completed receipt or a safety replan.
+static void guide_cancel_pending(void){
+    int direct=guide_enabled==GUIDE_SINGLE?controlled_agent():-1;
+    for(int a=0;a<4;a++){
+        if(guide_enabled!=GUIDE_SQUAD && a!=direct)continue;
+        struct Thing *t=arc_person(a);
+        if(!guided_order(t))continue;
+        Route *r=routes+t->ThingOffset;
+        if(!r->alternative)continue;
+        r->alternative=0;
+        guide_reports[a]=(RouteReceipt){.route=r,.uid=r->uid,.until=r->until,.goal=r->goal,
+            .report={.state=ROUTE_CANCELLED,.tick=env_tick}};
+    }
+}
 static int guide_key(const SDL_KeyboardEvent *key){
     if(key->type!=SDL_KEYDOWN)return 0;
     int mod=key->keysym.mod;
@@ -112,10 +143,12 @@ static int guide_key(const SDL_KeyboardEvent *key){
               k==SDLK_0?8:k==SDLK_KP_0?9:k==SDLK_9?10:k==SDLK_KP_9?11:
               k==SDLK_8?12:k==SDLK_KP_8?13:
               k==SDLK_7?14:k==SDLK_KP_7?15:
-              k==SDLK_6?16:k==SDLK_KP_6?17:-1;
+              k==SDLK_6?16:k==SDLK_KP_6?17:
+              k==SDLK_5?18:k==SDLK_KP_5?19:
+              k==SDLK_MINUS?20:k==SDLK_KP_MINUS?21:k==SDLK_BACKSPACE?22:-1;
     if(digit>=0){
-        // Releasing either modifier before the digit must not turn a
-        // held shortcut into normal agent selection. A fresh press resets it.
+        // Releasing either modifier before the key must not turn a
+        // held shortcut into a native command. A fresh press resets it.
         unsigned bit=1u<<digit;
         if(key->repeat && (guide_digits&bit))return 1;
         if(!key->repeat)guide_digits&=~bit;
@@ -125,12 +158,25 @@ static int guide_key(const SDL_KeyboardEvent *key){
     int request=(mod&KMOD_CTRL) && (mod&KMOD_SHIFT);
     if(digit>=0){
         if(!request || !guide_enabled)return 0;
+        if(k==SDLK_BACKSPACE){
+            if(!key->repeat){
+                guide_digits|=1u<<digit;
+                guide_cancel_pending();
+            }
+            return 1;
+        }
         if(digit>=12){
             if(guide_enabled!=GUIDE_SQUAD)return 0;
             if(!key->repeat){
                 guide_digits|=1u<<digit;
                 if(digit<14)next_sketch();
-                else if(digit>=16)focus_saving();
+                else if(digit>=20){
+                    int a=guide_focus-1;
+                    if(!has_sketch(a))guide_focus=0;
+                    else if(guide_reports[a].report.state==ROUTE_PREVIEW_GATE)
+                        guide_request(a,0,REQUEST_QUIETER);
+                }
+                else if(digit>=16)focus_preview(digit>=18);
                 else{
                     // Act only on the framed, still valid preview. No
                     // fallback to another slot if it expired mid-chord.
@@ -254,16 +300,17 @@ static int guide_bars(const GuideLine *line,int i){
     for(int k=index;k>next;k--)if(line->marks[k].ahead)return 1;
     return 0;
 }
-// Two distinct orders can project onto the same pixels. Keep the depth
-// and height of each destination. Pack the circles in screen X order,
-// with the HUD slot as a stable tie breaker on shared destinations.
+// Keep the full circle on screen before computing the horizontal gaps.
+// Moving a clipped badge inward can bring it closer to the next one.
+// Only the visible slots participate. Depth is always the real projection.
 static int guide_gap(int dy,int diameter){
     if(abs(dy)>=diameter)return 0;
     return (int)ceilf(sqrtf(diameter*diameter-dy*dy));
 }
-static void guide_layout(struct ShEnginePoint p[4],int mask,int radius,int width){
+static void guide_layout(struct ShEnginePoint p[4],int mask,int radius,int width,int height){
     int order[4],n=0;
     for(int a=0;a<4;a++)if(mask&(1<<a)){
+        p[a].Y=SDL_clamp(p[a].Y,radius,height-radius);
         int j=n++;
         while(j && p[order[j-1]].X>p[a].X){order[j]=order[j-1];j--;}
         order[j]=a;
@@ -296,11 +343,89 @@ static void guide_layout(struct ShEnginePoint p[4],int mask,int radius,int width
         p[a].X=SDL_clamp((right[a]+left[a])/2,lo[a],hi[a]);
     }
 }
+// The left status strip and the radar have different widths. Use the
+// actual HUD bits, keeping the projected order of nearby numbers even
+// when a pair must slide together. A concealed anchor deep inside the
+// radar should not push the other badges across the street.
+static void guide_clear_left(Billboard *badge[4],int count,const Uint8 *hud,int width,int height){
+    int order[4],target[4],pitch=(width+7)/8;
+    for(int i=0;i<count;i++){
+        int j=i;
+        while(j && badge[order[j-1]]->xywh[0]>badge[i]->xywh[0]){
+            order[j]=order[j-1];j--;
+        }
+        order[j]=i;
+    }
+    for(int i=0;i<count;i++){
+        float *box=badge[order[i]]->xywh;
+        int x=box[0],y=box[1],r=box[2];
+        target[i]=x;
+        if(x>5*r && (y<height/2 || x>width/4))continue;
+        int first=x;
+        for(int j=0;j<i;j++){
+            float *other=badge[order[j]]->xywh;
+            int gap=guide_gap(y-other[1],r+other[2]);
+            if(gap)first=SDL_max(first,target[j]+gap);
+        }
+        int run=0;
+        for(int col=first-r;col<width && col<x+7*r;col++){
+            int clear=1;
+            for(int row=y-r;row<y+r;row++){
+                if(hud[row*pitch+col/8]&(1u<<(col%8))){clear=0;break;}
+            }
+            run=clear?run+1:0;
+            if(run==2*r){target[i]=col-r+1;break;}
+        }
+    }
+    // A later neighbour may have no room. Undo only the shifts that
+    // would overlap or overtake it, leaving independent pairs intact.
+    for(int i=count-1;i>=0;i--){
+        float *box=badge[order[i]]->xywh;
+        if(target[i]==box[0])continue;
+        for(int j=i+1;j<count;j++){
+            float *other=badge[order[j]]->xywh;
+            int gap=guide_gap(box[1]-other[1],box[2]+other[2]);
+            if(gap && target[i]+gap>other[0]){target[i]=box[0];break;}
+        }
+        box[0]=target[i];
+    }
+}
+// The native HUD mask becomes available after terrain preparation.
+// Scan inwards once from the top or bottom, looking for a full badge
+// width of clear pixels over a full diameter. Leave deep panels alone.
+static void guide_clear_panels(Billboard *marks,int count,const Uint8 *hud,int width,int height){
+    Billboard *badge[4];
+    int n=0,pitch=(width+7)/8;
+    for(int i=0;i<count && n<4;i++)
+        if(marks[i].effect[0]==43 && marks[i].effect[2])badge[n++]=marks+i;
+    for(int i=0;i<n;i++){
+        float *box=badge[i]->xywh;
+        int x=box[0],y=box[1],r=box[2],step=y<height/2?1:-1;
+        if(y>5*r && y<height-5*r)continue;
+        int run=0,start=step>0?y-r:y+r-1;
+        for(int k=0;k<8*r;k++){
+            int row=start+step*k;
+            if(row<0 || row>=height)break;
+            int blocked=0;
+            for(int u=x-r;u<x+r;u++)
+                if(hud[row*pitch+u/8]&(1u<<(u%8))){blocked=1;break;}
+            run=blocked?0:run+1;
+            if(run<2*r)continue;
+            int cy=step>0?row-r+1:row+r;
+            for(int j=0;j<n;j++)if(j!=i){
+                int dx=x-badge[j]->xywh[0],dy=cy-badge[j]->xywh[1],sum=r+badge[j]->xywh[2];
+                if(dx*dx+dy*dy<sum*sum){blocked=1;break;}
+            }
+            if(!blocked){box[1]=cy;break;}
+        }
+    }
+    guide_clear_left(badge,n,hud,width,height);
+}
 // Only set by the hidden four-sector drill.
 static const Route *guide_demo;
 static RouteReceipt sketch_demo;
 static const int *guide_ids;
-static int guide_squad_demo,guide_cluster_demo,guide_dense_demo;
+static int guide_squad_demo,guide_cluster_demo,guide_dense_demo,guide_edges_demo;
 static struct {int mask,visible,rough,approach,actor[4],radius,pairs,overlap;} guide_probe;
 static int collect_guides(GuideLine lines[4],int squad){
     int demo=guide_demo && verify && getenv("SWFX_GL_HIDDEN");
@@ -403,17 +528,29 @@ static void draw_route_guide(void){
             rough+=slow==2;approach+=slow==1;
         }
     }
-    struct ShEnginePoint dest[4];
+    struct ShEnginePoint dest[4],anchor[4];
     int visible=0,in_view=0,radius=size>=8?15:10;
     for(int a=0;a<4;a++)if(lines[a].quota){
         dest[a]=guide_project(lines[a].marks[0].pos);
+        if(guide_edges_demo && frames<=90){
+            // Project the four virtual targets in two pairs at the limits
+            // of the viewport, before applying ordinary visibility rules.
+            if(guide_edges_demo==2){
+                dest[a].X=a<2?a:hi_w/5-8+(a%2?2:-2);
+                dest[a].Y=a<2?hi_h/3:hi_h-100;
+            }else{
+                dest[a].X=hi_w*3/5+(a%2?2:-2);
+                dest[a].Y=a<2?a:hi_h-1-(a%2);
+            }
+        }
+        anchor[a]=dest[a];
         if(dest[a].X>=0 && dest[a].X<hi_w && dest[a].Y>=0 && dest[a].Y<hi_h)in_view|=1<<a;
     }
-    if(squad)guide_layout(dest,in_view,radius,hi_w);
+    if(squad)guide_layout(dest,in_view,radius,hi_w,hi_h);
     if(guide_cluster_demo && frames<=90){
         int pairs=0,overlap=0;
         for(int a=0;a<4;a++)if(in_view&(1<<a))for(int b=0;b<a;b++)if(in_view&(1<<b)){
-            struct ShEnginePoint p=guide_project(lines[a].marks[0].pos),q=guide_project(lines[b].marks[0].pos);
+            struct ShEnginePoint p=anchor[a],q=anchor[b];
             pairs+=hypotf(p.X-q.X,p.Y-q.Y)<2*radius;
             overlap+=hypotf(dest[a].X-dest[b].X,dest[a].Y-dest[b].Y)<2*radius;
         }

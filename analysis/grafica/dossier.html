@@ -104,6 +104,12 @@ details{margin:12px 0}video,img{width:100%;display:block;image-rendering:pixelat
 <p>Nel gioco, <kbd>Q</kbd> ed <kbd>E</kbd> cambiano categoria. Le frecce selezionano una medaglia.</p>
 <img src="dossier-riservato.png" alt="Medaglia ancora riservata">
 <img src="dossier-traguardi.png" alt="Medaglia rivelata con data e condizione"></details>
+<details><summary>Percorsi / Mete ai bordi della visuale</summary>
+<p>Con <kbd>Ctrl + F7</kbd> i numeri si spostano verso l’interno finché la meta è visibile. A sinistra il numero 1 evita il pannello dell’arma, a destra il 3 e il 4 rimangono interi al margine inferiore. I due ritagli provengono dallo stesso fotogramma, ingranditi due volte.</p>
+<img loading="lazy" src="mete-bordi.png" alt="Mete 1 e 2 sotto il pannello superiore, 3 e 4 al bordo inferiore"></details>
+<details><summary>Percorsi / Numeri accanto al radar</summary>
+<p>Con <kbd>Ctrl + F7</kbd> i numeri possono spostarsi a destra in coppia. Nei due ritagli dello stesso fotogramma il primo gruppo evita la barra laterale e il secondo il radar. Le punte delle frecce continuano a indicare le vere mete.</p>
+<img loading="lazy" src="mete-radar.png" alt="I numeri 1 e 2 a destra della barra laterale, 3 e 4 accanto al radar"></details>
 <details><summary>Percorsi / Esito della deviazione</summary>
 <p>Con la guida attiva, <kbd>Ctrl + Maiusc + F7</kbd> richiede una strada diversa. Confronta le distanze in unità di mappa e il tempo stimato. L’agente 02 evita le macerie e risparmia il 7% del tempo a parità di distanza. La seconda breccia costa all’agente 03 altre 55 unità e circa il 4% di tempo in più.</p>
 <img loading="lazy" src="dossier-esiti-percorso.png" alt="Quattro stati della ricerca di un percorso alternativo, con distanze e variazioni del tempo stimato"></details>
@@ -124,6 +130,12 @@ details{margin:12px 0}video,img{width:100%;display:block;image-rendering:pixelat
 <img loading="lazy" src="dossier-esiti-scelta.png" alt="Cornice attorno al numero 02 nel confronto">
 <p>Premi <kbd>Ctrl + Maiusc + 6</kbd> per trovare il maggior risparmio percentuale fra le stime valide. Il 03 potrebbe guadagnare il 7% aggirando le macerie. Il 02 troverebbe un compagno in più al varco. Il confronto sposta la cornice senza impartire ordini.</p>
 <img loading="lazy" src="dossier-esiti-vantaggio.png" alt="Il 03 è incorniciato con una stima del 7% di tempo in meno">
+<p>Con <kbd>Ctrl + Maiusc + 5</kbd> la cornice passa a chi eviterebbe più compagni cambiando varco. Qui il 01 e il 02 andrebbero entrambi da un passaggio condiviso a uno libero, con il 4% di cammino in più. A parità di traffico e tempo viene scelto il 01. Per cambiare la sua strada premi <kbd>Ctrl + Maiusc + 1</kbd> e poi controlla di nuovo i conteggi.</p>
+<img loading="lazy" src="dossier-esiti-coda.png" alt="Cornice sul 01, passaggio da un compagno a zero e aumento del tempo del 4 per cento">
+<p>Per cambiare strada solo se il secondo varco rimane meno affollato, premi <kbd>Ctrl + Maiusc + meno</kbd> con la stima incorniciata. <strong>VARCO 1&gt;0</strong> conferma la deviazione del 01. Il 02 ora ha via libera e vede <strong>ORA V 0&gt;1</strong>. Il 03 prosegue senza cambiamenti.</p>
+<img loading="lazy" src="dossier-esiti-separa.png" alt="Il 01 accetta il 4% di tempo in più per evitare la coda. La stima del 02 si aggiorna">
+<p><b>Ctrl + Maiusc + Backspace</b> ritira le ricerche ancora in coda. Nella guida singola vale per l’agente controllato, nella guida di squadra per tutti. Il 01 e il 02 conservano le stime già pronte. Solo il 03 vede <b>RICERCA ANNULLATA</b> e prosegue sul percorso attuale.</p>
+<img loading="lazy" src="dossier-esiti-annulla.png" alt="Due stime pronte e una ricerca annullata con la barra bianca sul 03">
 <p>Per controllare invece il 02, torna sul suo numero con <kbd>Ctrl + Maiusc + 8</kbd>.</p>
 <p>Premi <kbd>Ctrl + Maiusc + 7</kbd> per cercare una via più rapida solo per il 02. Il risparmio del 4% porterebbe il secondo agente a un varco più affollato. Il 02 prosegue sul percorso attuale, gli altri mantengono le stime.</p>
 <img loading="lazy" src="dossier-esiti-mirato.png" alt="Il 02 vede un compagno in più al varco alternativo fra le due stime ancora attive">

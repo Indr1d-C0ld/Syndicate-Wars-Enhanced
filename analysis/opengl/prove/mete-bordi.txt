@@ -1,0 +1,54 @@
+./analysis/verifica-tattica.sh
+PASS badge layout 30720 clusters, both radii, all slot masks, edges, shared goals, tangency and unchanged depth
+PASS badge edges 32768 layouts, 308 panel depths, clipping before packing, two radii, no new overlap
+PASS squad guide four slots, shared goal, 284 budgets, control switch, no route or search changes
+Verifica tattica superata
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=cluster SWFX_GUIDE_EDGES=1 SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 960x540 riparo
+GL guide layout mask=f radius=15 overlaps=2 remaining=0
+GL squad guide frame=60 routes=f badges=f marks=48
+GL guide frame=60 marks=48 pixels=7588 HUD mismatches=0
+GL guide edge slot=1 centre=561,66 radius=15 covered=0
+GL guide edge slot=2 centre=591,66 radius=15 covered=0
+GL guide edge slot=3 centre=561,525 radius=15 covered=0
+GL guide edge slot=4 centre=591,525 radius=15 covered=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+python3 analysis/verifica-meta.py analysis/work/gl/960x540 --bordi analysis/work/gl/vga-riparo-960x540.log
+GL squad edges 960x540 top=2 bottom=2 glyph_cells=60 overlap=0 covered=0 mismatches=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=cluster SWFX_GUIDE_EDGES=1 SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1280x720 riparo
+GL guide layout mask=f radius=15 overlaps=2 remaining=0
+GL squad guide frame=60 routes=f badges=f marks=48
+GL guide frame=60 marks=48 pixels=8937 HUD mismatches=0
+GL guide edge slot=1 centre=753,66 radius=15 covered=0
+GL guide edge slot=2 centre=783,37 radius=15 covered=0
+GL guide edge slot=3 centre=753,705 radius=15 covered=0
+GL guide edge slot=4 centre=783,705 radius=15 covered=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+python3 analysis/verifica-meta.py analysis/work/gl/1280x720 --bordi analysis/work/gl/vga-riparo-1280x720.log
+GL squad edges 1280x720 top=2 bottom=2 glyph_cells=60 overlap=0 covered=0 mismatches=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=cluster SWFX_GUIDE_EDGES=1 SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1920x1080 riparo
+GL guide layout mask=f radius=15 overlaps=2 remaining=0
+GL squad guide frame=60 routes=f badges=f marks=48
+GL guide frame=60 marks=48 pixels=9277 HUD mismatches=0
+GL guide edge slot=1 centre=1137,37 radius=15 covered=0
+GL guide edge slot=2 centre=1167,37 radius=15 covered=0
+GL guide edge slot=3 centre=1137,1065 radius=15 covered=0
+GL guide edge slot=4 centre=1167,1065 radius=15 covered=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600
+python3 analysis/verifica-meta.py analysis/work/gl/1920x1080 --bordi analysis/work/gl/vga-riparo-1920x1080.log
+GL squad edges 1920x1080 top=2 bottom=2 glyph_cells=60 overlap=0 covered=0 mismatches=0
+./analysis/cattura-percorso.sh --bordi
+GL squad edges 1280x720 top=2 bottom=2 glyph_cells=60 overlap=0 covered=0 mismatches=0
+./analysis/cattura-percorso.sh --mete
+GL guide layout mask=f radius=15 overlaps=6 remaining=0

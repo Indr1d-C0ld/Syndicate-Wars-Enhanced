@@ -108,6 +108,8 @@ print("GL weapon timer phases=3 scales=1,2,3 pixel_mismatches=0")
 for notice, ages in (("esiti-percorso.bmp", (None, 4, 8, 12)), ("esiti-tempo.bmp", (0, 0, 1, 1)),
                      ("esiti-varchi.bmp", (0, 0)), ("esiti-stima.bmp", (0, 0, 1)),
                      ("esiti-scelta.bmp", (0, 0, 1)), ("esiti-vantaggio.bmp", (0, 0, 1)), ("esiti-mirato.bmp", (0, 0, 1)),
+                     ("esiti-coda.bmp", (0, 0, 1)), ("esiti-separa.bmp", (0, 1, 2)),
+                     ("esiti-annulla.bmp", (0, 0, 0)),
                      ("esiti-fondo.bmp", (0, 8, 16, 0)), ("esiti-flusso.bmp", (0, 8, 16, 24))):
     reference = capture(notice, 960, 540)
     for factor in (1, 2, 3):
@@ -127,7 +129,10 @@ for notice, ages in (("esiti-percorso.bmp", (None, 4, 8, 12)), ("esiti-tempo.bmp
             pixels = memoryview(row).cast("I")
             line = pixels[14*234+3:14*234+232]
             expected = 0 if age is None else 229*(32-age)//32
-            if sum(v == pixels[0] for v in line) != expected or len(set(pixels)) < 4:
+            # Withdrawal uses the same white for the badge, message and timer.
+            neutral = notice == "esiti-annulla.bmp" and slot == 2
+            colours_ok = len(set(pixels)) == 3 if neutral else len(set(pixels)) >= 4
+            if sum(v == pixels[0] for v in line) != expected or not colours_ok:
                 raise ValueError(f"{notice}: bad lifetime bar or text for row {slot+1}")
 print("GL route reports states=4 scales=1,2,3 overlap=0 pixel_mismatches=0")
 print("GL speed decisions states=4 scales=1,2,3 overlap=0 pixel_mismatches=0")
@@ -365,6 +370,76 @@ for slot, (counts, hue) in enumerate((("0>1", 2), ("0>0", 1), ("1>0", 0), ("0>3"
             text_colours(traffic, 502, y, 24) != colours[0]):
         raise ValueError(f"Incorrect traffic or time colour in row {slot+1}")
 print("GL live gates agent=02 peers=0>1,0>0,1>0,0>3 time=-4% hues=3 scales=1,2,3 pixel_mismatches=0")
+
+# Two agents heading for the same breach could split up by walking
+# 4% longer. The quicker flank on row 03 cannot relieve the crossing.
+def check_quieter(frame):
+    for slot in range(3):
+        y = 172+18*slot
+        check_text(frame, 320+408, y, f"{slot+1:02d}", hud=True)
+        if slot == 2:
+            if rectangle(frame, 960, 719, y-4, 234, 16) != rectangle(preview, 960, 719, y-4, 234, 16):
+                raise ValueError("A flank was highlighted instead of a quieter breach")
+            continue
+        check_text(frame, 320+430, y, "STIMA V 1>0", hud=True)
+        check_text(frame, 320+502, y, "T+4%", hud=True)
+        check_text(frame, 320+540, y, " 1452 >  1507", hud=True)
+        if text_colours(frame, 478, y, 18) != colours[0] or text_colours(frame, 502, y, 24) != colours[2]:
+            raise ValueError("Traffic and time need opposite colours for a slower, quieter breach")
+        before = rectangle(preview, 960, 725, y-2, 18, 11)
+        after = rectangle(frame, 960, 725, y-2, 18, 11)
+        white = rectangle(focused, 960, 725, 188, 1, 1)
+        for k in range(18*11):
+            border = k % 18 in (0, 17) or k // 18 in (0, 10)
+            expected = white if slot == 0 and border else before[k*4:k*4+4]
+            if after[k*4:k*4+4] != expected:
+                raise ValueError(f"Incorrect quieter breach frame at slot {slot+1}")
+
+
+check_quieter(capture("esiti-coda.bmp", 960, 540))
+print("GL squad traffic slot=01 peers=1>0 time=+4% border=54 scales=1,2,3 overlap=0 pixel_mismatches=0")
+
+# One turn after the split, agent 02 still has a live forecast. Its
+# queue has reversed. A third walker keeps the original flank estimate.
+def check_split(frame):
+    for slot, (status, time, length) in enumerate((
+            ("VARCO 1>0", "T+4%", " 1452 >  1507"),
+            ("ORA V 0>1", "T+4%", " 1452 >  1507"),
+            ("STIMA LATO", "T-7%", " 1168 >  1168"))):
+        y = 172+18*slot
+        check_text(frame, 320+430, y, status.ljust(11), hud=True)
+        check_text(frame, 320+502, y, time, hud=True)
+        check_text(frame, 320+540, y, length, hud=True)
+        badge = (960, 725, y-2, 18, 11)
+        if rectangle(frame, *badge) != rectangle(preview, *badge):
+            raise ValueError(f"Stale frame or changed agent number after split at {slot+1}")
+        if text_colours(frame, 502, y, 24) != colours[0 if slot == 2 else 2]:
+            raise ValueError(f"Incorrect time colour after split at {slot+1}")
+    if text_colours(frame, 430, 172, 54) != colours[0] or text_colours(frame, 466, 190, 18) != colours[2]:
+        raise ValueError("Gate decision and updated queue must have opposite colours")
+
+
+check_split(capture("esiti-separa.bmp", 960, 540))
+print("GL squad split slot=01 peers=1>0 time=+4% updated=02:0>1 flank=03 scales=1,2,3 overlap=0 pixel_mismatches=0")
+
+# The first two searches have finished, only the last one is withdrawn.
+def check_cancelled(frame):
+    for slot in range(2):
+        clip = (960, 719, 168+18*slot, 234, 16)
+        if rectangle(frame, *clip) != rectangle(preview, *clip):
+            raise ValueError(f"Withdrawal changed a completed preview on slot {slot+1}")
+    check_text(frame, 320+408, 208, "03", hud=True)
+    check_text(frame, 320+430, 208, "RICERCA", hud=True)
+    check_text(frame, 320+502, 208, "       ", hud=True)
+    check_text(frame, 320+557, 208, "ANNULLATA", hud=True)
+    if text_colours(frame, 430, 208, 192) != colours[1]:
+        raise ValueError("The cancelled request must use neutral text")
+    if rectangle(frame, 960, 725, 206, 18, 11) != rectangle(preview, 960, 725, 206, 18, 11):
+        raise ValueError("Stale frame around cancelled request")
+
+
+check_cancelled(capture("esiti-annulla.bmp", 960, 540))
+print("GL squad cancelled slot=03 unchanged=01,02 scales=1,2,3 overlap=0 pixel_mismatches=0")
 
 reference = None
 for width, height in ((960, 540), (1280, 720), (1920, 1080)):
