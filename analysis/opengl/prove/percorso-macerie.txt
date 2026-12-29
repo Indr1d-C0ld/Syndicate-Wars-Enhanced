@@ -3,33 +3,39 @@ terrain actor=3 rubble=0 native=0,3072 tactical=0,3072
 terrain actor=3 rubble=1 native=0,2304 tactical=0,2304
 terrain actor=3 rubble=0 native=0,3072 tactical=0,3072
 PASS rubble stride parity on clear, obstructed and reopened street, once per turn
+PASS diagonal detour, live interruption, escape, burnout, closed corner and vertex contact
 terrain actor=2 rubble=0 native=4608,0 tactical=4608,0
 terrain actor=2 rubble=1 native=3456,0 tactical=3456,0
 terrain actor=2 rubble=0 native=4608,0 tactical=4608,0
 PASS rubble stride parity on clear, obstructed and reopened street, once per turn
 PASS rubble guide live surface, adjacent cell, fire priority, clearance and unchanged spacing
 PASS route guide toggle, native zoom, inactive modes, player order, spacing, fire and cancellation
+PASS rubble approach, diagonal in both directions, 1458 vertex contacts, bent paths, fire, clearance and 85344 thinned intervals
 PASS squad guide four slots, shared goal, 284 budgets, control switch, no route or search changes
 PASS early reroute on a later leg, unchanged goal, updated guide and two searches per turn
-SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=rubble SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 960x540 riparo
+Verifica tattica superata
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=rubble ./analysis/verifica-gl.sh 960x540 riparo
 GL route corners clear=56787 blocked=75 mismatches=0
 GL guide slot=1 actor=49
 GL guide slot=2 actor=47
 GL guide slot=3 actor=28
 GL guide slot=4 actor=14
 GL squad guide frame=60 routes=f badges=f marks=35
+GL rubble approach frame=60 arrows=1
 GL rubble guide frame=60 warnings=5
-GL guide frame=60 marks=35 pixels=7389 HUD mismatches=0
-GL FX frame=60 particles=88 changed=13087 HUD mismatches=0 types=00 events=00 demo=0
-GL VGA frame=60 changed=433059 colors=176 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL squad guide frame=120 routes=b badges=b marks=13
+GL guide frame=60 marks=35 pixels=7441 HUD mismatches=0
+GL FX frame=60 particles=87 changed=13026 HUD mismatches=0 types=00 events=00 demo=0
+GL VGA frame=60 changed=433063 colors=176 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL squad guide frame=120 routes=b badges=b marks=14
+GL rubble approach frame=120 arrows=1
 GL rubble guide frame=120 warnings=5
-GL guide frame=120 marks=13 pixels=3514 HUD mismatches=0
-GL VGA frame=120 changed=434144 colors=169 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL squad guide frame=180 routes=1 badges=1 marks=3
-GL rubble guide frame=180 warnings=2
-GL guide frame=180 marks=3 pixels=1355 HUD mismatches=0
-GL VGA frame=180 changed=435304 colors=168 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL guide frame=120 marks=14 pixels=3698 HUD mismatches=0
+GL VGA frame=120 changed=433849 colors=174 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL squad guide frame=180 routes=1 badges=1 marks=4
+GL rubble approach frame=180 arrows=0
+GL rubble guide frame=180 warnings=3
+GL guide frame=180 marks=4 pixels=1601 HUD mismatches=0
+GL VGA frame=180 changed=435287 colors=168 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL route actor=28 moves=13 unsafe=0 pending=0
 GL street stride actor=28 slowed=0 mismatches=0
 GL formation actor=28 sector=0 travel=222 remaining=2 prints=29
@@ -43,22 +49,25 @@ GL route actor=49 moves=84 unsafe=0 pending=0
 GL street stride actor=49 slowed=26 mismatches=0
 GL formation actor=49 sector=3 travel=952 remaining=1 prints=29
 GL compare frame=240 960x540 RGB mismatches=0/518400
-SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=rubble SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1280x720 riparo
+./analysis/cattura-percorso.sh --macerie
 GL route corners clear=56787 blocked=75 mismatches=0
 GL guide slot=1 actor=49
 GL guide slot=2 actor=47
 GL guide slot=3 actor=28
 GL guide slot=4 actor=14
 GL squad guide frame=60 routes=f badges=f marks=35
+GL rubble approach frame=60 arrows=1
 GL rubble guide frame=60 warnings=5
-GL guide frame=60 marks=35 pixels=8661 HUD mismatches=0
+GL guide frame=60 marks=35 pixels=8716 HUD mismatches=0
 GL FX frame=60 particles=88 changed=20567 HUD mismatches=0 types=00 events=00 demo=0
 GL VGA frame=60 changed=781361 colors=185 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL squad guide frame=120 routes=b badges=b marks=13
+GL rubble approach frame=120 arrows=1
 GL rubble guide frame=120 warnings=5
-GL guide frame=120 marks=13 pixels=3637 HUD mismatches=0
-GL VGA frame=120 changed=787774 colors=173 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL guide frame=120 marks=13 pixels=3703 HUD mismatches=0
+GL VGA frame=120 changed=787775 colors=173 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL squad guide frame=180 routes=1 badges=1 marks=3
+GL rubble approach frame=180 arrows=0
 GL rubble guide frame=180 warnings=2
 GL guide frame=180 marks=3 pixels=1443 HUD mismatches=0
 GL VGA frame=180 changed=787965 colors=169 outside=0 HUD mismatches=0 lamps=0 sparks=0
@@ -75,22 +84,25 @@ GL route actor=49 moves=84 unsafe=0 pending=0
 GL street stride actor=49 slowed=26 mismatches=0
 GL formation actor=49 sector=3 travel=952 remaining=1 prints=29
 GL compare frame=240 1280x720 RGB mismatches=0/921600
-SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=rubble SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1920x1080 riparo
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=rubble ./analysis/verifica-gl.sh 1920x1080 riparo
 GL route corners clear=56787 blocked=75 mismatches=0
 GL guide slot=1 actor=49
 GL guide slot=2 actor=47
 GL guide slot=3 actor=28
 GL guide slot=4 actor=14
 GL squad guide frame=60 routes=f badges=f marks=35
+GL rubble approach frame=60 arrows=1
 GL rubble guide frame=60 warnings=5
-GL guide frame=60 marks=35 pixels=9058 HUD mismatches=0
+GL guide frame=60 marks=35 pixels=9165 HUD mismatches=0
 GL FX frame=60 particles=88 changed=37904 HUD mismatches=0 types=00 events=00 demo=0
 GL VGA frame=60 changed=1781973 colors=187 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL squad guide frame=120 routes=b badges=b marks=13
+GL rubble approach frame=120 arrows=1
 GL rubble guide frame=120 warnings=5
-GL guide frame=120 marks=13 pixels=3706 HUD mismatches=0
+GL guide frame=120 marks=13 pixels=3815 HUD mismatches=0
 GL VGA frame=120 changed=1801828 colors=173 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL squad guide frame=180 routes=1 badges=1 marks=3
+GL rubble approach frame=180 arrows=0
 GL rubble guide frame=180 warnings=2
 GL guide frame=180 marks=3 pixels=1442 HUD mismatches=0
 GL VGA frame=180 changed=1802054 colors=172 outside=0 HUD mismatches=0 lamps=0 sparks=0
@@ -107,16 +119,22 @@ GL route actor=49 moves=84 unsafe=0 pending=0
 GL street stride actor=49 slowed=26 mismatches=0
 GL formation actor=49 sector=3 travel=952 remaining=1 prints=29
 GL compare frame=240 1920x1080 RGB mismatches=0/2073600
-SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad ./analysis/verifica-gl.sh 1280x720 riparo
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1280x720 riparo
 GL route corners clear=56787 blocked=75 mismatches=0
 GL guide slot=1 actor=49
 GL guide slot=2 actor=47
 GL guide slot=3 actor=28
 GL guide slot=4 actor=14
+GL squad guide frame=60 routes=f badges=f marks=35
+GL rubble approach frame=60 arrows=0
 GL rubble guide frame=60 warnings=0
 GL guide frame=60 marks=35 pixels=7767 HUD mismatches=0
+GL squad guide frame=120 routes=b badges=b marks=13
+GL rubble approach frame=120 arrows=0
 GL rubble guide frame=120 warnings=0
 GL guide frame=120 marks=13 pixels=2741 HUD mismatches=0
+GL squad guide frame=180 routes=1 badges=1 marks=3
+GL rubble approach frame=180 arrows=0
 GL rubble guide frame=180 warnings=0
 GL guide frame=180 marks=3 pixels=1081 HUD mismatches=0
 GL route actor=28 moves=13 unsafe=0 pending=0

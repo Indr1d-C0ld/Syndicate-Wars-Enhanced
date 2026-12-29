@@ -100,6 +100,7 @@ static void room_new_site(int);
 static void room_site_hit(int,int,int);
 static void test_london_passages(void);
 static void test_fire_detours(int k);
+static void test_debris_detours(int k);
 static void test_fire_spread_routes(void);
 static int street_fire_path(int from,int to);
 static int street_neighbour(int k,int n){
@@ -189,6 +190,7 @@ static void city_step(void){
         if(k){
             street[k].rubble=env_tick;
             for(int j=-1;j<=1;j++)for(int l=-1;l<=1;l++)street[k+128*j+l].charge=1;
+            test_debris_detours(k);
             light_street(k,0);
             test_fire_detours(k);
         }

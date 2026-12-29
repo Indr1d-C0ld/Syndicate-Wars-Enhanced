@@ -5,7 +5,7 @@ enum { GUIDE_SINGLE=1, GUIDE_SQUAD=2 };
 static const Route *guided_order(struct Thing *t){
     if(!guide_enabled || !city_allowed() || !t || t->ThingOffset<=0 || t->ThingOffset>=THINGS_LIMIT)return NULL;
     const Route *r=routes+t->ThingOffset;
-    if(!r->next || r->target || !route_valid(t,r))return NULL;
+    if(!r->next || r->target || !route_valid(t,r) || debris_ahead(t,r))return NULL;
     return r;
 }
 // A slot may be occupied by another agent or receive a new order during
@@ -26,32 +26,60 @@ static int guide_report(int a,RouteReport *out){
     *out=note->report;
     return 1;
 }
+static int guide_request(int a,int repeat){
+    struct Thing *t=a<0?NULL:arc_person(a);
+    if(!guided_order(t))return 0;
+    if(!repeat){
+        guide_reports[a]=(RouteReceipt){0};
+        routes[t->ThingOffset].alternative=1;
+    }
+    return 1;
+}
 static int guide_key(const SDL_KeyboardEvent *key){
+    if(key->type!=SDL_KEYDOWN)return 0;
     int mod=key->keysym.mod;
-    if(key->type!=SDL_KEYDOWN || key->keysym.sym!=SDLK_F7 ||
-       !(mod&(KMOD_CTRL|KMOD_SHIFT)) || (mod&(KMOD_ALT|KMOD_GUI|KMOD_MODE)) ||
+    SDL_Keycode k=key->keysym.sym;
+    int digit=k>=SDLK_1 && k<=SDLK_4?k-SDLK_1:
+              k>=SDLK_KP_1 && k<=SDLK_KP_4?4+k-SDLK_KP_1:-1;
+    if(digit>=0){
+        // Releasing either modifier before the digit must not turn a
+        // held shortcut into normal agent selection. A fresh press resets it.
+        unsigned bit=1u<<digit;
+        if(key->repeat && (guide_digits&bit))return 1;
+        if(!key->repeat)guide_digits&=~bit;
+    }else if(k!=SDLK_F7)return 0;
+    if(!(mod&(KMOD_CTRL|KMOD_SHIFT)) || (mod&(KMOD_ALT|KMOD_GUI|KMOD_MODE)) ||
        !city_allowed() || !arc_active())return 0;
-    if((mod&KMOD_CTRL) && (mod&KMOD_SHIFT)){
-        int a=controlled_agent();
-        struct Thing *t=a<0?NULL:arc_person(a);
-        if(!guided_order(t))return 0;
+    int request=(mod&KMOD_CTRL) && (mod&KMOD_SHIFT);
+    if(digit>=0){
+        if(!request || guide_enabled!=GUIDE_SQUAD)return 0;
+        // Even an empty or ineligible slot owns the chord in squad view.
+        // Never redirect a rejected request to the controlled agent.
         if(!key->repeat){
-            guide_reports[a]=(RouteReceipt){0};
-            routes[t->ThingOffset].alternative=1;
+            guide_digits|=1u<<digit;
+            guide_request(digit%4,0);
         }
         return 1;
     }
+    if(request)return guide_request(controlled_agent(),key->repeat);
     int mode=mod&KMOD_CTRL?GUIDE_SQUAD:GUIDE_SINGLE;
     if(!key->repeat)guide_enabled=guide_enabled==mode?0:mode;
     return 1;
 }
-typedef struct {NavPoint pos,towards;} GuideMark;
+typedef struct {NavPoint pos,towards;int ahead;} GuideMark;
 enum { GUIDE_LIMIT=64 };
 // Read the same cell as city_stride, including debris from a collapse
 // after the order was issued. Never cache surface state in the route.
 static int guide_rubble(NavPoint pos){
     int k=city_index(pos.x,pos.z);
     return k && street[k].rubble;
+}
+// From the arrow back to the previous marker (or goal). Use the
+// original leg for boundary times, even on a short subinterval. Rounded
+// arrow positions could turn exact vertex contact into a false warning.
+static int guide_span(NavPoint from,NavPoint to,NavPoint last,NavPoint tip){
+    int a=city_index(last.x,last.z),b=city_index(tip.x,tip.z);
+    return a && b && (street[a].rubble || nav_inner_cell(from,to,a,b,1));
 }
 // Walk backwards from the destination to anchor the spacing as the agent
 // advances. Hide stale guidance if fire has spread onto a later leg.
@@ -65,18 +93,24 @@ static int guide_marks(const Route *r,NavPoint here,GuideMark *out){
         total+=nav_dist(from,to);
         from=to;
     }
-    out[0]=(GuideMark){from,from};
-    int count=1;
+    out[0]=(GuideMark){from,from,0};
+    int count=1,ahead=0;
     float spacing=SDL_max(82.f,total/(GUIDE_LIMIT-1)),offset=spacing;
     for(int i=0;i<r->next;i++){
         NavPoint to=i+1<r->next?r->path[i+1]:here;
+        NavPoint last=from;
         float len=nav_dist(from,to);
         while(len>0 && offset<=len && count<GUIDE_LIMIT){
             float f=offset/len;
             NavPoint p={from.x+(to.x-from.x)*f,from.z+(to.z-from.z)*f};
-            if(nav_dist(p,here)>56)out[count++]=(GuideMark){p,from};
+            if(nav_dist(p,here)>56){
+                out[count++]=(GuideMark){p,from,ahead || guide_span(from,to,last,p)};
+                ahead=0;last=p;
+            }
             offset+=spacing;
         }
+        // Follow every bend between two arrows, never the straight chord.
+        if(i+1<r->next && guide_span(from,to,last,to))ahead=1;
         offset-=len;
         from=to;
     }
@@ -108,17 +142,63 @@ static int guide_budget(GuideLine lines[4],int capacity){
 static int guide_index(const GuideLine *line,int i){
     return i?i*(line->count-1)/(line->quota-1):0;
 }
-// Centre adjacent numbers on a shared destination, keeping every slot legible.
-static float guide_shift(const GuideLine lines[4],int a){
-    int offset=0;
-    for(int i=0;i<4;i++)if(i!=a && lines[i].quota &&
-        nav_dist(lines[i].marks[0].pos,lines[a].marks[0].pos)<1)offset+=i<a?1:-1;
-    return offset;
+// One amber bar announces debris ahead, two mean debris under the tip.
+// When the squad shares a limited batch, fold omitted intervals into
+// the preceding visible arrow. Each interval is checked at most once.
+static int guide_bars(const GuideLine *line,int i){
+    int index=guide_index(line,i);
+    if(guide_rubble(line->marks[index].pos))return 2;
+    int next=guide_index(line,i-1);
+    for(int k=index;k>next;k--)if(line->marks[k].ahead)return 1;
+    return 0;
+}
+// Two distinct orders can project onto the same pixels. Keep the depth
+// and height of each destination. Pack the circles in screen X order,
+// with the HUD slot as a stable tie breaker on shared destinations.
+static int guide_gap(int dy,int diameter){
+    if(abs(dy)>=diameter)return 0;
+    return (int)ceilf(sqrtf(diameter*diameter-dy*dy));
+}
+static void guide_layout(struct ShEnginePoint p[4],int mask,int radius,int width){
+    int order[4],n=0;
+    for(int a=0;a<4;a++)if(mask&(1<<a)){
+        int j=n++;
+        while(j && p[order[j-1]].X>p[a].X){order[j]=order[j-1];j--;}
+        order[j]=a;
+    }
+    // Sweep from both sides. One pass pushes the minimum distance
+    // rightwards, the other leftwards. Average the feasible placements
+    // so four identical goals still centre on their common anchor.
+    int lo[4],hi[4],right[4],left[4];
+    for(int i=0;i<n;i++){
+        int a=order[i];
+        lo[a]=radius;right[a]=p[a].X;
+        for(int j=0;j<i;j++){
+            int b=order[j],gap=guide_gap(p[a].Y-p[b].Y,2*radius);
+            if(!gap)continue;
+            lo[a]=SDL_max(lo[a],lo[b]+gap);
+            right[a]=SDL_max(right[a],right[b]+gap);
+        }
+    }
+    for(int i=n-1;i>=0;i--){
+        int a=order[i];
+        hi[a]=width-radius;left[a]=p[a].X;
+        for(int j=i+1;j<n;j++){
+            int b=order[j],gap=guide_gap(p[a].Y-p[b].Y,2*radius);
+            if(!gap)continue;
+            hi[a]=SDL_min(hi[a],hi[b]-gap);
+            left[a]=SDL_min(left[a],left[b]-gap);
+        }
+        // Both horizontal edges limit the available space. Neither
+        // changes the projection used by the arrows or by navigation.
+        p[a].X=SDL_clamp((right[a]+left[a])/2,lo[a],hi[a]);
+    }
 }
 // Only set by the hidden four-sector drill.
 static const Route *guide_demo;
 static const int *guide_ids;
-static int guide_squad_demo;
+static int guide_squad_demo,guide_cluster_demo;
+static struct {int mask,visible,rough,approach,actor[4],radius,pairs,overlap;} guide_probe;
 static int collect_guides(GuideLine lines[4],int squad){
     int demo=guide_demo && verify && getenv("SWFX_GL_HIDDEN");
     int direct=demo?career_slot(things+guide_ids[3]):controlled_agent(),mask=0;
@@ -131,10 +211,17 @@ static int collect_guides(GuideLine lines[4],int squad){
         if(demo){
             // Formation order is unrelated to the native HUD slot number.
             for(int i=0;i<4;i++)if(t->ThingOffset==guide_ids[i])r=guide_demo+i;
-            if(frames==60 && squad)fprintf(stderr,"GL guide slot=%d actor=%d\n",a+1,t->ThingOffset);
+            if(squad)guide_probe.actor[a]=t->ThingOffset;
         }else r=guided_order(t);
         if(!r)continue;
-        lines[a].count=guide_marks(r,nav_pos(t),lines[a].marks);
+        // The hidden close-up uses four distinct virtual endpoints.
+        // Leave the formation drill and its movement measurements intact.
+        if(demo && guide_cluster_demo && frames<=90 && r->next){
+            Route sample={.next=1,.count=1};
+            sample.path[0]=guide_demo[3].path[0];
+            sample.path[0].x+=a*10;
+            lines[a].count=guide_marks(&sample,nav_pos(t),lines[a].marks);
+        }else lines[a].count=guide_marks(r,nav_pos(t),lines[a].marks);
         if(lines[a].count)mask|=1<<a;
     }
     return mask;
@@ -149,7 +236,7 @@ static void draw_route_guide(void){
     // Three bits per row, top row in the least significant octal digit.
     static const int digits[]={072232,071747,074747,044755};
     float size=SDL_clamp(overall_scale*.078f,5.f,11.f);
-    int start=fx_count,rough=0;
+    int rough=0,approach=0;
     for(int a=0;a<4;a++){
         const GuideLine *line=lines+a;
         for(int i=1;i<line->quota;i++){
@@ -159,26 +246,40 @@ static void draw_route_guide(void){
             if(q.X==p.X && q.Y==p.Y)continue;
             fx_depth=SDL_clamp(125+p.Depth/48,2,254);
             float pulse=.80f+.18f*cosf(((env_tick+6*index)%32)*.19634954f);
-            int slow=guide_rubble(mark->pos);
+            int slow=guide_bars(line,i);
             float radius=slow?size*1.22f:size;
             mote(p.X,p.Y,radius,radius,42,atan2f(q.Y-p.Y,q.X-p.X),slow,squad?colors[a]:colors[0],slow?1.f:pulse);
-            rough+=slow;
+            rough+=slow==2;approach+=slow==1;
         }
     }
-    int visible=0;
+    struct ShEnginePoint dest[4];
+    int visible=0,in_view=0,radius=size>=8?15:10;
     for(int a=0;a<4;a++)if(lines[a].quota){
-        struct ShEnginePoint p=guide_project(lines[a].marks[0].pos);
+        dest[a]=guide_project(lines[a].marks[0].pos);
+        if(dest[a].X>=0 && dest[a].X<hi_w && dest[a].Y>=0 && dest[a].Y<hi_h)in_view|=1<<a;
+    }
+    if(squad)guide_layout(dest,in_view,radius,hi_w);
+    if(guide_cluster_demo && frames<=90){
+        int pairs=0,overlap=0;
+        for(int a=0;a<4;a++)if(in_view&(1<<a))for(int b=0;b<a;b++)if(in_view&(1<<b)){
+            struct ShEnginePoint p=guide_project(lines[a].marks[0].pos),q=guide_project(lines[b].marks[0].pos);
+            pairs+=hypotf(p.X-q.X,p.Y-q.Y)<2*radius;
+            overlap+=hypotf(dest[a].X-dest[b].X,dest[a].Y-dest[b].Y)<2*radius;
+        }
+        guide_probe.radius=radius;guide_probe.pairs=pairs;guide_probe.overlap=overlap;
+    }
+    for(int a=0;a<4;a++)if(lines[a].quota){
+        struct ShEnginePoint p=dest[a];
         fx_depth=SDL_clamp(125+p.Depth/48,2,254);
         int before=fx_count;
         if(squad){
-            float radius=size>=8?15:10;
-            mote(p.X+guide_shift(lines,a)*radius,p.Y,radius,radius,43,0,digits[a],colors[a],1.f);
+            if(!(in_view&(1<<a)))continue;
+            mote(p.X,p.Y,radius,radius,43,0,digits[a],colors[a],1.f);
         }else mote(p.X,p.Y,size*1.65f,size*1.65f,43,0,0,0xffd44a,1.f);
         if(fx_count>before)visible|=1<<a;
     }
-    if(guide_squad_demo && (frames==60 || frames==120 || frames==180))
-        fprintf(stderr,"GL squad guide frame=%d routes=%x badges=%x marks=%d\n",frames,mask,visible,fx_count-start);
-    if(guide_demo && (frames==60 || frames==120 || frames==180))
-        fprintf(stderr,"GL rubble guide frame=%d warnings=%d\n",frames,rough);
+    if(guide_demo){
+        guide_probe.mask=mask;guide_probe.visible=visible;guide_probe.rough=rough;guide_probe.approach=approach;
+    }
     fx_depth=0;
 }

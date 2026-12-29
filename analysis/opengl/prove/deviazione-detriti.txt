@@ -1,0 +1,58 @@
+./analysis/verifica-tattica.sh
+PASS diagonal detour, live interruption, escape, burnout, closed corner and vertex contact
+PASS early reroute on a later leg, unchanged goal, updated guide and two searches per turn
+PASS street detour without breaches, safe steps, ignition, native fallback, squad and retry budgets
+debris choice heavy=0 old=1 new=-1 distance=1168,1168
+alternative slab-switched start=3712,4224 via=3904,4224 via=4096,4224 via=4288,4032 via=4480,4032 via=4736,4224
+PASS chosen route steps=50 portal=0 remaining=0.0
+PASS offset slab on both sides, blocked opposite flank preserves route and expiry
+alternative debris-initial start=3712,4224 via=3904,4224 via=4096,4224 via=4288,4416 via=4480,4416 via=4736,4224
+PASS chosen route steps=50 portal=0 remaining=0.0
+debris barriers slab=4224,4224 second=4288,4416
+alternative debris-revised start=3712,4224 via=3904,4224 via=4096,4224 via=4288,4032 via=4480,4032 via=4736,4224
+PASS chosen route steps=50 portal=0 remaining=0.0
+debris choice heavy=1 old=1 new=-1 distance=1168,1168
+alternative object-switched start=3712,4224 via=3904,4224 via=4096,4224 via=4288,4032 via=4480,4032 via=4736,4224
+PASS chosen route steps=50 portal=0 remaining=0.0
+PASS manual debris flanks, both solid types, nearest centre, fire priority, expiry, passed obstacle and same goal
+PASS three ground orders around a fallen object in two turns, no fire or breach
+PASS solid debris orders, landing time, level, expiry, blocked goal, retry and early replan before next corner
+PASS changed destinations bypass retry delay, unchanged failed orders stay throttled
+PASS failed order retries when a usable breach opens, ignores narrow gaps and preserves active routes
+PASS routing around landed wreckage until expiry
+Verifica tattica superata
+./analysis/verifica-macerie.sh
+PASS single landing after collapse, car 80 -> 61, agent stagger and civilian escape
+PASS street fire checks both cells, passable edges, height, live breach and second wall
+PASS intact panel protects charged street, open gap transmits fire, dry and rainy wind fallback
+PASS street reopens at 92, rubble remains, reignition blocked for 50 turns
+PASS street reopens at 48, rubble remains, reignition blocked for 50 turns
+PASS street reopens at 60, rubble remains, reignition blocked for 50 turns
+Verifica macerie superata
+SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente
+GL street paths clear=25637 blocked=3505 asymmetric=0
+GL debris flanks tried=8 opposite=8 mismatches=0
+GL debris detours attempted=8 routed=8 rerouted=8 mismatches=0
+GL alternate routes tried=8 opposite=8 mismatches=0
+GL fire detours attempted=8 routed=8 legs=32 mismatches=0
+GL fire spread tick=20 clear=1 unsafe_goals=2 affected=5 rerouted=5 mismatches=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL VGA frame=240 changed=419040 colors=165 outside=0 HUD mismatches=0 lamps=7 sparks=0
+SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 1280x720 ambiente
+GL street paths clear=25637 blocked=3505 asymmetric=0
+GL debris flanks tried=8 opposite=8 mismatches=0
+GL debris detours attempted=8 routed=8 rerouted=8 mismatches=0
+GL alternate routes tried=8 opposite=8 mismatches=0
+GL fire detours attempted=8 routed=8 legs=32 mismatches=0
+GL fire spread tick=20 clear=1 unsafe_goals=2 affected=5 rerouted=5 mismatches=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL VGA frame=240 changed=759532 colors=134 outside=0 HUD mismatches=0 lamps=4 sparks=0
+SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 1920x1080 ambiente
+GL street paths clear=25637 blocked=3505 asymmetric=0
+GL debris flanks tried=8 opposite=8 mismatches=0
+GL debris detours attempted=8 routed=8 rerouted=8 mismatches=0
+GL alternate routes tried=8 opposite=8 mismatches=0
+GL fire detours attempted=8 routed=8 legs=32 mismatches=0
+GL fire spread tick=20 clear=1 unsafe_goals=2 affected=5 rerouted=5 mismatches=0
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600
+GL VGA frame=240 changed=1737161 colors=140 outside=0 HUD mismatches=0 lamps=4 sparks=0

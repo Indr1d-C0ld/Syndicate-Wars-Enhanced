@@ -28,13 +28,23 @@ Il pianificatore esclude questi personaggi prima di assegnare le due ricerche di
 
 Entrambe le viste leggono i percorsi locali già calcolati. Non impartiscono ordini e non avviano nuove ricerche. I quattro agenti condividono 64 indicatori. Sui tratti lunghi le frecce si diradano per lasciare spazio a tutte le mete. L’esercitazione londinese usa un bersaglio virtuale per mostrare insieme i quattro percorsi. In partita compaiono solo gli ordini validi sul terreno gestiti dal pianificatore locale.
 
+**Distingui i compagni all’uscita di un vicolo.** Se due mete appaiono molto vicine sullo schermo, i cerchi numerati si separano in orizzontale. Ciascuno conserva la sua altezza e il suo colore. Se più agenti condividono un punto, leggi i numeri in ordine da sinistra a destra. Le frecce continuano a indicare le mete effettive. Puoi così chiedere una deviazione al compagno giusto anche quando tutti convergono sullo stesso ingresso.
+
+![Quattro numeri distinti sopra le frecce convergenti nella prova londinese con mete virtuali ravvicinate](grafica/mete-vicine.png)
+
 La numerazione segue i posti della squadra indicati sull’interfaccia. La guida esclude il tratto di un agente se uno degli attraversamenti futuri non è più sicuro. Gli altri percorsi restano visibili. Se non c’è spazio nemmeno per tutte le mete, il gioco dà precedenza agli effetti della scena e omette la guida per quel fotogramma.
 
 Dalla radice usa `./analysis/cattura-percorso.sh --squadra` per ricreare l’immagine. Nel [registro](opengl/prove/percorsi-squadra.txt) confronta gli spostamenti dei quattro agenti con gli stessi ordini a guida spenta, singola e di squadra.
 
-In missione singola con `--ambiente` premi **Maiusc + F7**. Dai all’agente controllato un ordine oltre una breccia oppure indica un punto sicuro oltre un incendio. Quando il pianificatore locale prende in carico il movimento, le frecce ciano indicano la svolta e il rombo dorato indica la meta. Se preferisci cambiare lato, scegli una destinazione intermedia. La guida segue l’ordine corrente e si spegne a ogni nuova missione. F7 da solo mantiene il comando di zoom.
+Con `./analysis/cattura-percorso.sh --mete` riproduci la [prova delle mete vicine](opengl/prove/mete-vicine.txt). Le quattro mete virtuali distano dieci unità di mappa l’una dalla successiva. La prova conta le sovrapposizioni prima e dopo la disposizione dei cerchi, verifica la maschera dell’interfaccia e misura gli spostamenti per il confronto con la prova ordinaria. La verifica tattica copre 30.720 disposizioni con entrambe le dimensioni dei cerchi.
 
-La guida legge il percorso già calcolato, senza spendere altre ricerche A*. Esclude tragitti ordinari, ordini di combattimento, rete e riproduzione. Se le fiamme raggiungono un tratto ancora da percorrere la traccia si nasconde. La distanza tra le frecce si misura dalla meta, così restano ferme sulla strada mentre l’agente avanza. Si disegnano al massimo 64 segni negli spazi rimasti dopo gli effetti della scena. Se lo spazio manca la guida salta quel fotogramma.
+Il calcolo avviene dopo la proiezione. Per ogni coppia si ricava lo spazio orizzontale necessario dal diametro e dalla differenza di quota sullo schermo. Due passaggi in direzioni opposte ripartiscono lo spostamento tra i cerchi. I bordi laterali limitano la correzione. Una meta fuori campo non sposta quelle visibili. Pareti, veicoli e pannelli possono ancora coprire i numeri. Il limite complessivo rimane di 64 segni.
+
+La prova sostituisce solo le tracce disegnate nei primi istanti dell’esercitazione. Gli agenti continuano a eseguire i quattro ordini della formazione. Le posizioni delle mete virtuali servono a verificare la leggibilità e non simulano l’affollamento di un varco.
+
+In missione singola con `--ambiente` premi **Maiusc + F7**. Dai all’agente controllato un ordine oltre una breccia oppure indica un punto sicuro oltre un incendio o un ostacolo solido. Quando il pianificatore locale prende in carico il movimento, le frecce ciano indicano la svolta e il rombo dorato indica la meta. Se preferisci cambiare lato, scegli una destinazione intermedia. La guida segue l’ordine corrente e si spegne a ogni nuova missione. F7 da solo mantiene il comando di zoom.
+
+La guida legge il percorso già calcolato, senza spendere altre ricerche A*. Esclude tragitti ordinari, ordini di combattimento, rete e riproduzione. Se le fiamme o un ostacolo solido bloccano un tratto ancora da percorrere, la traccia si nasconde. La distanza tra le frecce si misura dalla meta, così restano ferme sulla strada mentre l’agente avanza. Si disegnano al massimo 64 segni negli spazi rimasti dopo gli effetti della scena. Se lo spazio manca la guida salta quel fotogramma.
 
 ![Dettaglio della guida nel test di formazione a Londra](grafica/percorso-tattico.png)
 
@@ -42,13 +52,17 @@ La guida legge il percorso già calcolato, senza spendere altre ricerche A*. Esc
 
 ## Macerie sul percorso
 
-**Riconosci le macerie.** Due barre ambra dietro una freccia indicano un tratto di strada ingombro. Il colore della punta identifica ancora l’agente nella vista di squadra. Sul terreno sgombro le frecce tornano a pulsare. Le due guide controllano il suolo sotto ogni freccia, perciò un ostacolo breve tra due segni può sfuggire. Se il tratto prende fuoco, la traccia si nasconde fino a quando torna disponibile un percorso sicuro.
+**Anticipa le macerie.** Nell’immagine segui la traccia ciano da destra verso sinistra. **Una barra ambra** avverte che incontrerai detriti entro la prossima freccia o la meta. **Due barre** indicano macerie proprio sotto la freccia. La punta conserva il colore dell’agente. Sul terreno sgombro la traccia pulsa come di consueto.
 
-![L’agente 1 attraverserà le macerie segnalate da due barre dietro ogni punta ciano](grafica/percorso-macerie.png)
+Entrambe le guide seguono le curve tra le frecce anche quando gli indicatori si diradano nella vista di squadra. L’avviso si aggiorna quando i detriti compaiono o vengono rimossi. Un breve tratto tra l’agente e la prima freccia può ancora rimanere senza avviso. Se il fuoco interrompe il percorso, la traccia scompare finché torna disponibile una via sicura.
 
-La guida campiona `street[k].rubble` a ogni disegno. La doppia barra rimane fissa e occupa la stessa istanza della freccia. Non cambia la meta, la lunghezza espressa in unità di mappa o il limite di 64 segni. La distanza indicata dal monitor misura lo spazio da percorrere, senza stimare i tempi di attraversamento.
+![Una barra anticipa il tratto con due barre lungo il percorso ciano verso la meta 1](grafica/percorso-macerie.png)
 
-Con `./analysis/cattura-percorso.sh --macerie` il test di Londra aggiunge detriti nella cella della quarta freccia a partire dalla meta dell’agente 1 dopo aver calcolato le rotte. I [risultati](opengl/prove/percorso-macerie.txt) riguardano il disegno e la posizione delle frecce. Gli spostamenti di questa esercitazione sono guidati da uno script. La prova tattica controlla anche il confine fra due celle, la rimozione dei detriti e la precedenza del fuoco.
+La guida legge `street[k].rubble` durante il disegno. Per verificare anche gli attraversamenti diagonali molto brevi usa lo stesso controllo delle celle del pianificatore. I tempi di attraversamento dei bordi si calcolano sul segmento originale. Arrotondare prima la posizione delle frecce potrebbe trasformare il contatto con un vertice in un falso ingresso nella cella adiacente.
+
+Se tra due indicatori c’è una svolta, il controllo segue la strada fino alla curva e poi prosegue lungo il tratto successivo. Quando una freccia viene omessa per rispettare il limite di 64 segni, il suo preavviso passa alla freccia precedente nel senso di marcia. Le due barre hanno precedenza sulla barra singola e usano lo stesso spazio grafico. La distanza mostrata dal monitor rimane una misura del percorso in unità di mappa.
+
+Con `./analysis/cattura-percorso.sh --macerie` il test di Londra aggiunge detriti nella cella della quarta freccia a partire dalla meta dell’agente 1 dopo aver calcolato le rotte. I [risultati](opengl/prove/percorso-macerie.txt) riguardano il disegno e la posizione delle frecce. Gli spostamenti di questa esercitazione sono guidati da uno script. Nel registro, `approach` conta le frecce con una barra e `warnings` quelle con due. La prova tattica verifica anche 1.458 contatti con un vertice, 85.344 combinazioni di spaziatura e posizione dell’avviso, un ingresso in diagonale per una frazione di unità, la rimozione dei detriti e la precedenza del fuoco.
 
 ### Quanto rallenta il passo
 
@@ -64,17 +78,27 @@ La prova tattica intercetta il vettore all’ingresso del controllo delle collis
 
 **Cambia strada senza cambiare meta.** Se la traccia porta sotto il tiro nemico, lascia la guida accesa e premi **Ctrl + Maiusc + F7** prima di raggiungere l’ostacolo. Se una cella in fiamme blocca la linea diretta, l’agente cerca un passaggio dal lato opposto del fuoco. Davanti a un muro cerca un’altra breccia. Anche nella vista di squadra il comando vale solo per l’agente che controlli.
 
-Le frecce cambiano se il pianificatore trova un percorso praticabile. Se il secondo varco è troppo stretto o ostruito, resta il percorso precedente. Una nuova destinazione sostituisce la richiesta. Tenere premuti i tasti non avvia altre ricerche. Se il fuoco si propaga sul tragitto, la deviazione di sicurezza ha la precedenza. Il comando esclude il movimento ordinario e le manovre di combattimento.
+**Scegli il lato dopo un crollo.** Se la prima deviazione espone un agente al tiro di un cecchino, chiedi un’altra via prima che superi la lastra. Il pianificatore prova ad aggirare dal lato opposto l’ostacolo solido più vicino che blocca la linea diretta verso la meta. Hanno precedenza un incendio su quella linea o una breccia ancora da attraversare. Il pianificatore verifica se la via è percorribile. La scelta del lato che offre riparo spetta a te.
+
+Le frecce cambiano se il pianificatore trova un percorso praticabile. Se il secondo varco è troppo stretto o ostruito, resta il percorso precedente. Una nuova destinazione sostituisce la richiesta. Tenere premuti i tasti non avvia altre ricerche. Se un nuovo incendio o un oggetto appena caduto blocca il tragitto, la deviazione di sicurezza ha la precedenza. Il comando esclude il movimento ordinario e le manovre di combattimento.
 
 ![Due ordini sul terreno. La linea continua aggira il fuoco dall’altro lato o attraversa la seconda breccia per raggiungere B](grafica/percorso-alternativo.svg)
 
 Il tratteggio indica il percorso iniziale, la linea continua quello scelto. Nel primo esempio il fuoco rimane nella stessa cella. Da A (3712, 4224) l’agente passa dalla strada a Z 4416 a quella a Z 4032, sempre verso B (4736, 4224). Nel secondo esempio la mappa è ruotata di 90 gradi. Le due brecce si trovano a X 3810 e X 4290 sullo stesso muro a Z 4100. I numeri e le tappe sono nel [registro della prova](opengl/prove/percorso-alternativo.txt).
 
-La richiesta resta associata all’ordine anche se passi a un compagno. Le pressioni prima dello stesso aggiornamento valgono come una sola richiesta. Il limite complessivo di due ricerche per turno rimane invariato. Se il fuoco taglia la linea diretta, la ricerca esclude il lato usato dalla traccia attuale rispetto al centro della cella. Altrimenti esclude la prima breccia del percorso se è ancora da attraversare. La nuova traccia sostituisce la precedente solo dopo la verifica di un tragitto completo. Il comando non valuta la posizione dei tiratori e non garantisce copertura.
+La richiesta resta associata all’ordine anche se passi a un compagno. Le pressioni prima dello stesso aggiornamento valgono come una sola richiesta. Il limite complessivo di due ricerche per turno rimane invariato. Se il fuoco taglia la linea diretta, la ricerca esclude il lato usato dalla traccia attuale rispetto al centro della cella. Altrimenti esclude la prima breccia del percorso se è ancora da attraversare.
+
+Se resta un ostacolo solido, il gioco confronta le distanze dai centri delle lastre e degli arredi che bloccano la linea verso la meta. La scelta tiene conto della quota e del momento dell’impatto. Per separare i due lati passa per il centro più vicino una linea perpendicolare alla direzione dell’ordine. Anche in diagonale, il nuovo percorso deve attraversarla dal lato opposto. Un oggetto già superato o rimosso non provoca un ritorno sui propri passi. Se il tentativo fallisce, l’ordine in corso resta valido.
+
+**Cambia il percorso di un compagno mentre copri la strada.** In giocatore singolo con `--ambiente`, apri la guida di squadra con **Ctrl + F7**. Mantieni il controllo dell’agente 1 e premi **Ctrl + Maiusc + 3** per chiedere al 3 un’altra via verso la stessa meta. Usa il numero accanto alla destinazione, da **1 a 4** sulla fila superiore o sul tastierino numerico. Puoi inviare una richiesta distinta per ciascun agente. La squadra continua a condividere due ricerche per turno.
+
+La selezione rimane invariata. Se il posto è vuoto, l’agente è incosciente o manca un percorso tattico attivo verso un punto, il comando non ha effetto. Rilascia il numero prima di ripetere la richiesta.
+
+La prova di Londra simula i quattro comandi su ordini temporanei e ripristina lo stato prima di misurare i percorsi. Nel registro, `mask=f` indica quattro richieste accettate, `control_changed=0` e `planner_changed=0` confermano che il comando lascia invariati agente e turno di ricerca. La prova tattica verifica anche l’esecuzione di tre richieste in due turni.
 
 ### Esiti sul campo
 
-**Leggi l’esito della richiesta.** Dopo **Ctrl + Maiusc + F7** guarda sotto i riquadri degli innesti e dell’arma. **IN CODA** indica che l’agente attende una ricerca. **ALTRO LATO** conferma che aggirerà il fuoco dal lato opposto. **NUOVO VARCO** conferma il cambio di breccia. **VIA INVARIATA** indica che l’agente conserva il percorso attuale.
+**Leggi l’esito della richiesta.** Per entrambi i comandi guarda sotto i riquadri degli innesti e dell’arma. **IN CODA** indica che l’agente attende una ricerca. **ALTRO LATO** conferma il cambio di lato attorno al fuoco o a un ostacolo solido. **NUOVO VARCO** conferma il cambio di breccia. **VIA INVARIATA** indica che l’agente conserva il percorso attuale.
 
 I numeri confrontano le distanze residue dalla stessa posizione, in unità di mappa (**U**). Nell’esempio il cambio di lato attorno al fuoco lascia invariata la distanza. Attraversare l’altra breccia aggiunge 55 unità. Le misure si riferiscono al momento della scelta. Il tempo di percorrenza dipende anche da macerie, ferite e altri agenti. La linea sottile si accorcia nei 32 turni di simulazione in cui l’esito può restare visibile. La vista di squadra mostra separatamente l’esito di ciascun agente.
 
@@ -83,6 +107,22 @@ I numeri confrontano le distanze residue dalla stessa posizione, in unità di ma
 La distanza somma i segmenti che restano da percorrere sul piano della mappa e arrotonda il totale all’unità più vicina. Sono esclusi i pesi usati dal pianificatore per valutare macerie e affollamento. Se la via resta invariata compare una sola distanza. L’indicazione in coda può durare meno di un fotogramma se la ricerca avviene subito.
 
 Nella vista singola compare soltanto il messaggio dell’agente controllato. In quella di squadra i messaggi sono ordinati per posto. Se l’ordine scade, cambia la meta o la strada diventa pericolosa, il vecchio esito scompare. Spegnere la guida nasconde gli esiti e lascia l’ordine in corso. L’immagine riunisce quattro stati simulati con le distanze misurate nelle due prove dello schema. Per rigenerarla usa `./analysis/cattura-dossier.sh`.
+
+## Cambiare strada dopo un crollo
+
+**Supera un crollo.** Con `--ambiente`, indica un punto sicuro oltre una lastra caduta o un oggetto pesante che si è fermato in strada. Un agente a piedi può imboccare una via laterale anche senza incendi o brecce. Se un secondo oggetto cade più avanti sul percorso, la guida nasconde la traccia bloccata e l’agente può cambiare strada prima di raggiungere l’ostacolo. La meta resta la stessa.
+
+![Due percorsi registrati da A a B. Il primo aggira una lastra. Il secondo evita anche un oggetto pesante caduto sulla prima deviazione.](grafica/deviazione-detriti.svg)
+
+Le macerie sparse rallentano il passo. Solo un ostacolo solido sul tragitto può attivare questa deviazione. Funziona anche a guida spenta e condivide il limite di due ricerche per turno. Vale lo stesso intervallo di 160–3.072 unità. Se la meta è ostruita, indica un punto libero nelle vicinanze.
+
+La lastra ostruisce il passaggio dal momento dell’impatto fino alla scadenza del gruppo di detriti, 420 turni dalla sua creazione. Un arredo pesante diventa solido quando si ferma su una cella percorribile. La simulazione lo rimuove 300 turni dopo il lancio. La ricerca controlla anche la quota. Un frammento in volo o un impatto lontano dalla linea diretta non bastano a far partire una deviazione.
+
+Per gli ordini in corso il controllo segue ogni tratto ancora da percorrere. Un ostacolo appena caduto ha precedenza su una richiesta di cambio di lato. Se la ricerca fallisce, il movimento torna al sistema originale. Un nuovo impatto sulla linea diretta può anticipare il tentativo successivo, mentre lo stesso ostacolo rispetta l’attesa di 18 turni.
+
+La [prova dei detriti solidi](opengl/prove/deviazione-detriti.txt) registra i due percorsi dello schema. Sulla mappa isolata sono serviti 50 passi per ciascuno. A Londra la prova usa ostacoli temporanei e agenti simulati. In otto direzioni il pianificatore ha trovato una via attorno alla lastra e poi una seconda via dopo il blocco della svolta. Esegui `./analysis/verifica-tattica.sh` e `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente`.
+
+Nello schema A è a (3712, 4224) e B a (4736, 4224). La lastra si trova a (4224, 4224). Il secondo ingombro compare a (4288, 4416) prima che l’agente inizi a camminare. Il percorso aggiornato passa a Z 4032. I due tragitti sono stati percorsi separatamente a parità di punto di partenza. La prova londinese controlla separatamente il cambio di lato manuale prima della seconda caduta e il ricalcolo automatico dopo la caduta. Ripristina gli ostacoli prima della simulazione degli incendi. Nel registro, `GL debris flanks` conta i cambi di lato e `GL debris detours` conta le deviazioni automatiche.
 
 ## Passare oltre le fiamme senza aprire un varco
 

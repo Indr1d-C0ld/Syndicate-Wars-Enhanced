@@ -20,6 +20,7 @@ typedef struct {int state,before,after;unsigned tick;} RouteReport;
 static int guide_report(int,RouteReport *);
 static int guide_key(const SDL_KeyboardEvent *key);
 static void draw_route_guide(void);
+static void report_guide(void);
 static int guide_count;
 static void report_scars(void);
 static void frontage_report(void);
@@ -100,9 +101,10 @@ static const char *plume_fragment=
 "bool digit=cell.x>=0 && cell.x<3 && cell.y>=0 && cell.y<5 && ((int(params.z)>>(3*cell.y+cell.x))&1)==1;"
 "float aa=.55*fwidth(r);float border=1.-smoothstep(.085-aa,.085+aa,abs(r-.79));"
 "c=digit?vec3(1.):mix(vec3(.015,.05,.11),c,border);alpha*=1.-smoothstep(.96-aa,.96+aa,r);}"
-// Two amber brake bars behind the slot-coloured arrow on slow ground.
+// One amber bar on the approach and two on the rubble itself.
 "else if(kind==42 && params.z>0.){vec2 q=abs(uv);"
-"float bars=max(abs(abs(uv.x+.53)-.19)-.095,q.y-.53);"
+"float stripe=params.z>1.5?abs(abs(uv.x+.53)-.19)-.095:abs(uv.x+.43)-.115;"
+"float bars=max(stripe,q.y-.53);"
 "float tip=max(abs(uv.x+.83*q.y-.60)-.15,q.y-.63);"
 "float aa=clamp(.48*fwidth(uv.x),.035,.10);"
 "c=mix(vec3(.015,.04,.07),c,1.-smoothstep(-aa,aa,tip));"
@@ -881,7 +883,10 @@ static void draw_fx(int w,int h,int check){
     }
     if(guide_count){
         Uint8 *base=check && verify && getenv("SWFX_GUIDE_TEST")?malloc(bytes):NULL;
-        if(base)glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,base);
+        if(base){
+            report_guide();
+            glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,base);
+        }
         glUniform4fv(glGetUniformLocation(plume_program,"data[0]"),guide_count*3,motes[physical].xywh);
         glDrawArrays(GL_TRIANGLES,0,guide_count*6);
         if(base){

@@ -26,14 +26,20 @@ log=work/percorso.log
 file=grafica/percorso-tattico.png
 frame=043
 crop=640:360:216:166
-if [[ ${1:-} == --squadra || ${1:-} == --macerie ]]; then
+if [[ ${1:-} == --squadra || ${1:-} == --macerie || ${1:-} == --mete ]]; then
     guide=squad
     log=work/percorsi-squadra.log
     file=grafica/percorsi-squadra.png
     frame=012
     crop=640:360:216:134
-    if [[ $1 == --macerie ]]; then
+    if [[ $1 == --mete ]]; then
+        guide=cluster
+        crop=640:360:216:110
+        log=work/mete-vicine.log
+        file=grafica/mete-vicine.png
+    elif [[ $1 == --macerie ]]; then
         guide=rubble
+        crop=238:130:386:158,scale=iw*2:ih*2:flags=neighbor
         log=work/percorso-macerie.log
         file=grafica/percorso-macerie.png
     fi
@@ -44,9 +50,12 @@ if [[ ${1:-} != --esporta ]]; then
         ./verifica-gl.sh 1280x720 riparo >"$log"
 fi
 grep -q '^GL guide frame=120 .* HUD mismatches=0$' "$log"
-if [[ $guide == squad || $guide == rubble ]]; then
+if [[ $guide == squad || $guide == rubble || $guide == cluster ]]; then
     grep -q '^GL squad guide ' "$log"
-    if [[ $guide == rubble ]]; then
+    if [[ $guide == cluster ]]; then
+        grep -Eq '^GL guide layout mask=f radius=(10|15) overlaps=[1-6] remaining=0$' "$log"
+    elif [[ $guide == rubble ]]; then
+        grep -Eq '^GL rubble approach frame=60 arrows=[1-9][0-9]*$' "$log"
         grep -Eq '^GL rubble guide frame=60 warnings=[1-9][0-9]*$' "$log"
     fi
 else

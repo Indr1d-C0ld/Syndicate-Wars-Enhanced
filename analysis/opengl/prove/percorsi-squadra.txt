@@ -1,22 +1,27 @@
 ./analysis/verifica-tattica.sh
 PASS route guide toggle, native zoom, inactive modes, player order, spacing, fire and cancellation
 PASS squad guide four slots, shared goal, 284 budgets, control switch, no route or search changes
+PASS remote route keys, four HUD slots, top row and keypad, held keys, no fallback or control change
+PASS manual fire flank swap, preserved goal, repeated request, direct control, stale order and knockout
+PASS three squad route changes in two ticks, one request per agent and two searches per tick
 PASS early reroute on a later leg, unchanged goal, updated guide and two searches per turn
+PASS route reports pending, 1168 to 1168, 1452 to 1507, unchanged, squad, hazard and expiry at 32
 SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 960x540 riparo
 GL route corners clear=56787 blocked=75 mismatches=0
+GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0
 GL guide slot=1 actor=49
 GL guide slot=2 actor=47
 GL guide slot=3 actor=28
 GL guide slot=4 actor=14
 GL squad guide frame=60 routes=f badges=f marks=35
-GL guide frame=60 marks=35 pixels=6816 HUD mismatches=0
-GL FX frame=60 particles=74 changed=8312 HUD mismatches=0 types=00 events=00 demo=0
-GL VGA frame=60 changed=433065 colors=173 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL squad guide frame=120 routes=b badges=b marks=13
-GL guide frame=120 marks=13 pixels=2823 HUD mismatches=0
-GL VGA frame=120 changed=434436 colors=159 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL guide frame=60 marks=35 pixels=7291 HUD mismatches=0
+GL FX frame=60 particles=74 changed=8731 HUD mismatches=0 types=00 events=00 demo=0
+GL VGA frame=60 changed=434623 colors=174 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL guide frame=120 marks=13 pixels=2776 HUD mismatches=0
+GL VGA frame=120 changed=435027 colors=161 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL squad guide frame=180 routes=1 badges=1 marks=3
 GL guide frame=180 marks=3 pixels=1070 HUD mismatches=0
-GL VGA frame=180 changed=435303 colors=158 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=180 changed=435274 colors=158 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL route actor=28 moves=13 unsafe=0 pending=0
 GL formation actor=28 sector=0 travel=222 remaining=2 prints=29
 GL route actor=14 moves=30 unsafe=0 pending=0
@@ -26,22 +31,23 @@ GL formation actor=47 sector=1 travel=750 remaining=9 prints=29
 GL route actor=49 moves=78 unsafe=0 pending=0
 GL formation actor=49 sector=3 travel=952 remaining=0 prints=29
 GL compare frame=240 960x540 RGB mismatches=0/518400
-SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1280x720 riparo
+./analysis/cattura-percorso.sh --squadra
 GL route corners clear=56787 blocked=75 mismatches=0
+GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0
 GL guide slot=1 actor=49
 GL guide slot=2 actor=47
 GL guide slot=3 actor=28
 GL guide slot=4 actor=14
 GL squad guide frame=60 routes=f badges=f marks=35
-GL guide frame=60 marks=35 pixels=7767 HUD mismatches=0
-GL FX frame=60 particles=74 changed=9556 HUD mismatches=0 types=00 events=00 demo=0
-GL VGA frame=60 changed=781370 colors=179 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL guide frame=60 marks=35 pixels=7770 HUD mismatches=0
+GL FX frame=60 particles=74 changed=9722 HUD mismatches=0 types=00 events=00 demo=0
+GL VGA frame=60 changed=779991 colors=178 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL squad guide frame=120 routes=b badges=b marks=13
 GL guide frame=120 marks=13 pixels=2741 HUD mismatches=0
-GL VGA frame=120 changed=787779 colors=165 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=120 changed=787785 colors=165 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL squad guide frame=180 routes=1 badges=1 marks=3
 GL guide frame=180 marks=3 pixels=1081 HUD mismatches=0
-GL VGA frame=180 changed=787965 colors=160 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=180 changed=787966 colors=160 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL route actor=28 moves=13 unsafe=0 pending=0
 GL formation actor=28 sector=0 travel=222 remaining=2 prints=29
 GL route actor=14 moves=30 unsafe=0 pending=0
@@ -53,6 +59,7 @@ GL formation actor=49 sector=3 travel=952 remaining=0 prints=29
 GL compare frame=240 1280x720 RGB mismatches=0/921600
 SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1920x1080 riparo
 GL route corners clear=56787 blocked=75 mismatches=0
+GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0
 GL guide slot=1 actor=49
 GL guide slot=2 actor=47
 GL guide slot=3 actor=28

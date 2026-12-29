@@ -54,11 +54,17 @@ A local A* planner compares street routes with paths through breaches. It checks
 
 In the [recorded test](analysis/opengl/prove/navigazione.txt), the cyan route runs below the first fire in panel 01. When that street catches fire in panel 02, the route moves above it. The dashed lines show the blocked options. Each large square spans 256 map units.
 
+**Find a way past a collapse.** With `--ambiente`, click a safe spot beyond a fallen slab or a heavy object that has come to rest. A foot agent can now take a side street even without a fire or a breach. If another piece lands farther along the route, the guide hides the blocked path and the agent can change course before reaching the obstruction. The destination stays put.
+
+![Two recorded routes from A to B. The first avoids a fallen slab. The second avoids a heavy object that has landed on the first detour.](analysis/grafica/deviazione-detriti.svg)
+
+Loose rubble slows a step. Only a solid obstacle across the path can trigger this detour. It works with the guide off and shares the usual two searches per turn. The same 160–3,072 unit range applies. If the destination itself is blocked, choose nearby open ground.
+
 **Cutting corners.** With `--ambiente`, the local planner checks every street tile the route enters, even when a diagonal clips just one corner. A fire on the next leg can interrupt the approach to a breach. An agent already on a burning tile can still leave it. Touching a vertex alone keeps the diagonal open if the walls, debris and ground permit it.
 
 **Clear streets.** The OpenGL build starts each tile collision check with no contact. An empty tile could previously stop a walker for several steps as the route changed direction. This also applies to ordinary walking outside the local planner.
 
-**See the detour.** In single-player with `--ambiente`, press **Shift + F7** to see how the agent under direct control will cross a breach or skirt a fire. Follow the pulsing cyan arrows to the gold diamond. The trail updates on a successful detour and disappears while the route is blocked. Ordinary movement and enemy plans stay hidden. The guide starts off each mission. Press the shortcut again to hide it. F7 alone still resets zoom.
+**See the detour.** In single-player with `--ambiente`, press **Shift + F7** to see how the agent under direct control will cross a breach or skirt a fire or fallen object. Follow the pulsing cyan arrows to the gold diamond. The trail updates on a successful detour and disappears while the route is blocked. Ordinary movement and enemy plans stay hidden. The guide starts off each mission. Press the shortcut again to hide it. F7 alone still resets zoom.
 
 ![The London formation drill shows the route to the far side of the orange practice target](analysis/grafica/percorso-tattico.png)
 
@@ -68,9 +74,15 @@ In the [recorded test](analysis/opengl/prove/navigazione.txt), the cyan route ru
 
 Both views use existing local routes. They issue no orders and run no extra searches. The squad shares 64 markers. On long routes, arrows spread out to leave room for every destination. The London drill uses a virtual target to show all four routes together. In play, only valid ground orders handled by the local planner appear.
 
-**Spot the rubble.** Two amber bars behind an arrow mark debris on the road. In squad view the tip keeps the agent’s colour. Arrows pulse again on clear ground. Both guides check the ground under each arrow, so a short patch between markers may go unseen. If fire spreads onto the route, the trail disappears until a safe path is available.
+**Identify teammates at a narrow exit.** When two destinations appear close together on screen, their numbered circles slide apart horizontally. Each keeps its height and colour. If several agents share one point, read their numbers from left to right. The arrows still lead to the actual destinations. Use the numbers to request a detour, even when the agents are approaching the same doorway.
 
-![Twin amber bars behind the cyan arrows mark debris ahead of agent 1](analysis/grafica/percorso-macerie.png)
+![Four separate destination numbers above converging arrows in a London drill with four nearby virtual goals](analysis/grafica/mete-vicine.png)
+
+**Spot rubble before you reach it.** Read the cyan trail from right to left in the image. **One amber bar** warns that the route crosses debris before or at the next arrow or destination. **Two bars** mean the ground under that arrow is already covered. The tip keeps the agent’s colour. A clear stretch pulses as usual.
+
+Both guides follow the bends between arrows, even when the squad shares fewer markers. The warning updates as debris appears or clears. A very short stretch between the agent and the first arrow can still go unmarked. If fire cuts the route, the trail disappears until a safe path is available.
+
+![A single amber bar leads into the double bars on the cyan route to destination 1](analysis/grafica/percorso-macerie.png)
 
 **Allow time for a crossing.** A step starting on rubble covers three quarters of its usual distance before collision checks. This also applies when an agent follows a detour or a guard retreats, even with the guide off. A longer route on clear ground can be faster. The monitor compares distances in map units, so check the arrows before choosing.
 
@@ -78,11 +90,17 @@ Both views use existing local routes. They issue no orders and run no extra sear
 
 **Choose another way to the same point.** If the arrows lead into enemy fire, keep the guide on and press **Ctrl + Shift + F7** before you reach the obstacle. The controlled agent looks for a route around the other side of a burning tile that blocks the direct path. For a wall, the agent looks for another opening. In squad view the command still applies to just the agent you control.
 
-The arrows change only if the planner finds another usable route. A narrow or blocked second opening leaves the original route intact. A new destination replaces the request. Holding the keys does not trigger repeated searches. New flames on the route still take priority. Ordinary movement and combat manoeuvres are outside this command.
+**Choose a side after a collapse.** If the first detour takes an agent into a sniper’s line of sight, request another route before the agent passes the slab. The planner tries the opposite side of the nearest solid object blocking the direct line to the destination. A fire on that line or a breach still to cross takes priority. The planner checks for a usable path. You decide which side offers cover.
+
+The arrows change only if the planner finds another usable route. A narrow or blocked second opening leaves the original route intact. A new destination replaces the request. Holding the keys does not trigger repeated searches. A new fire or a falling object that blocks the route takes priority over a manual request. Ordinary movement and combat manoeuvres are outside this command.
 
 ![Two recorded ground orders. The solid line goes around the other side of a fire or through a second opening to reach B](analysis/grafica/percorso-alternativo.svg)
 
-**Read the route decision.** After **Ctrl + Shift + F7**, look below the implant and weapon panels. **IN CODA** means the agent is waiting for a search. **ALTRO LATO** confirms a change of side around a fire. **NUOVO VARCO** confirms a different breach. **VIA INVARIATA** means the agent is keeping the current route.
+**Reroute a teammate while you cover the street.** In single player with `--ambiente`, open the squad guide with **Ctrl + F7**. Keep control of agent 1 and press **Ctrl + Shift + 3** to ask agent 3 to find another way to the same point. Use the number beside the destination, **1–4** on the top row or keypad. You can give each agent a separate request. The squad still shares two searches per turn.
+
+The shortcut leaves your selection alone. An empty slot, an unconscious agent or an agent without a current tactical route to a point will ignore the request. Release the digit before asking again.
+
+**Read the route decision.** After either request, look below the implant and weapon panels. **IN CODA** means the agent is waiting for a search. **ALTRO LATO** confirms a change of side around a fire or solid object. **NUOVO VARCO** confirms a different breach. **VIA INVARIATA** means the agent is keeping the current route.
 
 The numbers compare the remaining distances from the same position, in map units (**U**). In the example, changing sides around the fire costs no extra distance. Taking the other breach adds 55 units. These figures describe the paths at the time of the decision. Travel time also depends on rubble, injuries and other agents. The thin line counts down the 32 simulation turns the result can stay on screen. Squad view can show a separate result for each agent.
 
@@ -490,7 +508,8 @@ On launch each preset gets its own generated `config.ini` in `analysis/work/gl/<
 | Shift + F6 in the field | Reload, or toggle a follow-up reload during cooling |
 | Shift + F7 in the field | Toggle the controlled agent’s route through a breach or around a fire with `--ambiente` |
 | Ctrl + F7 in the field | Toggle all local squad detours with numbered destinations in `--ambiente` |
-| Ctrl + Shift + F7 in the field | With either guide active, ask the controlled agent to use the other side of the fire or a different breach |
+| Ctrl + Shift + F7 in the field | With either guide active, ask the controlled agent to go around the other side of a fire or solid object, or use another breach |
+| Ctrl + Shift + 1–4 in squad view | Ask the numbered agent to change route while keeping control of your current agent |
 | Shift + F10 in the field | Toggle the controlled agent’s visor |
 | O or the visor button in Innesti or Moduli during a mission | Toggle the selected agent’s visor |
 | U while on standby in Innesti | Queue or cancel a single pulse |
@@ -560,10 +579,15 @@ Run the following from the repository root after building.
 Run `./analysis/cattura-percorso.sh` to reproduce the [route guide check](analysis/opengl/prove/percorso-tattico.txt) at 1280 × 720 and export the crop above. The hidden drill displays a scripted flanking route around a virtual target. The tactical tests cover player orders and the shortcut.
 
 Run `./analysis/cattura-percorso.sh --squadra` for the [four-agent view](analysis/opengl/prove/percorsi-squadra.txt). The tactical tests check shared destinations, changes of direct control and 284 combinations of route count and available space. The London drill compares movement with the guide off, on one agent and on the whole squad.
+The drill briefly assigns point orders to all four agents and simulates each numbered shortcut. It checks the queue and direct control, then restores the orders before measuring movement. The tactical tests also cover the keypad, held keys and three requests over two turns.
 
-Run `./analysis/cattura-percorso.sh --macerie` for the [rubble drill](analysis/opengl/prove/percorso-macerie.txt). Debris appears after planning. Five arrows carry warnings at first and two remain as the squad closes in. The test checks the guide at three resolutions.
+Run `./analysis/cattura-percorso.sh --mete` for the [close destinations drill](analysis/opengl/prove/mete-vicine.txt). Four virtual endpoints are ten map units apart. The test counts overlapping circles before and after placement, checks the HUD mask and records movement for comparison with the ordinary drill. The tactical suite covers 30,720 layouts at both marker sizes.
+
+Run `./analysis/cattura-percorso.sh --macerie` for the [rubble drill](analysis/opengl/prove/percorso-macerie.txt). Debris appears after planning. At three resolutions, the first check shows one approach warning and five arrows on rubble. By frame 180 the approach is behind the agent and two or three arrows remain on rubble. The tactical tests cover 1,458 corner contacts and 85,344 combinations of arrow spacing and warning position.
 
 Run `./analysis/cattura-percorso.sh --passo` for two runs of the same approach. Agent 1 reached the goal in 78 moves on clear ground and 84 with debris, including 26 shorter steps. Both images show frame 198. The tactical test also compares a retreating guard and an agent on a detour before, during and after the slowdown.
+
+The [solid debris drill](analysis/opengl/prove/deviazione-detriti.txt) records both paths in the diagram. Each took 50 steps on the isolated map. The London test uses temporary obstacles and simulated walkers. In eight directions the planner found a way around a slab, then a second way past the newly blocked turn. A separate check tries the opposite flank before the second object lands. The tactical test covers both the numbered shortcut and the controlled agent’s shortcut. Run `./analysis/verifica-tattica.sh` and `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente`.
 
 The [alternate route log](analysis/opengl/prove/percorso-alternativo.txt) includes the four paths in the diagram. Run `./analysis/verifica-tattica.sh` for the shortcut, movement, failure cases and three simultaneous requests. In the hidden London scene, the planner found the opposite side for all eight simulated approaches to a burning tile at each resolution.
 
@@ -657,11 +681,17 @@ La ricerca locale A* considera brecce, pendenze, fuoco, arredi caduti e lastre a
 
 Nella [prova registrata](analysis/opengl/prove/navigazione.txt), la traccia ciano passa sotto il primo incendio nel riquadro 01. Quando la strada prende fuoco nel riquadro 02, il percorso si sposta sopra le fiamme. Il tratteggio indica le alternative bloccate. Ogni quadrato grande misura 256 unità di mappa per lato.
 
+**Supera un crollo.** Con `--ambiente`, indica un punto sicuro oltre una lastra caduta o un oggetto pesante che si è fermato in strada. Un agente a piedi può imboccare una via laterale anche senza incendi o brecce. Se un secondo oggetto cade più avanti sul percorso, la guida nasconde la traccia bloccata e l’agente può cambiare strada prima di raggiungere l’ostacolo. La meta resta la stessa.
+
+![Due percorsi registrati da A a B. Il primo aggira una lastra. Il secondo evita anche un oggetto pesante caduto sulla prima deviazione.](analysis/grafica/deviazione-detriti.svg)
+
+Le macerie sparse rallentano il passo. Solo un ostacolo solido sul tragitto può attivare questa deviazione. Funziona anche a guida spenta e condivide il limite di due ricerche per turno. Vale lo stesso intervallo di 160–3.072 unità. Se la meta è ostruita, indica un punto libero nelle vicinanze.
+
 **Passaggi in diagonale.** Con `--ambiente` il pianificatore locale controlla ogni cella attraversata, anche quando il percorso taglia un solo angolo. Un incendio sul tratto successivo può interrompere l’avvicinamento a una breccia. Un agente già tra le fiamme può uscire dalla cella. Se il percorso tocca soltanto un vertice, la diagonale resta disponibile quando muri, detriti e terreno lo consentono.
 
 **Strade libere.** Nella versione OpenGL il controllo delle collisioni riparte senza contatti a ogni cella. In precedenza una cella vuota poteva fermare un agente per più passi durante un cambio di direzione. La correzione vale anche per il movimento ordinario fuori dal pianificatore locale.
 
-**Segui la deviazione.** In giocatore singolo con `--ambiente`, premi **Maiusc + F7** per vedere da quale breccia passerà l’agente che controlli o da che lato aggirerà un incendio. Le frecce pulsanti color ciano portano al rombo dorato. La traccia si aggiorna quando l’agente trova una deviazione e scompare finché il tragitto è bloccato. I movimenti ordinari e i piani nemici restano nascosti. La guida parte spenta a ogni missione. Ripeti il comando per nasconderla. F7 da solo ripristina lo zoom.
+**Segui la deviazione.** In giocatore singolo con `--ambiente`, premi **Maiusc + F7** per vedere da quale breccia passerà l’agente che controlli o da che lato aggirerà un incendio o un oggetto caduto. Le frecce pulsanti color ciano portano al rombo dorato. La traccia si aggiorna quando l’agente trova una deviazione e scompare finché il tragitto è bloccato. I movimenti ordinari e i piani nemici restano nascosti. La guida parte spenta a ogni missione. Ripeti il comando per nasconderla. F7 da solo ripristina lo zoom.
 
 ![Esercitazione a Londra con percorso fino al lato opposto del bersaglio virtuale arancione](analysis/grafica/percorso-tattico.png)
 
@@ -671,9 +701,15 @@ Nella [prova registrata](analysis/opengl/prove/navigazione.txt), la traccia cian
 
 Entrambe le viste leggono i percorsi locali già calcolati. Non impartiscono ordini e non avviano nuove ricerche. I quattro agenti condividono 64 indicatori. Sui tratti lunghi le frecce si diradano per lasciare spazio a tutte le mete. L’esercitazione londinese usa un bersaglio virtuale per mostrare insieme i quattro percorsi. In partita compaiono solo gli ordini validi sul terreno gestiti dal pianificatore locale.
 
-**Riconosci le macerie.** Due barre ambra dietro una freccia indicano un tratto di strada ingombro. Il colore della punta identifica ancora l’agente nella vista di squadra. Sul terreno sgombro le frecce tornano a pulsare. Le due guide controllano il suolo sotto ogni freccia, perciò un ostacolo breve tra due segni può sfuggire. Se il tratto prende fuoco, la traccia si nasconde fino a quando torna disponibile un percorso sicuro.
+**Distingui i compagni all’uscita di un vicolo.** Se due mete appaiono molto vicine sullo schermo, i cerchi numerati si separano in orizzontale. Ciascuno conserva la sua altezza e il suo colore. Se più agenti condividono un punto, leggi i numeri in ordine da sinistra a destra. Le frecce continuano a indicare le mete effettive. Puoi così chiedere una deviazione al compagno giusto anche quando tutti convergono sullo stesso ingresso.
 
-![L’agente 1 attraverserà le macerie segnalate da due barre dietro ogni punta ciano](analysis/grafica/percorso-macerie.png)
+![Quattro numeri distinti sopra le frecce convergenti nella prova londinese con mete virtuali ravvicinate](analysis/grafica/mete-vicine.png)
+
+**Anticipa le macerie.** Nell’immagine segui la traccia ciano da destra verso sinistra. **Una barra ambra** avverte che incontrerai detriti entro la prossima freccia o la meta. **Due barre** indicano macerie proprio sotto la freccia. La punta conserva il colore dell’agente. Sul terreno sgombro la traccia pulsa come di consueto.
+
+Entrambe le guide seguono le curve tra le frecce anche quando gli indicatori si diradano nella vista di squadra. L’avviso si aggiorna quando i detriti compaiono o vengono rimossi. Un breve tratto tra l’agente e la prima freccia può ancora rimanere senza avviso. Se il fuoco interrompe il percorso, la traccia scompare finché torna disponibile una via sicura.
+
+![Una barra anticipa il tratto con due barre lungo il percorso ciano verso la meta 1](analysis/grafica/percorso-macerie.png)
 
 **Valuta il tempo di attraversamento.** Un passo che inizia sulle macerie copre tre quarti della distanza abituale prima del controllo delle collisioni. Vale anche per un agente in deviazione e per una guardia in ritirata, a guida spenta o accesa. La strada libera può essere più veloce anche se è più lunga. Il monitor confronta le distanze in unità di mappa, quindi controlla le frecce prima di scegliere.
 
@@ -681,11 +717,17 @@ Entrambe le viste leggono i percorsi locali già calcolati. Non impartiscono ord
 
 **Cambia strada senza cambiare meta.** Se la traccia porta sotto il tiro nemico, lascia la guida accesa e premi **Ctrl + Maiusc + F7** prima di raggiungere l’ostacolo. Se una cella in fiamme blocca la linea diretta, l’agente cerca un passaggio dal lato opposto del fuoco. Davanti a un muro cerca un’altra breccia. Anche nella vista di squadra il comando vale solo per l’agente che controlli.
 
-Le frecce cambiano se il pianificatore trova un percorso praticabile. Se il secondo varco è troppo stretto o ostruito, resta il percorso precedente. Una nuova destinazione sostituisce la richiesta. Tenere premuti i tasti non avvia altre ricerche. Se il fuoco si propaga sul tragitto, la deviazione di sicurezza ha la precedenza. Il comando esclude il movimento ordinario e le manovre di combattimento.
+**Scegli il lato dopo un crollo.** Se la prima deviazione espone un agente al tiro di un cecchino, chiedi un’altra via prima che superi la lastra. Il pianificatore prova ad aggirare dal lato opposto l’ostacolo solido più vicino che blocca la linea diretta verso la meta. Hanno precedenza un incendio su quella linea o una breccia ancora da attraversare. Il pianificatore verifica se la via è percorribile. La scelta del lato che offre riparo spetta a te.
+
+Le frecce cambiano se il pianificatore trova un percorso praticabile. Se il secondo varco è troppo stretto o ostruito, resta il percorso precedente. Una nuova destinazione sostituisce la richiesta. Tenere premuti i tasti non avvia altre ricerche. Se un nuovo incendio o un oggetto appena caduto blocca il tragitto, la deviazione di sicurezza ha la precedenza. Il comando esclude il movimento ordinario e le manovre di combattimento.
 
 ![Due ordini sul terreno. La linea continua aggira il fuoco dall’altro lato o attraversa la seconda breccia per raggiungere B](analysis/grafica/percorso-alternativo.svg)
 
-**Leggi l’esito della richiesta.** Dopo **Ctrl + Maiusc + F7** guarda sotto i riquadri degli innesti e dell’arma. **IN CODA** indica che l’agente attende una ricerca. **ALTRO LATO** conferma che aggirerà il fuoco dal lato opposto. **NUOVO VARCO** conferma il cambio di breccia. **VIA INVARIATA** indica che l’agente conserva il percorso attuale.
+**Cambia il percorso di un compagno mentre copri la strada.** In giocatore singolo con `--ambiente`, apri la guida di squadra con **Ctrl + F7**. Mantieni il controllo dell’agente 1 e premi **Ctrl + Maiusc + 3** per chiedere al 3 un’altra via verso la stessa meta. Usa il numero accanto alla destinazione, da **1 a 4** sulla fila superiore o sul tastierino numerico. Puoi inviare una richiesta distinta per ciascun agente. La squadra continua a condividere due ricerche per turno.
+
+La selezione rimane invariata. Se il posto è vuoto, l’agente è incosciente o manca un percorso tattico attivo verso un punto, il comando non ha effetto. Rilascia il numero prima di ripetere la richiesta.
+
+**Leggi l’esito della richiesta.** Per entrambi i comandi guarda sotto i riquadri degli innesti e dell’arma. **IN CODA** indica che l’agente attende una ricerca. **ALTRO LATO** conferma il cambio di lato attorno al fuoco o a un ostacolo solido. **NUOVO VARCO** conferma il cambio di breccia. **VIA INVARIATA** indica che l’agente conserva il percorso attuale.
 
 I numeri confrontano le distanze residue dalla stessa posizione, in unità di mappa (**U**). Nell’esempio il cambio di lato attorno al fuoco lascia invariata la distanza. Attraversare l’altra breccia aggiunge 55 unità. Le misure si riferiscono al momento della scelta. Il tempo di percorrenza dipende anche da macerie, ferite e altri agenti. La linea sottile si accorcia nei 32 turni di simulazione in cui l’esito può restare visibile. La vista di squadra mostra separatamente l’esito di ciascun agente.
 
@@ -1009,7 +1051,8 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Maiusc + F6 sul campo | Ricarica oppure aggiungi o annulla la ricarica durante il raffreddamento |
 | Maiusc + F7 sul campo | Mostra o nasconde il percorso tra brecce e incendi con `--ambiente` |
 | Ctrl + F7 sul campo | Mostra o nasconde le deviazioni della squadra con mete numerate in `--ambiente` |
-| Ctrl + Maiusc + F7 sul campo | Con una delle due guide attive, chiedi all’agente controllato di aggirare il fuoco dall’altro lato o di cambiare breccia |
+| Ctrl + Maiusc + F7 sul campo | Con una delle due guide attive, chiedi all’agente controllato di cambiare lato attorno al fuoco o a un ostacolo solido, oppure di cambiare breccia |
+| Ctrl + Maiusc + 1–4 nella guida di squadra | Chiedi all’agente indicato di cambiare percorso mantenendo il controllo di quello attuale |
 | Maiusc + F10 sul campo | Alterna visore e vista normale per l’agente controllato |
 | O o pulsante del visore in Innesti o Moduli durante la missione | Alterna visore e vista normale per l’agente selezionato |
 | U in Innesti durante la sospensione | Prenota o annulla un singolo impulso |
@@ -1086,10 +1129,15 @@ Con `./analysis/verifica-meteo.sh all` puoi ripetere le [prove di pioggia e neve
 Esegui `./analysis/cattura-percorso.sh` per ripetere la [prova della guida](analysis/opengl/prove/percorso-tattico.txt) a 1280 × 720 ed esportare il ritaglio qui sopra. L’esercitazione nascosta mostra un aggiramento programmato attorno a un bersaglio virtuale. I test tattici verificano gli ordini del giocatore e la scorciatoia.
 
 Con `./analysis/cattura-percorso.sh --squadra` riproduci la [vista dei quattro agenti](analysis/opengl/prove/percorsi-squadra.txt). Le prove tattiche controllano le mete condivise, il cambio di agente e 284 combinazioni di numero di percorsi e spazio disponibile. La prova a Londra confronta gli spostamenti con guida spenta, singola e di squadra.
+La prova assegna per un istante ai quattro agenti ordini verso un punto e simula ogni scorciatoia numerica. Controlla la coda e il controllo diretto, poi ripristina gli ordini prima di misurare gli spostamenti. Le prove tattiche coprono anche il tastierino, i tasti tenuti premuti e tre richieste in due turni.
 
-Esegui `./analysis/cattura-percorso.sh --macerie` per la [prova sulle macerie](analysis/opengl/prove/percorso-macerie.txt). I detriti compaiono dopo la pianificazione. Le frecce con l’avviso passano da cinque a due mentre la squadra si avvicina. La prova verifica la guida a tre risoluzioni.
+Con `./analysis/cattura-percorso.sh --mete` riproduci la [prova delle mete vicine](analysis/opengl/prove/mete-vicine.txt). Le quattro mete virtuali distano dieci unità di mappa l’una dalla successiva. La prova conta le sovrapposizioni prima e dopo la disposizione dei cerchi, verifica la maschera dell’interfaccia e misura gli spostamenti per il confronto con la prova ordinaria. La verifica tattica copre 30.720 disposizioni con entrambe le dimensioni dei cerchi.
+
+Esegui `./analysis/cattura-percorso.sh --macerie` per la [prova sulle macerie](analysis/opengl/prove/percorso-macerie.txt). I detriti compaiono dopo la pianificazione. A tre risoluzioni, il primo controllo mostra un preavviso e cinque frecce sulle macerie. Al fotogramma 180 l’agente ha superato il preavviso e restano due o tre frecce sulle macerie. Le prove tattiche coprono 1.458 contatti con un vertice e 85.344 combinazioni di spaziatura e posizione dell’avviso.
 
 Con `./analysis/cattura-percorso.sh --passo` ripeti due volte lo stesso avvicinamento. L’agente 1 ha raggiunto la meta in 78 spostamenti sulla strada libera e in 84 con i detriti, di cui 26 a passo ridotto. Le due immagini mostrano il fotogramma 198. La prova tattica confronta anche una guardia in ritirata e un agente in deviazione prima, durante e dopo il rallentamento.
+
+La [prova dei detriti solidi](analysis/opengl/prove/deviazione-detriti.txt) registra i due percorsi dello schema. Sulla mappa isolata sono serviti 50 passi per ciascuno. A Londra la prova usa ostacoli temporanei e agenti simulati. In otto direzioni il pianificatore ha trovato una via attorno alla lastra e poi una seconda via dopo il blocco della svolta. Una prova separata verifica il cambio di lato prima che cada il secondo oggetto. La verifica tattica copre sia il comando numerato sia quello per l’agente controllato. Esegui `./analysis/verifica-tattica.sh` e `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente`.
 
 Il [registro dei percorsi alternativi](analysis/opengl/prove/percorso-alternativo.txt) contiene le quattro tracce dello schema. Con `./analysis/verifica-tattica.sh` controlli la scorciatoia, gli spostamenti, le alternative impraticabili e tre richieste simultanee. Nella scena nascosta di Londra il pianificatore ha trovato il lato opposto per tutti gli otto avvicinamenti simulati a una cella in fiamme a ciascuna risoluzione.
 

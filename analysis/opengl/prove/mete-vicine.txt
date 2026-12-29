@@ -1,0 +1,57 @@
+./analysis/verifica-tattica.sh
+PASS badge layout 30720 clusters, both radii, all slot masks, edges, shared goals, tangency and unchanged depth
+PASS squad guide four slots, shared goal, 284 budgets, control switch, no route or search changes
+Verifica tattica superata
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=cluster ./analysis/verifica-gl.sh 960x540 riparo
+GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0
+GL guide slot=1 actor=49
+GL guide slot=2 actor=47
+GL guide slot=3 actor=28
+GL guide slot=4 actor=14
+GL guide layout mask=f radius=15 overlaps=6 remaining=0
+GL squad guide frame=60 routes=f badges=f marks=48
+GL guide frame=60 marks=48 pixels=6874 HUD mismatches=0
+GL VGA frame=60 changed=433092 colors=175 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+./analysis/cattura-percorso.sh --mete
+GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0
+GL guide slot=1 actor=49
+GL guide slot=2 actor=47
+GL guide slot=3 actor=28
+GL guide slot=4 actor=14
+GL guide layout mask=f radius=15 overlaps=6 remaining=0
+GL squad guide frame=60 routes=f badges=f marks=48
+GL guide frame=60 marks=48 pixels=8719 HUD mismatches=0
+GL VGA frame=60 changed=781381 colors=181 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=cluster ./analysis/verifica-gl.sh 1920x1080 riparo
+GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0
+GL guide slot=1 actor=49
+GL guide slot=2 actor=47
+GL guide slot=3 actor=28
+GL guide slot=4 actor=14
+GL guide layout mask=f radius=15 overlaps=6 remaining=0
+GL squad guide frame=60 routes=f badges=f marks=48
+GL guide frame=60 marks=48 pixels=9178 HUD mismatches=0
+GL VGA frame=60 changed=1781986 colors=183 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad ./analysis/verifica-gl.sh 1280x720 riparo
+GL squad guide frame=60 routes=f badges=f marks=35
+GL guide frame=60 marks=35 pixels=7767 HUD mismatches=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600

@@ -1,4 +1,52 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Temporarily obstruct the same London street before the fire drill.
+// Work on copied walkers and restore both obstacle slots before returning.
+static void test_debris_detours(int k){
+    int x=(k%128)*256+128,z=(k/128)*256+128,y=ground_height(x,z);
+    int tried=0,passed=0,changed=0,errors=0,opposite=0;
+    Wreck saved=wrecks[0];
+    StreetFall fall=street_falls[0];
+    city_stats.groups++;fallout.solid++;
+    for(int dx=-256;dx<=256;dx+=256)for(int dz=-256;dz<=256;dz+=256){
+        if(!dx && !dz)continue;
+        struct Thing t={.Type=TT_PERSON,.Radius=80,.X=(x-dx)*256,.Z=(z-dz)*256};
+        t.U.UPerson.GotoX=x+dx;t.U.UPerson.GotoZ=z+dz;
+        NavPoint start=nav_pos(&t);
+        if(!nav_safe(start) || !nav_safe(ordered_point(&t)))continue;
+        tried++;
+        street_falls[0]=(StreetFall){0};
+        wrecks[0]=(Wreck){.born=env_tick-1,.count=1,.chip={{x,z,y,2}}};
+        errors+=ordered_debris(&t,0);
+        wrecks[0].chip[0].due=1;
+        Route first={.prior=start};
+        if(!ordered_debris(&t,0)){errors++;continue;}
+        if(!plan_point_route(&t,&first,1,0))continue;
+        passed++;
+        errors+=first.next<2 || debris_ahead(&t,&first) || nav_dist(first.goal,ordered_point(&t))>0;
+        if(first.next<2)continue;
+        Route other=first;
+        RouteAvoid left,right;
+        if(!route_exclusion(&t,&first,&left) || !left.side || left.centre.x!=x || left.centre.z!=z)errors++;
+        else if(alternate_path(&t,&other)==ROUTE_FLANK){
+            opposite++;
+            errors+=!route_exclusion(&t,&other,&right) || right.side!=-left.side ||
+                    debris_ahead(&t,&other) || nav_dist(other.goal,first.goal)>0;
+        }else errors+=memcmp(&other,&first,sizeof first)!=0;
+        NavPoint p=first.path[1];
+        street_falls[0]=(StreetFall){.solid=1,.radius=24,.rest=env_tick,
+            .stop={p.x,ground_height(p.x,p.z),p.z}};
+        if(!debris_ahead(&t,&first)){errors++;continue;}
+        Route second={.prior=start};
+        if(!plan_point_route(&t,&second,ordered_debris(&t,0),0))continue;
+        changed++;
+        errors+=debris_ahead(&t,&second) || nav_dist(first.goal,second.goal)>0;
+    }
+    wrecks[0]=saved;street_falls[0]=fall;
+    city_stats.groups--;fallout.solid--;
+    fprintf(stderr,"GL debris flanks tried=%d opposite=%d mismatches=%d\n",passed,opposite,errors);
+    fprintf(stderr,"GL debris detours attempted=%d routed=%d rerouted=%d mismatches=%d\n",
+            tried,passed,changed,errors);
+}
 // The hidden city scene already lights one street at turn 8. Plan across
 // that patch from the eight neighbouring cells without issuing a real order.
 static Route test_detours[8];
@@ -114,6 +162,54 @@ static void draw_drill(void){
     mote(p.X,p.Y,14,9,1,0,0,0xff6821,.6f+.35f*pulse);
     fx_depth=0;
 }
+// A redisplay can reuse the previous terrain pass. Report the batch
+// actually sent to the GPU, even if the current pass skipped preparation.
+static void report_guide(void){
+    if(!guide_demo || (frames!=60 && frames!=120 && frames!=180))return;
+    if(guide_squad_demo){
+        if(frames==60){
+            for(int i=0;i<4;i++)fprintf(stderr,"GL guide slot=%d actor=%d\n",i+1,guide_probe.actor[i]);
+            if(guide_cluster_demo)
+                fprintf(stderr,"GL guide layout mask=%x radius=%d overlaps=%d remaining=%d\n",
+                    guide_probe.visible,guide_probe.radius,guide_probe.pairs,guide_probe.overlap);
+        }
+        fprintf(stderr,"GL squad guide frame=%d routes=%x badges=%x marks=%d\n",
+            frames,guide_probe.mask,guide_probe.visible,guide_count);
+    }
+    fprintf(stderr,"GL rubble approach frame=%d arrows=%d\n",frames,guide_probe.approach);
+    fprintf(stderr,"GL rubble guide frame=%d warnings=%d\n",frames,guide_probe.rough);
+}
+// Turn each virtual approach into a point order briefly in the hidden
+// drill. Restore the actor, route and HUD before the movement test runs.
+static void check_squad_keys(const Route demo[4],const int ids[4]){
+    int saved_mode=guide_enabled,mask=0,errors=0;
+    unsigned held=guide_digits,turn=nav_turn;
+    u32 direct=players[local_player_no].DirectControl[0];
+    int cursor=nav_cursor;
+    guide_enabled=GUIDE_SQUAD;
+    for(int i=0;i<4;i++){
+        struct Thing *t=things+ids[i];
+        int a=career_slot(t);
+        if(a<0 || !demo[i].next){errors++;continue;}
+        Route *r=routes+ids[i],old=*r;
+        RouteReceipt receipt=guide_reports[a];
+        struct Thing saved=*t;
+        *r=demo[i];r->target=0;r->until=env_tick+150;
+        r->uid=t->U.UPerson.UniqueID;r->group=t->U.UPerson.EffectiveGroup;
+        t->State=PerSt_GOTO_POINT;
+        t->U.UPerson.GotoX=lrintf(r->path[0].x);t->U.UPerson.GotoZ=lrintf(r->path[0].z);
+        r->goal=ordered_point(t);
+        SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_1+a,.mod=KMOD_LCTRL|KMOD_RSHIFT}};
+        RouteReport note;
+        if(guide_key(&key) && r->alternative && guide_report(a,&note) &&
+           note.state==ROUTE_QUEUED && !nav_dist(ordered_point(t),r->goal))mask|=1<<a;
+        else errors++;
+        *t=saved;*r=old;guide_reports[a]=receipt;
+    }
+    guide_enabled=saved_mode;guide_digits=held;
+    fprintf(stderr,"GL squad requests mask=%x control_changed=%d planner_changed=%d mismatches=%d\n",
+        mask,players[local_player_no].DirectControl[0]!=direct,turn!=nav_turn || cursor!=nav_cursor,errors);
+}
 static void stage_navigation(void){
     static Route demo[4];
     static NavPoint start[4];
@@ -124,7 +220,9 @@ static void stage_navigation(void){
         check_route_corners();
         if(verify && getenv("SWFX_GL_HIDDEN") && getenv("SWFX_GUIDE_TEST")){
             guide_demo=demo;guide_ids=ids;
-            guide_squad_demo=!strcmp(getenv("SWFX_GUIDE_TEST"),"squad") || !strcmp(getenv("SWFX_GUIDE_TEST"),"rubble");
+            const char *mode=getenv("SWFX_GUIDE_TEST");
+            guide_cluster_demo=!strcmp(mode,"cluster");
+            guide_squad_demo=guide_cluster_demo || !strcmp(mode,"squad") || !strcmp(mode,"rubble");
         }
         NavPoint centre={0};
         for(int i=0;i<4;i++){
@@ -153,6 +251,7 @@ static void stage_navigation(void){
             fprintf(stderr,"GL approach actor=%d sector=%d start=%.0f,%.0f end=%.0f,%.0f steps=%d\n",
                     ids[i],slot,start[i].x,start[i].z,goal.x,goal.z,r->count);
         }
+        if(guide_squad_demo && local_player_no<PLAYERS_LIMIT)check_squad_keys(demo,ids);
         // A new rubble patch after planning, only in the hidden drill.
         if(guide_demo && !strcmp(getenv("SWFX_GUIDE_TEST"),"rubble")){
             GuideMark marks[GUIDE_LIMIT];

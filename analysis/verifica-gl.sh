@@ -259,6 +259,8 @@ fi
 
 if [[ $profile == ambiente ]]; then
     grep -Eq '^GL street paths clear=[1-9][0-9]* blocked=[1-9][0-9]* asymmetric=0$' "$log"
+    grep -Eq '^GL debris flanks tried=8 opposite=[1-8] mismatches=0$' "$log"
+    grep -Eq '^GL debris detours attempted=8 routed=[1-8] rerouted=[1-8] mismatches=0$' "$log"
     grep -Eq '^GL fire detours attempted=[1-9][0-9]* routed=[1-9][0-9]* legs=[1-9][0-9]* mismatches=0$' "$log"
     grep -Eq '^GL alternate routes tried=8 opposite=[1-8] mismatches=0$' "$log"
     # All eight orders must be accounted for after the first real spread.
@@ -442,6 +444,7 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
             grep -Eq "^GL guide frame=$frame marks=[1-9][0-9]* pixels=[1-9][0-9]* HUD mismatches=0$" "$log"
         done
         if [[ $SWFX_GUIDE_TEST == rubble ]]; then
+            grep -Eq '^GL rubble approach frame=60 arrows=[1-9][0-9]*$' "$log"
             grep -Eq '^GL rubble guide frame=60 warnings=[1-9][0-9]*$' "$log"
             grep -Eq '^GL street stride actor=49 slowed=[1-9][0-9]* mismatches=0$' "$log"
             test "$(grep -Ec '^GL street stride actor=[0-9]+ slowed=[0-9]+ mismatches=0$' "$log")" -eq 4
@@ -449,7 +452,12 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
                 /^GL rubble guide frame=180 / {if ($7>=initial) exit 1; seen=1}
                 END {if(!seen) exit 1}' "$log"
         fi
-        if [[ $SWFX_GUIDE_TEST == squad || $SWFX_GUIDE_TEST == rubble ]]; then
+        if [[ $SWFX_GUIDE_TEST == cluster ]]; then
+            grep -Eq '^GL guide layout mask=f radius=(10|15) overlaps=[1-6] remaining=0$' "$log"
+            grep -Eq '^GL squad guide frame=60 routes=f badges=f marks=' "$log"
+        fi
+        if [[ $SWFX_GUIDE_TEST == squad || $SWFX_GUIDE_TEST == rubble || $SWFX_GUIDE_TEST == cluster ]]; then
+            grep -q '^GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0$' "$log"
             # The first snapshot must include the short approaches as well
             # as the longest one. No frame may overrun a 64-instance draw.
             awk -F '[ =]' '/^GL guide frame=/ {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include <limits.h>
 // Local A* on a 192-unit lattice. Extra nodes straddle narrow apertures
 // whose centres would otherwise fall between two lattice lines.
 enum { NAV_SIDE=25, GRID_N=NAV_SIDE*NAV_SIDE, NODE_N=GRID_N+2*GAP_LIMIT+1, LEG_N=48 };
@@ -15,8 +16,9 @@ static int nav_cursor=1;
 // Keep messages out of route state. A failed search leaves the path intact.
 typedef struct {const Route *route;int uid;unsigned until;NavPoint goal;RouteReport report;} RouteReceipt;
 static RouteReceipt guide_reports[4];
+static unsigned guide_digits;
 static void reset_navigation(void){
-    guide_enabled=0;
+    guide_enabled=0;guide_digits=0;
     memset(guide_reports,0,sizeof guide_reports);
     clear_tracks();
     memset(routes,0,sizeof routes);nav_turn=0;nav_cursor=1;
@@ -28,19 +30,18 @@ static int nav_safe(NavPoint a){
     int k=city_index(a.x,a.z);
     return street_walkable(k);
 }
-// Terrain samples can miss a short diagonal through a burning tile. Visit
-// each entered cell in order. A walker may leave an unsafe starting cell.
-// Zero means clear, a positive index identifies the first obstruction,
-// and -1 excludes an invalid origin or an unsafe destination.
-static int nav_first_block(NavPoint a,NavPoint b){
-    int from=city_index(a.x,a.z),to=city_index(b.x,b.z);
-    if(!from || !street_walkable(to))return -1;
+// The local planner and the guide must agree on diagonal crossings.
+// The caller checks the endpoints. The cell range can be a subset of
+// the original segment from a to b. A rubble query is read-only and
+// never changes which cells the planner accepts.
+static int nav_inner_cell(NavPoint a,NavPoint b,int from,int to,int rubble){
     int x=from%128,z=from/128,end_x=to%128,end_z=to/128;
     if(x==end_x || z==end_z){
         if(from==to)return 0;
         int step=x==end_x?128:1;
         if(from>to)step=-step;
-        for(int k=from+step;k!=to;k+=step)if(!street_walkable(k))return k;
+        for(int k=from+step;k!=to;k+=step)
+            if(rubble?street[k].rubble:!street_walkable(k))return k;
         return 0;
     }
     int sx=x<end_x?1:-1,sz=z<end_z?1:-1;
@@ -56,8 +57,18 @@ static int nav_first_block(NavPoint a,NavPoint b){
         if(cross_x){x+=sx;nx+=256;}
         if(cross_z){z+=sz;nz+=256;}
         if(x==end_x && z==end_z)return 0;
-        if(!street_walkable(128*z+x))return 128*z+x;
+        int k=128*z+x;
+        if(rubble?street[k].rubble:!street_walkable(k))return k;
     }
+}
+// Terrain samples can miss a short diagonal through a burning tile. Visit
+// each entered cell in order. A walker may leave an unsafe starting cell.
+// Zero means clear, a positive index identifies the first obstruction,
+// and -1 excludes an invalid origin or an unsafe destination.
+static int nav_first_block(NavPoint a,NavPoint b){
+    int from=city_index(a.x,a.z),to=city_index(b.x,b.z);
+    if(!from || !street_walkable(to))return -1;
+    return nav_inner_cell(a,b,from,to,0);
 }
 static int nav_cells_clear(NavPoint a,NavPoint b){
     return !nav_first_block(a,b);
@@ -104,6 +115,46 @@ static int street_fire_path(int from,int to){
     int floor=ground_height((a.x+b.x)*.5f,(a.z+b.z)*.5f);
     return wall_passage(a,b,floor,0)>=0;
 }
+// A manual flank request needs the closest blocking centre, independent
+// of the order in which the map recorded slabs and heavy objects.
+static void note_obstacle(NavPoint from,NavPoint p,NavPoint *nearest,float *best){
+    float distance=nav_dist(from,p);
+    if(*best<0 || distance<*best){
+        *best=distance;*nearest=p;
+    }
+}
+// A short navigation edge uses its sampled floor. On a long direct
+// order, compare the height at the obstacle instead of the distant goal.
+// A failed search can ask specifically about landings since that attempt.
+static int nav_debris(const struct Thing *t,NavPoint a,NavPoint b,int floor,unsigned after,NavPoint *nearest){
+    float dx=b.x-a.x,dz=b.z-a.z,best=-1;
+    if(city_stats.groups)for(int i=0;i<32;i++){
+        const Wreck *w=wrecks+i;
+        unsigned age=env_tick-w->born;
+        if(!w->count || age>=420)continue;
+        for(int j=0;j<w->count;j++){
+            Landing p=w->chip[j];
+            if(age<p.due || (after && w->born+p.due<=after))continue;
+            float vx=dx,vz=dz;
+            if(!deflect(a.x-p.x,a.z-p.z,36+SDL_clamp(t->Radius,12,42),&vx,&vz))continue;
+            int y=floor==INT_MIN?ground_height(p.x,p.z):floor;
+            if(fabsf(y-p.y)>115)continue;
+            if(!nearest)return 1;
+            note_obstacle(a,(NavPoint){p.x,p.z},nearest,&best);
+        }
+    }
+    if(fallout.solid)for(int i=0;i<STREET_FALLS;i++){
+        const StreetFall *s=street_falls+i;
+        if(!s->solid || (after && s->rest<=after))continue;
+        float vx=dx,vz=dz;
+        if(!deflect(a.x-s->stop.x,a.z-s->stop.z,42+s->radius,&vx,&vz))continue;
+        int y=floor==INT_MIN?ground_height(s->stop.x,s->stop.z):floor;
+        if(fabsf(y-s->stop.y)>110)continue;
+        if(!nearest)return 1;
+        note_obstacle(a,(NavPoint){s->stop.x,s->stop.z},nearest,&best);
+    }
+    return best>=0;
+}
 // Return the traversal cost, including rubble, and the crossed portal if any.
 static float nav_edge(struct Thing *t,NavPoint a,NavPoint b,int *portal){
     float dx=b.x-a.x,dz=b.z-a.z,d=hypotf(dx,dz);
@@ -119,41 +170,27 @@ static float nav_edge(struct Thing *t,NavPoint a,NavPoint b,int *portal){
         floor=y;
         if(street[k].rubble)rough++;
     }
-    // Match avoid_debris: the same radius, landing time and expiry.
-    if(city_stats.groups)for(int i=0;i<32;i++){
-        Wreck *w=wrecks+i;
-        unsigned age=env_tick-w->born;
-        if(!w->count || age>=420)continue;
-        for(int j=0;j<w->count;j++){
-            Landing p=w->chip[j];
-            if(age<p.due || fabsf(floor-p.y)>115)continue;
-            float vx=dx,vz=dz;
-            if(deflect(a.x-p.x,a.z-p.z,36+SDL_clamp(t->Radius,12,42),&vx,&vz))return -1;
-        }
-    }
-    if(fallout.solid){
-        for(int i=0;i<STREET_FALLS;i++){
-            StreetFall *s=street_falls+i;
-            if(!s->solid || fabsf(s->stop.y-floor)>110)continue;
-            float vx=dx,vz=dz;
-            if(deflect(a.x-s->stop.x,a.z-s->stop.z,42+s->radius,&vx,&vz))return -1;
-        }
-    }
+    if(nav_debris(t,a,b,floor,0,NULL))return -1;
     int crossing=wall_passage(a,b,floor,SDL_max(48,t->Radius)+6);
     if(crossing<0)return -1;
     *portal=crossing;
     return d*(1+1.6f*rough/samples);
 }
 typedef struct {NavPoint p;float cost,estimate;int prev,via,closed;} NavNode;
-// An explicit request can exclude one passage or the side of a burning
-// cell used by the current route. No temporary obstacles enter the map.
-typedef struct {int portal,along_z,side;NavPoint centre;} RouteAvoid;
+// Exclude one passage or one flank without mutating map geometry.
+typedef struct {int portal,along_z,side;NavPoint centre,axis;} RouteAvoid;
 static int crossing_side(const RouteAvoid *avoid,NavPoint a,NavPoint b){
-    float u=avoid->along_z?a.z-avoid->centre.z:a.x-avoid->centre.x;
-    float v=avoid->along_z?b.z-avoid->centre.z:b.x-avoid->centre.x;
+    // A solid object can land anywhere in a tile. Split the two flanks
+    // perpendicular to the actual order, including diagonal approaches.
+    NavPoint axis=avoid->axis;
+    int solid=axis.x || axis.z;
+    if(!solid)axis=avoid->along_z?(NavPoint){0,1}:(NavPoint){1,0};
+    float u=(a.x-avoid->centre.x)*axis.x+(a.z-avoid->centre.z)*axis.z;
+    float v=(b.x-avoid->centre.x)*axis.x+(b.z-avoid->centre.z)*axis.z;
     if((u<0)==(v<0))return 0;
     float f=u/(u-v);
-    float side=avoid->along_z?a.x+(b.x-a.x)*f-avoid->centre.x:a.z+(b.z-a.z)*f-avoid->centre.z;
+    float x=a.x+(b.x-a.x)*f-avoid->centre.x,z=a.z+(b.z-a.z)*f-avoid->centre.z;
+    float side=solid?axis.x*z-axis.z*x:(avoid->along_z?x:z);
     return side<0?-1:1;
 }
 static int crosses_gap(const struct Thing *t,int portal,NavPoint a,NavPoint b){
@@ -366,8 +403,7 @@ static int new_crossing(struct Thing *t,const Route *r){
     }
     return 0;
 }
-// Ordinary street orders stay native unless live fire cuts the direct
-// segment. A fire elsewhere in the city must not spend an A* search.
+// A hazard elsewhere in the city must not spend an A* search.
 static int ordered_fire(struct Thing *t){
     if(!env_live)return 0;
     NavPoint here=nav_pos(t),goal=ordered_point(t);
@@ -375,6 +411,25 @@ static int ordered_fire(struct Thing *t){
     if(distance<160 || distance>3072)return 0;
     int k=nav_first_block(here,goal);
     return k>0 && street_burning(k)?k:0;
+}
+static int ordered_debris(struct Thing *t,unsigned after){
+    if(!city_stats.groups && !fallout.solid)return 0;
+    NavPoint here=nav_pos(t),goal=ordered_point(t);
+    float distance=nav_dist(here,goal);
+    return distance>=160 && distance<=3072 && nav_safe(goal) &&
+           nav_debris(t,here,goal,INT_MIN,after,NULL);
+}
+// Test only the untravelled edges of a player's point order. The
+// avoidance radius, landing time and expiry are the same as in A*.
+static int debris_ahead(struct Thing *t,const Route *r){
+    if(r->target || (!city_stats.groups && !fallout.solid))return 0;
+    NavPoint here=nav_pos(t);
+    for(int i=r->next-1;i>=0;i--){
+        NavPoint to=r->path[i];
+        if(nav_debris(t,here,to,ground_height(to.x,to.z),0,NULL))return 1;
+        here=to;
+    }
+    return 0;
 }
 // A fire can spread onto a later turn of a detour without changing the
 // direct line to the destination. Check only the untravelled point order.
@@ -389,17 +444,17 @@ static int fire_ahead(NavPoint from,const Route *r){
     }
     return 0;
 }
-static int plan_point_route(struct Thing *t,Route *r,int fire,int busy){
+static int plan_point_route(struct Thing *t,Route *r,int hazard,int busy){
     r->goal=ordered_point(t);
     float distance=nav_dist(r->prior,r->goal);
     if(distance<160 || distance>3072)return 0;
-    if(plan_path(t,r->goal,r,busy) && (r->portal || fire))return 1;
+    if(plan_path(t,r->goal,r,busy) && (r->portal || hazard))return 1;
     r->failed_at=env_tick;
     r->next=r->count=0;
     return 0;
 }
-// Find the first side used by the remaining path at the fire's centre
-// line. If the fire has already been passed, do not send the agent back.
+// Preserve the existing priorities for fire and an upcoming breach.
+// Only consider obstacles ahead, never a crossing already behind us.
 static int route_exclusion(struct Thing *t,const Route *r,RouteAvoid *avoid){
     if(r->target || r->next<1 || r->next>r->count || r->count>LEG_N)return 0;
     NavPoint here=nav_pos(t);
@@ -411,15 +466,24 @@ static int route_exclusion(struct Thing *t,const Route *r,RouteAvoid *avoid){
         if(!crossing_side(avoid,here,r->goal))avoid->along_z=!avoid->along_z;
         if(!crossing_side(avoid,here,r->goal))return 0;
     }else{
-        if(r->portal<=0 || (unsigned)r->portal>gap_count || !gap_live(gaps+r->portal-1))return 0;
-        avoid->portal=r->portal;
+        if(r->portal>0 && (unsigned)r->portal<=gap_count && gap_live(gaps+r->portal-1)){
+            NavPoint from=here;
+            for(int i=r->next-1;i>=0;i--){
+                if(crosses_gap(t,r->portal,from,r->path[i])){
+                    avoid->portal=r->portal;
+                    return 1;
+                }
+                from=r->path[i];
+            }
+        }
+        if(!nav_debris(t,here,r->goal,INT_MIN,0,&avoid->centre))return 0;
+        avoid->axis=(NavPoint){r->goal.x-here.x,r->goal.z-here.z};
+        if(!crossing_side(avoid,here,r->goal))return 0;
     }
     for(int i=r->next-1;i>=0;i--){
         NavPoint to=r->path[i];
-        if(fire){
-            avoid->side=crossing_side(avoid,here,to);
-            if(avoid->side)return 1;
-        }else if(crosses_gap(t,avoid->portal,here,to))return 1;
+        avoid->side=crossing_side(avoid,here,to);
+        if(avoid->side)return 1;
         here=to;
     }
     return 0;
@@ -468,7 +532,7 @@ static void navigation_step(void){
         int requested=r->alternative;
         r->alternative=0;
         if(route_valid(t,r)){
-            if(!fire_ahead(nav_pos(t),r)){
+            if(!fire_ahead(nav_pos(t),r) && !debris_ahead(t,r)){
                 if(requested && !r->target){budget--;resolve_alternative(t,r);}
                 continue;
             }
@@ -478,18 +542,22 @@ static void navigation_step(void){
         }
         int point=point_order(t);
         int fire=point?ordered_fire(t):0;
-        // A newly lit street can invalidate an earlier fruitless breach
-        // search. The same fire never bypasses the cooldown twice.
-        int ignition=fire && r->failed_at && street[fire].fire>r->failed_at;
-        if(env_tick<r->retry && r->uid==t->U.UPerson.UniqueID &&
-           (!point || (nav_dist(ordered_point(t),r->goal)<1 && !ignition && !new_crossing(t,r))))continue;
+        // New fire or a new solid landing can invalidate an earlier
+        // failed search. Old obstacles cannot keep bypassing the cooldown.
+        int cooling=env_tick<r->retry && r->uid==t->U.UPerson.UniqueID;
+        if(cooling && !point)continue;
+        int same=cooling && nav_dist(ordered_point(t),r->goal)<1;
+        int debris=point && ordered_debris(t,same?r->failed_at:0);
+        int changed=r->failed_at && ((fire && street[fire].fire>r->failed_at) || debris);
+        if(same && !changed && !new_crossing(t,r))continue;
+        int hazard=fire || debris || (same && point && ordered_debris(t,0));
         int target=combat_target(t);
-        if(!target && (!point || (!gap_count && !fire)))continue;
+        if(!target && (!point || (!gap_count && !hazard)))continue;
         *r=(Route){.uid=t->U.UPerson.UniqueID,.group=t->U.UPerson.EffectiveGroup,.retry=env_tick+18,.prior=nav_pos(t)};
         budget--;
         if(target){
             if(!plan_manoeuvre(t,r,target))continue;
-        }else if(!plan_point_route(t,r,fire,gap_count?squad_bottleneck(t):0))continue;
+        }else if(!plan_point_route(t,r,hazard,gap_count?squad_bottleneck(t):0))continue;
         r->until=env_tick+150;
     }
 }
