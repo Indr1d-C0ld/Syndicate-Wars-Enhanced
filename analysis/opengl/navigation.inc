@@ -22,7 +22,7 @@ typedef struct {const Route *route;int uid;unsigned until;NavPoint goal;RouteRep
 static RouteReceipt guide_reports[4];
 static unsigned guide_digits;
 static void reset_navigation(void){
-    guide_enabled=0;guide_digits=0;
+    guide_enabled=guide_focus=0;guide_digits=0;
     memset(guide_reports,0,sizeof guide_reports);
     clear_tracks();
     memset(routes,0,sizeof routes);nav_turn=0;nav_cursor=1;

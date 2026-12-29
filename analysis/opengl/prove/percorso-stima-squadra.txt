@@ -1,0 +1,219 @@
+./analysis/verifica-tattica.sh
+PASS sketch road 65 capacities, ring, disc, fire, clearance and unchanged path
+PASS squad badge 20 slot/focus pairs, 15 glyph bits unchanged, one highlighted endpoint at most
+PASS savings focus live -7% to tie, timeout, fire, repeat, modifiers and inactive modes
+PASS dense preview 54145 budgets, 64 active markers retained, up to 63 extra dots
+PASS sketch 207025 budgets, snapshot, unchanged flank, spreading fire and timeout
+PASS preview fire -7%, unchanged order, repeat, inactive modes, speed priority and fresh comparison
+PASS preview squad keypad, three paths in two turns, selection and flanks unchanged
+PASS squad focus 16 sets, skips, expiry, repeats, loss of control, no search or order change
+PASS targeted speed 6 slot/key pairs, empty and stale focus, modifier release, queue and neighbours
+PASS squad focus gates 1, 2, off and reservations unchanged
+PASS savings focus 4096 squads, ties by slot, no queued, decided, slower or busier alternatives
+PASS savings focus gate 02 skipped at 0>1, selected at 0>0, same preview and explicit speed request
+PASS targeted speed gate 02 blocked 0>1 then accepted 0>0, -4%, first report and selection unchanged
+PASS preview gates +4% and -4%, both 0>1, no reservation or movement change
+./analysis/verifica-clinica.sh all
+GL squad savings slot=03 time=-7% border=54 scales=1,2,3 overlap=0 pixel_mismatches=0
+GL squad focus slot=02 border=54 scales=1,2,3 overlap=0 pixel_mismatches=0
+GL targeted speed slot=02 peers=0>1 time=-4% untouched=01,03 scales=1,2,3 pixel_mismatches=0
+./analysis/cattura-percorso.sh --stima-densa
+GL squad badge slot=01 focused=012 normal=043 cyan=2 glyph_cells=30 mismatches=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad-preview SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 960x540 riparo
+GL squad savings ties=f mismatches=0
+GL squad targeted mask=f mismatches=0
+GL squad preview mask=f mismatches=0
+GL squad speed mask=f manual=f mismatches=0
+GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0
+GL preview-time frame=60 initial=12 current=15 revised=1
+GL guide slot=1 actor=49
+GL guide slot=2 actor=47
+GL guide slot=3 actor=28
+GL guide slot=4 actor=14
+GL squad guide frame=60 routes=f badges=f marks=53
+GL sketch frame=60 dots=18 pixels=1944 outside=0
+GL sketch-road frame=60 rings=1 discs=2 amber=247
+GL guide uploads frame=60 first=53 second=0 active=35 dots=18
+GL guide frame=60 marks=53 pixels=7805 HUD mismatches=0
+GL guide badges frame=60 total=4 inverted=1 ivory=10 dark=19
+GL preview-time frame=120 initial=12 current=12 revised=0
+GL squad guide frame=120 routes=b badges=b marks=31
+GL sketch frame=120 dots=18 pixels=1972 outside=0
+GL sketch-road frame=120 rings=0 discs=0 amber=0
+GL guide uploads frame=120 first=31 second=0 active=13 dots=18
+GL guide frame=120 marks=31 pixels=4596 HUD mismatches=0
+GL guide badges frame=120 total=3 inverted=1 ivory=133 dark=75
+GL squad guide frame=180 routes=1 badges=1 marks=3
+GL guide uploads frame=180 first=3 second=0 active=3 dots=0
+GL guide frame=180 marks=3 pixels=1073 HUD mismatches=0
+GL guide badges frame=180 total=1 inverted=0 ivory=0 dark=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL VGA frame=240 changed=435340 colors=137 outside=0 HUD mismatches=0 lamps=0 sparks=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad-preview SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1280x720 riparo
+GL squad savings ties=f mismatches=0
+GL squad targeted mask=f mismatches=0
+GL squad preview mask=f mismatches=0
+GL squad speed mask=f manual=f mismatches=0
+GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0
+GL preview-time frame=60 initial=12 current=15 revised=1
+GL guide slot=1 actor=49
+GL guide slot=2 actor=47
+GL guide slot=3 actor=28
+GL guide slot=4 actor=14
+GL squad guide frame=60 routes=f badges=f marks=53
+GL sketch frame=60 dots=18 pixels=2342 outside=0
+GL sketch-road frame=60 rings=1 discs=2 amber=256
+GL guide uploads frame=60 first=53 second=0 active=35 dots=18
+GL guide frame=60 marks=53 pixels=9648 HUD mismatches=0
+GL guide badges frame=60 total=4 inverted=1 ivory=133 dark=75
+GL preview-time frame=120 initial=12 current=12 revised=0
+GL squad guide frame=120 routes=b badges=b marks=31
+GL sketch frame=120 dots=18 pixels=1961 outside=0
+GL sketch-road frame=120 rings=0 discs=0 amber=0
+GL guide uploads frame=120 first=31 second=0 active=13 dots=18
+GL guide frame=120 marks=31 pixels=4607 HUD mismatches=0
+GL guide badges frame=120 total=3 inverted=1 ivory=133 dark=75
+GL squad guide frame=180 routes=1 badges=1 marks=3
+GL guide uploads frame=180 first=3 second=0 active=3 dots=0
+GL guide frame=180 marks=3 pixels=1081 HUD mismatches=0
+GL guide badges frame=180 total=1 inverted=0 ivory=0 dark=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL VGA frame=240 changed=787805 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad-preview SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1920x1080 riparo
+GL squad savings ties=f mismatches=0
+GL squad targeted mask=f mismatches=0
+GL squad preview mask=f mismatches=0
+GL squad speed mask=f manual=f mismatches=0
+GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0
+GL preview-time frame=60 initial=12 current=15 revised=1
+GL guide slot=1 actor=49
+GL guide slot=2 actor=47
+GL guide slot=3 actor=28
+GL guide slot=4 actor=14
+GL squad guide frame=60 routes=f badges=f marks=53
+GL sketch frame=60 dots=18 pixels=2404 outside=0
+GL sketch-road frame=60 rings=1 discs=2 amber=256
+GL guide uploads frame=60 first=53 second=0 active=35 dots=18
+GL guide frame=60 marks=53 pixels=10315 HUD mismatches=0
+GL guide badges frame=60 total=4 inverted=1 ivory=133 dark=75
+GL preview-time frame=120 initial=12 current=12 revised=0
+GL squad guide frame=120 routes=b badges=b marks=31
+GL sketch frame=120 dots=18 pixels=1925 outside=0
+GL sketch-road frame=120 rings=0 discs=0 amber=0
+GL guide uploads frame=120 first=31 second=0 active=13 dots=18
+GL guide frame=120 marks=31 pixels=4647 HUD mismatches=0
+GL guide badges frame=120 total=3 inverted=1 ivory=136 dark=72
+GL squad guide frame=180 routes=1 badges=1 marks=3
+GL guide uploads frame=180 first=3 second=0 active=3 dots=0
+GL guide frame=180 marks=3 pixels=1089 HUD mismatches=0
+GL guide badges frame=180 total=1 inverted=0 ivory=0 dark=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600
+GL VGA frame=240 changed=1801525 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1280x720 riparo
+GL squad guide frame=60 routes=f badges=f marks=35
+GL guide badges frame=60 total=4 inverted=0 ivory=0 dark=0
+GL squad guide frame=120 routes=b badges=b marks=13
+GL guide badges frame=120 total=3 inverted=0 ivory=0 dark=0
+GL squad guide frame=180 routes=1 badges=1 marks=3
+GL guide badges frame=180 total=1 inverted=0 ivory=0 dark=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad-dense SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1280x720 riparo
+GL squad guide frame=60 routes=f badges=f marks=64
+GL guide uploads frame=60 first=64 second=0 active=64 dots=0
+GL guide badges frame=60 total=4 inverted=0 ivory=0 dark=0
+GL squad guide frame=120 routes=b badges=b marks=33
+GL guide uploads frame=120 first=33 second=0 active=33 dots=0
+GL guide badges frame=120 total=3 inverted=0 ivory=0 dark=0
+GL squad guide frame=180 routes=1 badges=1 marks=7
+GL guide uploads frame=180 first=7 second=0 active=7 dots=0
+GL guide badges frame=180 total=1 inverted=0 ivory=0 dark=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad-dense-preview SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 960x540 riparo
+GL squad guide frame=60 routes=f badges=f marks=82
+GL sketch frame=60 dots=18 pixels=1944 outside=0
+GL sketch-road frame=60 rings=1 discs=2 amber=247
+GL guide uploads frame=60 first=18 second=64 active=64 dots=18
+GL guide frame=60 marks=82 pixels=9506 HUD mismatches=0
+GL guide badges frame=60 total=4 inverted=1 ivory=10 dark=19
+GL squad guide frame=120 routes=b badges=b marks=51
+GL sketch frame=120 dots=18 pixels=1972 outside=0
+GL sketch-road frame=120 rings=0 discs=0 amber=0
+GL guide uploads frame=120 first=51 second=0 active=33 dots=18
+GL guide frame=120 marks=51 pixels=6269 HUD mismatches=0
+GL guide badges frame=120 total=3 inverted=1 ivory=133 dark=75
+GL squad guide frame=180 routes=1 badges=1 marks=8
+GL guide uploads frame=180 first=8 second=0 active=8 dots=0
+GL guide frame=180 marks=8 pixels=1535 HUD mismatches=0
+GL guide badges frame=180 total=1 inverted=0 ivory=0 dark=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL VGA frame=240 changed=435340 colors=137 outside=0 HUD mismatches=0 lamps=0 sparks=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad-dense-preview SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1280x720 riparo
+GL squad guide frame=60 routes=f badges=f marks=82
+GL sketch frame=60 dots=18 pixels=2342 outside=0
+GL sketch-road frame=60 rings=1 discs=2 amber=256
+GL guide uploads frame=60 first=18 second=64 active=64 dots=18
+GL guide frame=60 marks=82 pixels=12652 HUD mismatches=0
+GL guide badges frame=60 total=4 inverted=1 ivory=133 dark=75
+GL squad guide frame=120 routes=b badges=b marks=51
+GL sketch frame=120 dots=18 pixels=1961 outside=0
+GL sketch-road frame=120 rings=0 discs=0 amber=0
+GL guide uploads frame=120 first=51 second=0 active=33 dots=18
+GL guide frame=120 marks=51 pixels=7019 HUD mismatches=0
+GL guide badges frame=120 total=3 inverted=1 ivory=133 dark=75
+GL squad guide frame=180 routes=1 badges=1 marks=7
+GL guide uploads frame=180 first=7 second=0 active=7 dots=0
+GL guide frame=180 marks=7 pixels=1623 HUD mismatches=0
+GL guide badges frame=180 total=1 inverted=0 ivory=0 dark=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL VGA frame=240 changed=787805 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad-dense-preview SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1920x1080 riparo
+GL squad guide frame=60 routes=f badges=f marks=82
+GL sketch frame=60 dots=18 pixels=2404 outside=0
+GL sketch-road frame=60 rings=1 discs=2 amber=256
+GL guide uploads frame=60 first=18 second=64 active=64 dots=18
+GL guide frame=60 marks=82 pixels=14604 HUD mismatches=0
+GL guide badges frame=60 total=4 inverted=1 ivory=133 dark=75
+GL squad guide frame=120 routes=b badges=b marks=51
+GL sketch frame=120 dots=18 pixels=1925 outside=0
+GL sketch-road frame=120 rings=0 discs=0 amber=0
+GL guide uploads frame=120 first=51 second=0 active=33 dots=18
+GL guide frame=120 marks=51 pixels=7484 HUD mismatches=0
+GL guide badges frame=120 total=3 inverted=1 ivory=136 dark=72
+GL squad guide frame=180 routes=1 badges=1 marks=7
+GL guide uploads frame=180 first=7 second=0 active=7 dots=0
+GL guide frame=180 marks=7 pixels=1725 HUD mismatches=0
+GL guide badges frame=180 total=1 inverted=0 ivory=0 dark=0
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600
+GL VGA frame=240 changed=1801525 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0

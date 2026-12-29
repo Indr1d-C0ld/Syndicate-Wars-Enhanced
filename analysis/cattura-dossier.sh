@@ -38,6 +38,12 @@ ffmpeg -y -loglevel error -i "$dir/esiti-varchi.bmp" -vf 'vflip,crop=468:68:798:
     -frames:v 1 grafica/dossier-esiti-varchi.png
 ffmpeg -y -loglevel error -i "$dir/esiti-stima.bmp" -vf 'vflip,crop=468:104:798:336' \
     -frames:v 1 grafica/dossier-esiti-stima.png
+ffmpeg -y -loglevel error -i "$dir/esiti-scelta.bmp" -vf 'vflip,crop=468:104:798:336' \
+    -frames:v 1 grafica/dossier-esiti-scelta.png
+ffmpeg -y -loglevel error -i "$dir/esiti-vantaggio.bmp" -vf 'vflip,crop=468:104:798:336' \
+    -frames:v 1 grafica/dossier-esiti-vantaggio.png
+ffmpeg -y -loglevel error -i "$dir/esiti-mirato.bmp" -vf 'vflip,crop=468:104:798:336' \
+    -frames:v 1 grafica/dossier-esiti-mirato.png
 ffmpeg -y -loglevel error -i "$dir/esiti-fondo.bmp" -vf 'vflip,crop=468:104:798:336' \
     -frames:v 1 grafica/dossier-esiti-fondo.png
 ffmpeg -y -loglevel error -i "$dir/esiti-flusso.bmp" -vf 'vflip,crop=468:104:798:336' \

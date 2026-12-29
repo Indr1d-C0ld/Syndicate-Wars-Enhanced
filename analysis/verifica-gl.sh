@@ -443,7 +443,30 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
         for frame in 60 120 180; do
             grep -Eq "^GL guide frame=$frame marks=[1-9][0-9]* pixels=[1-9][0-9]* HUD mismatches=0$" "$log"
         done
-        if [[ $SWFX_GUIDE_TEST == preview || $SWFX_GUIDE_TEST == preview-rubble ]]; then
+        # Each GL uniform array holds 64 instances. Active paths keep
+        # their own quota even when the preview needs a separate upload.
+        awk -F '[ =]' '/^GL sketch / {dots[$4]=$6}
+            /^GL guide uploads / {
+                first=$7; second=$9; active=$11; extra=$13
+                if(first<1 || first>64 || second>64 || active<1 || active>64 ||
+                   extra>63 || extra!=dots[$5]+0 || first+second!=active+extra) exit 1
+                if(second && (first!=extra || second!=active || first+second<=64)) exit 1
+                total[$5]=first+second; n++
+            }
+            /^GL guide frame=/ {if ($6!=total[$4]) exit 1}
+            END {if(n!=3) exit 1}' "$log"
+        # Count projected markers. At 960x540 the drill can emit
+        # one fewer arrow. All four goals must still be present.
+        dense_count=64
+        if [[ $mode == 960x540 ]]; then dense_count='6[34]'; fi
+        if [[ $SWFX_GUIDE_TEST == squad-dense-preview ]]; then
+            grep -Eq "^GL guide uploads frame=60 first=18 second=$dense_count active=$dense_count dots=18$" "$log"
+            grep -q '^GL guide uploads frame=120 first=.* second=0 active=.* dots=18$' "$log"
+        elif [[ $SWFX_GUIDE_TEST == squad-dense ]]; then
+            grep -q '^GL squad guide frame=60 routes=f badges=f marks=' "$log"
+            grep -Eq "^GL guide uploads frame=60 first=$dense_count second=0 active=$dense_count dots=0$" "$log"
+        fi
+        if [[ $SWFX_GUIDE_TEST == preview || $SWFX_GUIDE_TEST == preview-rubble || $SWFX_GUIDE_TEST == squad-preview || $SWFX_GUIDE_TEST == squad-dense-preview ]]; then
             # The drill holds the comparison for two samples and then
             # removes just the dotted path. Live arrows stay visible.
             test "$(grep -c '^GL sketch ' "$log")" = 2
@@ -452,7 +475,7 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
             for frame in 60 120;do
                 grep -Eq "^GL sketch frame=$frame dots=[1-9][0-9]* pixels=[1-9][0-9]* outside=0$" "$log"
                 grep -Eq "^GL preview-time frame=$frame initial=-?[0-9]+ current=-?[0-9]+ revised=[01]$" "$log"
-                if [[ $SWFX_GUIDE_TEST == preview-rubble && $frame == 60 ]]; then
+                if [[ $SWFX_GUIDE_TEST != preview && $frame == 60 ]]; then
                     grep -Eq '^GL sketch-road frame=60 rings=[1-9][0-9]* discs=[1-9][0-9]* amber=[1-9][0-9]*$' "$log"
                 else
                     grep -q "^GL sketch-road frame=$frame rings=0 discs=0 amber=0$" "$log"
@@ -463,13 +486,13 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
             awk -F '[ =]' -v mode="$SWFX_GUIDE_TEST" '/^GL preview-time / {
                 if ($4==60) initial=$6
                 if ($6!=initial) exit 1
-                if (mode=="preview-rubble" && $4==60) {
+                if (mode!="preview" && $4==60) {
                     if ($8<=$6 || $10!=1) exit 1
                 } else if ($8!=$6 || $10!=0) exit 1
             }' "$log"
             awk -F '[ =]' '/^GL sketch / {dots[$4]=$6}
                 /^GL sketch-road / {if ($6+$8>dots[$4]) exit 1}
-                /^GL guide frame=/ {if ($6>64 || $6<=dots[$4]) exit 1}' "$log"
+                /^GL guide frame=/ {if ($6<=dots[$4]) exit 1}' "$log"
         elif grep -Eq '^GL (sketch(-road)?|preview-time) ' "$log"; then
             exit 1
         fi
@@ -486,14 +509,25 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
             grep -Eq '^GL guide layout mask=f radius=(10|15) overlaps=[1-6] remaining=0$' "$log"
             grep -Eq '^GL squad guide frame=60 routes=f badges=f marks=' "$log"
         fi
-        if [[ $SWFX_GUIDE_TEST == squad || $SWFX_GUIDE_TEST == rubble || $SWFX_GUIDE_TEST == cluster ]]; then
+        if [[ $SWFX_GUIDE_TEST == squad-preview || $SWFX_GUIDE_TEST == squad-dense-preview ]]; then
+            grep -Eq '^GL squad guide frame=60 routes=f badges=f marks=' "$log"
+            for frame in 60 120;do
+                grep -Eq "^GL guide badges frame=$frame total=[1-4] inverted=1 ivory=[1-9][0-9]* dark=[1-9][0-9]*$" "$log"
+            done
+            grep -Eq '^GL guide badges frame=180 total=[1-4] inverted=0 ivory=0 dark=0$' "$log"
+        elif grep -Eq '^GL guide badges .* inverted=[1-9]' "$log"; then
+            exit 1
+        fi
+        if [[ $SWFX_GUIDE_TEST == squad || $SWFX_GUIDE_TEST == rubble || $SWFX_GUIDE_TEST == cluster || $SWFX_GUIDE_TEST == squad-preview || $SWFX_GUIDE_TEST == squad-dense* ]]; then
+            grep -q '^GL squad targeted mask=f mismatches=0$' "$log"
+            grep -q '^GL squad savings ties=f mismatches=0$' "$log"
             grep -q '^GL squad preview mask=f mismatches=0$' "$log"
             grep -q '^GL squad speed mask=f manual=f mismatches=0$' "$log"
             grep -q '^GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0$' "$log"
             # The first snapshot must include the short approaches as well
-            # as the longest one. No frame may overrun a 64-instance draw.
+            # as the longest one. Upload sizes were checked above.
             awk -F '[ =]' '/^GL guide frame=/ {
-                if ($6>64 || ($4==60 && $6<=16)) exit 1
+                if ($4==60 && $6<=16) exit 1
             }' "$log"
             grep -q '^GL squad guide ' "$log"
         elif grep -q '^GL squad guide ' "$log"; then

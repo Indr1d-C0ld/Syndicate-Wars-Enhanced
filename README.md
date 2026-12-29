@@ -72,7 +72,7 @@ Loose rubble slows a step. Only a solid obstacle across the path can trigger thi
 
 ![Four coloured paths and numbered destinations in the London formation drill](analysis/grafica/percorsi-squadra.png)
 
-Both views use existing local routes. They issue no orders and run no extra searches. The squad shares 64 markers. On long routes, arrows spread out to leave room for every destination. The London drill uses a virtual target to show all four routes together. In play, only valid ground orders handled by the local planner appear.
+Both views use existing local routes. They issue no orders and run no extra searches. The squad shares 64 markers for active routes. On long routes, arrows spread out to leave room for every destination. The London drill uses a virtual target to show all four routes together. In play, only valid ground orders handled by the local planner appear.
 
 **Identify teammates at a narrow exit.** When two destinations appear close together on screen, their numbered circles slide apart horizontally. Each keeps its height and colour. If several agents share one point, read their numbers from left to right. The arrows still lead to the actual destinations. Use the numbers to request a detour, even when the agents are approaching the same doorway.
 
@@ -124,15 +124,41 @@ Follow agent 02 through three readings. **0>1** in orange means the faster breac
 
 In squad view, try **Ctrl + Shift + 1** while watching agent 02. If 01 changes breach, 02’s counts update without restarting the preview. In the two-breach test, switching 01 twice moved 02’s counts from **0>1** to **1>0** and back.
 
-**See the alternative on the street.** Turn on the single guide with **Shift + F7**, then press **Ctrl + Shift + 9**. The cyan arrows show the active order. Ivory dots trace the alternative from the position where you asked for the estimate. The two paths share one destination. In squad view the estimates stay in the individual readouts so the four coloured routes remain legible.
+**See the alternative on the street.** Turn on the single guide with **Shift + F7**, then press **Ctrl + Shift + 9**. The cyan arrows show the active order. Ivory dots trace the alternative from the position where you asked for the estimate. The two paths share one destination. Squad view starts with the estimates in the individual readouts.
 
-The dots disappear if the estimate expires or either route becomes blocked. Ask again after moving to see a fresh comparison. Arrows, rubble warnings and the destination take priority within the 64-marker limit. A crowded scene can show fewer dots or none. The [London drill](analysis/opengl/prove/percorso-stima.txt) shows two approaches around the same point.
+The dots disappear if the estimate expires or either route becomes blocked. Ask again after moving to see a fresh comparison. Arrows, rubble warnings and the destination take priority. Scene effects can leave room for fewer dots or none. The [London drill](analysis/opengl/prove/percorso-stima.txt) shows two approaches around the same point.
 
 ![Cyan arrows mark the active route and ivory dots show a second approach to the same destination](analysis/grafica/percorso-stima.png)
 
 **Check the road before taking the turn.** On the proposed route an **amber ring** warns of rubble between that point and the next dot or the destination. A **solid amber disc** marks ground where the agent walks at three quarters of normal speed. The markers update even if a wall falls after the comparison.
 
 ![An amber ring leads into solid discs on the rubble along the proposed left route. The cyan arrows still point right](analysis/grafica/percorso-stima-macerie.png)
+
+**Inspect a teammate’s alternative without taking control.** Press **Ctrl + F7** for squad routes and **Ctrl + Shift + 9** for a comparison. Once the estimates appear, press **Ctrl + Shift + 8** to trace one alternative on the road. A white frame marks the agent’s number in the readout. Each new press advances in slot order, skipping pending, expired and blocked routes. Press once more after the last result to hide the dots. The keypad works too.
+
+![The white border around 02 identifies the preview being inspected. All three estimates stay visible](analysis/grafica/dossier-esiti-scelta.png)
+
+**Find the same agent on the street.** Look for a dark number on an ivory disc at the destination. The rim keeps the colour of the agent’s arrows. In the London example, follow the cyan rim around **1**. The other three numbers stay white on dark discs. The highlight follows the preview, then clears when the comparison ends.
+
+The destination stays highlighted even when the dots are missing. The frame in the readout identifies the agent when the destination is off screen. Browsing keeps the original timer and breach assignments. It does not run a new search. **Ctrl + Shift + 9** starts a fresh comparison and hides the dotted line. To request a route change, use **Ctrl + Shift + 1–4** for the agent you want.
+
+![The ivory disc with a cyan rim marks destination 1. The other destinations keep their dark centres](analysis/grafica/percorso-stima-squadra.png)
+
+On long routes, follow the dotted line even when all 64 active markers are in use. The preview can add up to 63 dots underneath the arrows. In the London drill below, look left of agent 1 for the alternative past the rubble. Only this test uses tighter arrow spacing.
+
+![Four routes with 64 active markers and an 18-dot alternative leading to destination 1](analysis/grafica/percorso-stima-densa.png)
+
+**Find the biggest time saving.** After **Ctrl + Shift + 9** in squad view, press **Ctrl + Shift + 6** on the top row or keypad. The frame jumps to the live preview with the largest percentage saving. It considers detours around hazards and skips any breach with more teammates heading for it than the current one. Ties go to the lowest agent number. If no eligible route saves time at the precision shown, the frame and dots disappear. The estimates stay on screen.
+
+Here 03 could save 7% by skirting rubble. The 4% saving for 02 would add a teammate at the breach. Press **6** again with the same modifiers to compare the latest figures. The highlight stays on the chosen agent between checks, while the preview is valid. Press **Ctrl + Shift + 7** to request a fresh speed check for that agent alone.
+
+![The white frame marks agent 03 with a 7% saving. Agent 02 would join a busier breach](analysis/grafica/dossier-esiti-vantaggio.png)
+
+**Try a faster route for the framed agent only.** In squad view, use **Ctrl + Shift + 9** to compare paths, **Ctrl + Shift + 8** to frame a teammate and **Ctrl + Shift + 7** to request a fresh check for that agent. The top row and keypad both work. You keep control of the same agent. The other agents keep their orders and their previews continue on their original timers. If the frame is absent or the preview is no longer valid, the shortcut issues no order.
+
+The agent keeps moving while the request waits. The planner searches from the agent’s current position and checks the street and breach traffic again. It changes course only if the new estimate saves time at the displayed precision and the other breach has no more teammates heading for it than the current one. In the example, 02 could save 4%, but **CODA 0>1** means joining a teammate at the other opening. Agent 02 stays on course. If the teammate clears that opening before the check, the same saving can justify a change. Use **Ctrl + Shift + 0** to check everyone in squad view.
+
+![Only agent 02 receives a queue warning. Agents 01 and 03 still show their estimates](analysis/grafica/dossier-esiti-mirato.png)
 
 **The faster route can change while you walk.** During a **Ctrl + Shift + 9** preview, both single and squad guides update **T** as rubble appears or clears on either route. **ORA LATO** marks a change in the rounded percentage. **ORA V** appears when the percentage or either breach count changes. **STIMA** returns when the figures match the initial comparison.
 
@@ -629,6 +655,9 @@ On launch each preset gets its own generated `config.ini` in `analysis/work/gl/<
 | Ctrl + Shift + F7 in the field | With either guide active, ask the controlled agent to go around the other side of a fire or solid object, or use another breach |
 | Ctrl + Shift + 1–4 in squad view | Ask the numbered agent to change route while keeping control of your current agent |
 | Ctrl + Shift + 9 with a guide active | Preview distance, time and other agents heading for each breach while keeping current orders |
+| Ctrl + Shift + 8 in squad view | Cycle through live previews on the street. After the last preview, hide the dots |
+| Ctrl + Shift + 6 in squad view | Frame the largest percentage saving that avoids a busier breach. No orders issued |
+| Ctrl + Shift + 7 in squad view | Check for a faster route only for the framed agent. Skip more crowded breaches |
 | Ctrl + Shift + 0 with a guide active | Check one alternative per guided agent and switch only if it saves time without joining a busier breach |
 | Shift + F10 in the field | Toggle the controlled agent’s visor |
 | O or the visor button in Innesti or Moduli during a mission | Toggle the selected agent’s visor |
@@ -724,6 +753,10 @@ The [solid debris drill](analysis/opengl/prove/deviazione-detriti.txt) records b
 The [alternate route log](analysis/opengl/prove/percorso-alternativo.txt) includes the four paths in the diagram. Run `./analysis/verifica-tattica.sh` for the shortcut, movement, failure cases and three simultaneous requests. In the hidden London scene, the planner found the opposite side for all eight simulated approaches to a burning tile at each resolution.
 
 The [London test](analysis/opengl/prove/percorso-stima-macerie.txt) changes the road under a preview after the search. At frame 60 the detour would take 15% longer, up from 12%. Once the road clears the estimate returns to 12%. The [HUD test](analysis/opengl/prove/scala-clinica.txt) checks the labels, times, distances and countdown at three scales. The tactical test checks all 27 ways the three teammates can split between the two breaches or stay out of both, on clear roads and on rubble. The panel test checks the three traffic colours separately from the travel time.
+
+The [squad preview test](analysis/opengl/prove/percorso-stima-squadra.txt) checks 16 combinations of available slots and keyboard layouts. In the London drill, frame 60 shows 35 active markers and 18 preview dots, including one amber ring and two solid discs. The four agents take the same number of steps with or without the preview. The separate HUD check verifies the 54 pixels framing agent 02. The street test checks the contrast of all 15 cells of the numeral before and after the preview ends, along with the cyan rim. Reproduce the street view with `./analysis/cattura-percorso.sh --stima-squadra`. With `--stima-densa`, the drill moves the arrows closer together to fill all 64 slots. At frame 60 in the 1280×720 capture the game draws 18 dots first and all 64 active markers on top. At 960×540 the count can vary by one arrow. All four destinations remain visible. At frame 120 the game sends all 51 markers to the GPU in one batch. The ranking test covers 4,096 combinations, including equal savings. Separate tests check expiry, fire and a breach that clears as a teammate walks through.
+
+The targeted check exercises all four HUD slots in London. A separate two-breach test keeps the first agent’s preview intact while the second agent keeps the original route when the alternative is busier and switches if that crossing clears before the search.
 
 The [display check](analysis/opengl/prove/scala-clinica.txt) compares four sample messages at three resolutions, including the lifetime bars. It also checks that the medal, weapon timer and both monitors above them keep the same pixels. The tactical test checks the actual distance calculations, queue and expiry separately.
 
@@ -835,7 +868,7 @@ Le macerie sparse rallentano il passo. Solo un ostacolo solido sul tragitto può
 
 ![Quattro percorsi colorati con mete numerate durante la prova di formazione a Londra](analysis/grafica/percorsi-squadra.png)
 
-Entrambe le viste leggono i percorsi locali già calcolati. Non impartiscono ordini e non avviano nuove ricerche. I quattro agenti condividono 64 indicatori. Sui tratti lunghi le frecce si diradano per lasciare spazio a tutte le mete. L’esercitazione londinese usa un bersaglio virtuale per mostrare insieme i quattro percorsi. In partita compaiono solo gli ordini validi sul terreno gestiti dal pianificatore locale.
+Entrambe le viste leggono i percorsi locali già calcolati. Non impartiscono ordini e non avviano nuove ricerche. I percorsi attivi dei quattro agenti condividono 64 indicatori. Sui tratti lunghi le frecce si diradano per lasciare spazio a tutte le mete. L’esercitazione londinese usa un bersaglio virtuale per mostrare insieme i quattro percorsi. In partita compaiono solo gli ordini validi sul terreno gestiti dal pianificatore locale.
 
 **Distingui i compagni all’uscita di un vicolo.** Se due mete appaiono molto vicine sullo schermo, i cerchi numerati si separano in orizzontale. Ciascuno conserva la sua altezza e il suo colore. Se più agenti condividono un punto, leggi i numeri in ordine da sinistra a destra. Le frecce continuano a indicare le mete effettive. Puoi così chiedere una deviazione al compagno giusto anche quando tutti convergono sullo stesso ingresso.
 
@@ -887,15 +920,41 @@ Segui l’agente 02 in tre momenti. **0>1** in arancione segnala che il varco pi
 
 Nella guida di squadra prova **Ctrl + Maiusc + 1** mentre osservi il 02. Se il primo agente cambia varco, i numeri del secondo si aggiornano senza far ripartire il conto alla rovescia. Nella prova con due brecce, cambiando due volte la strada del primo agente, il 02 passa da **0>1** a **1>0** e poi di nuovo a **0>1**.
 
-**Guarda la deviazione sulla strada.** Attiva la guida singola con **Maiusc + F7**, poi premi **Ctrl + Maiusc + 9**. Le frecce ciano indicano l’ordine attivo. I punti avorio tracciano l’alternativa dalla posizione in cui hai chiesto la stima. La destinazione è la stessa. Nella guida di squadra le stime restano nei messaggi individuali per mantenere leggibili i quattro percorsi colorati.
+**Guarda la deviazione sulla strada.** Attiva la guida singola con **Maiusc + F7**, poi premi **Ctrl + Maiusc + 9**. Le frecce ciano indicano l’ordine attivo. I punti avorio tracciano l’alternativa dalla posizione in cui hai chiesto la stima. La destinazione è la stessa. Nella guida di squadra le stime compaiono inizialmente nei messaggi individuali.
 
-I punti scompaiono alla scadenza della stima o se una delle due vie si blocca. Ripeti il confronto dopo esserti spostato per aggiornarlo. Entro il limite di 64 indicatori hanno la precedenza le frecce, gli avvisi di macerie e la meta. Se la scena è affollata i punti possono diradarsi o mancare. L’[esercitazione a Londra](analysis/opengl/prove/percorso-stima.txt) mostra due vie attorno allo stesso punto.
+I punti scompaiono alla scadenza della stima o se una delle due vie si blocca. Ripeti il confronto dopo esserti spostato per aggiornarlo. Le frecce, gli avvisi di macerie e la meta hanno la precedenza. Se gli effetti della scena occupano lo spazio rimasto, i punti possono diradarsi o mancare. L’[esercitazione a Londra](analysis/opengl/prove/percorso-stima.txt) mostra due vie attorno allo stesso punto.
 
 ![Le frecce ciano indicano il percorso attivo e i punti avorio mostrano una seconda via verso la stessa meta](analysis/grafica/percorso-stima.png)
 
 **Prima di svoltare, controlla il fondo stradale.** Sulla via proposta un **anello ambra** avverte che incontrerai macerie nel tratto verso il prossimo punto o la meta. Un **disco ambra pieno** indica che proprio lì il passo scende a tre quarti. I simboli si aggiornano anche se il crollo avviene dopo il confronto.
 
 ![Un anello ambra precede i dischi pieni sulle macerie lungo la deviazione a sinistra. Le frecce ciano continuano sulla destra](analysis/grafica/percorso-stima-macerie.png)
+
+**Esamina l’alternativa di un compagno senza prenderne il controllo.** Attiva i percorsi di squadra con **Ctrl + F7** e chiedi un confronto con **Ctrl + Maiusc + 9**. Quando compaiono le stime premi **Ctrl + Maiusc + 8** per tracciare una deviazione sulla strada. Una cornice bianca evidenzia il numero dell’agente nel messaggio. Ogni pressione passa al numero successivo saltando le stime in coda, quelle scadute e le vie bloccate. Dopo l’ultimo risultato premi ancora per nascondere i punti. Funziona anche sul tastierino.
+
+![La cornice bianca attorno a 02 indica la proposta in esame. Le tre stime rimangono visibili](analysis/grafica/dossier-esiti-scelta.png)
+
+**Ritrova lo stesso agente sulla strada.** Cerca il numero scuro su un disco avorio alla meta. Il bordo conserva il colore delle frecce dell’agente. Nell’esempio di Londra segui il bordo ciano attorno al numero **1**. Gli altri tre numeri restano bianchi su dischi scuri. L’evidenziazione segue la proposta in esame e si spegne alla fine del confronto.
+
+La meta resta evidenziata anche quando mancano i punti. Se la destinazione è fuori schermo, la cornice nel messaggio identifica l’agente. Scorrere le proposte conserva la scadenza e le assegnazioni ai varchi senza avviare altre ricerche. **Ctrl + Maiusc + 9** ripete il confronto e nasconde la linea tratteggiata. Per chiedere un cambio di strada usa **Ctrl + Maiusc + 1–4** con il numero dell’agente desiderato.
+
+![Il disco avorio con bordo ciano indica la meta 1. Le altre mete conservano il fondo scuro](analysis/grafica/percorso-stima-squadra.png)
+
+Sui percorsi lunghi puoi seguire la deviazione anche quando la squadra usa tutti i 64 indicatori. La guida può aggiungere fino a 63 punti sotto le frecce. Nella prova di Londra qui sotto, segui la curva a sinistra dell’agente 1 oltre le macerie. Le frecce sono più ravvicinate solo in questa prova.
+
+![Quattro percorsi con 64 indicatori attivi e una deviazione di 18 punti verso la meta 1](analysis/grafica/percorso-stima-densa.png)
+
+**Trova il maggior risparmio di tempo.** Nella guida di squadra, dopo **Ctrl + Maiusc + 9**, premi **Ctrl + Maiusc + 6** sulla fila superiore o sul tastierino. La cornice passa alla proposta valida con il maggior risparmio percentuale. Il confronto include le deviazioni attorno agli ostacoli ed esclude i varchi dove si incontrerebbero più compagni. A parità di risparmio prevale il numero di agente più basso. Se nessuna via idonea fa guadagnare tempo alla precisione mostrata, la cornice e i punti scompaiono. Le stime restano visibili.
+
+Qui il 03 risparmierebbe il 7% aggirando le macerie. Il 02 guadagnerebbe il 4% ma troverebbe un compagno in più al varco. Ripeti **Ctrl + Maiusc + 6** per confrontare i valori aggiornati. Fra due confronti la cornice rimane sullo stesso agente finché la proposta è valida. Per chiedere una nuova ricerca solo per lui premi **Ctrl + Maiusc + 7**.
+
+![La cornice evidenzia il 03 con un risparmio del 7%. Il 02 troverebbe un varco più affollato](analysis/grafica/dossier-esiti-vantaggio.png)
+
+**Cerca una via più rapida solo per l’agente incorniciato.** Nella guida di squadra confronta le vie con **Ctrl + Maiusc + 9**, evidenzia un compagno con **Ctrl + Maiusc + 8** e premi **Ctrl + Maiusc + 7** per chiedere una nuova verifica solo per lui. Funzionano la fila superiore e il tastierino. Mantieni il controllo del tuo agente. Gli altri conservano gli ordini e le loro stime proseguono fino alla scadenza iniziale. Senza cornice o con una stima ormai scaduta o impraticabile il comando non impartisce ordini.
+
+L’agente continua a camminare mentre la richiesta è in coda. La ricerca riparte dalla posizione attuale e verifica di nuovo fondo stradale e affollamento. Il percorso cambia solo se il tempo diminuisce alla precisione mostrata e i compagni diretti alla seconda breccia non superano quelli diretti alla prima. Nell’esempio il 02 risparmierebbe il 4%, ma **CODA 0>1** indica che raggiungerebbe un compagno all’altro varco. Il 02 resta sulla sua strada. Se il compagno libera il varco prima della verifica, lo stesso risparmio può far cambiare percorso. Per controllare tutta la squadra usa **Ctrl + Maiusc + 0**.
+
+![Solo il secondo agente riceve l’avviso di coda. Il primo e il terzo mantengono le stime](analysis/grafica/dossier-esiti-mirato.png)
 
 **Il vantaggio può cambiare mentre cammini.** Durante l’anteprima con **Ctrl + Maiusc + 9**, la guida singola e quella di squadra aggiornano **T** se compaiono o spariscono macerie su una delle due vie. **ORA LATO** segnala una variazione della percentuale arrotondata. **ORA V** compare se cambia la percentuale o uno dei due conteggi ai varchi. Quando i valori tornano quelli iniziali ricompare **STIMA**.
 
@@ -1300,6 +1359,9 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Ctrl + Maiusc + F7 sul campo | Con una delle due guide attive, chiedi all’agente controllato di cambiare lato attorno al fuoco o a un ostacolo solido, oppure di cambiare breccia |
 | Ctrl + Maiusc + 1–4 nella guida di squadra | Chiedi all’agente indicato di cambiare percorso mantenendo il controllo di quello attuale |
 | Ctrl + Maiusc + 9 con guida attiva | Confronta distanza, tempo e compagni diretti ai varchi mantenendo gli ordini attuali |
+| Ctrl + Maiusc + 8 nella guida di squadra | Scorri le proposte sulla strada. Dopo l’ultima nascondi i punti |
+| Ctrl + Maiusc + 6 nella guida di squadra | Evidenzia il maggior risparmio percentuale senza aumentare la coda al varco. Nessun ordine |
+| Ctrl + Maiusc + 7 nella guida di squadra | Cerca una via più rapida solo per il numero incorniciato, evitando varchi più affollati |
 | Ctrl + Maiusc + 0 con guida attiva | Valuta una deviazione per ciascun agente della guida e seguila solo se più rapida e senza aumentare la coda al varco |
 | Maiusc + F10 sul campo | Alterna visore e vista normale per l’agente controllato |
 | O o pulsante del visore in Innesti o Moduli durante la missione | Alterna visore e vista normale per l’agente selezionato |
@@ -1410,6 +1472,10 @@ La [prova dei detriti solidi](analysis/opengl/prove/deviazione-detriti.txt) regi
 Il [registro dei percorsi alternativi](analysis/opengl/prove/percorso-alternativo.txt) contiene le quattro tracce dello schema. Con `./analysis/verifica-tattica.sh` controlli la scorciatoia, gli spostamenti, le alternative impraticabili e tre richieste simultanee. Nella scena nascosta di Londra il pianificatore ha trovato il lato opposto per tutti gli otto avvicinamenti simulati a una cella in fiamme a ciascuna risoluzione.
 
 La [prova di Londra](analysis/opengl/prove/percorso-stima-macerie.txt) modifica il terreno dopo la ricerca. Al fotogramma 60 il tempo in più per la deviazione passa dal 12% al 15%. Quando la strada torna libera la stima ritorna al 12%. Il [controllo del pannello](analysis/opengl/prove/scala-clinica.txt) verifica scritte, tempi, distanze e conto alla rovescia a tre scale. La prova tattica controlla tutte le 27 combinazioni dei tre compagni tra prima breccia, seconda breccia e nessun passaggio, su strada libera e sulle macerie. La prova del pannello verifica i tre colori del conteggio separatamente dal tempo di percorrenza.
+
+La [prova del confronto di squadra](analysis/opengl/prove/percorso-stima-squadra.txt) verifica 16 combinazioni di posti disponibili e tasti della fila superiore o del tastierino. A Londra il fotogramma 60 mostra 35 indicatori attivi e 18 punti della proposta, fra cui un anello ambra e due dischi pieni. I quattro agenti compiono lo stesso numero di passi con e senza anteprima. La prova separata dei messaggi controlla i 54 pixel della cornice attorno al numero 02. La prova stradale verifica il bordo ciano e il contrasto delle 15 celle del numero durante la proposta e dopo la scadenza. Per riprodurre la vista stradale usa `./analysis/cattura-percorso.sh --stima-squadra`. Con `--stima-densa` la prova ravvicina le frecce per riempire tutti i 64 posti. Al fotogramma 60 della ripresa a 1280×720 il gioco disegna prima i 18 punti e poi i 64 indicatori attivi. A 960×540 il totale può variare di una freccia. Restano visibili tutte e quattro le mete. Al fotogramma 120 il gioco invia tutti i 51 indicatori alla GPU in un solo blocco. La selezione per risparmio copre 4.096 combinazioni, comprese le parità. Prove separate verificano la scadenza, il fuoco e un varco che si libera al passaggio di un compagno.
+
+La prova della richiesta individuale controlla i quattro posti a Londra. In una prova separata su due brecce, il primo agente conserva la stima mentre il secondo mantiene il percorso se trova un compagno in più al varco alternativo e cambia strada se il passaggio si libera prima della ricerca.
 
 La [verifica grafica](analysis/opengl/prove/scala-clinica.txt) confronta quattro messaggi di esempio alle tre risoluzioni, comprese le barre della durata. Controlla anche che i pixel della medaglia, del contatore dell’arma e dei due monitor soprastanti rimangano identici. Il banco tattico verifica separatamente il calcolo delle distanze, la coda e la scadenza.
 

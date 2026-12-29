@@ -93,6 +93,7 @@ static void draw_route_report(int y,int a,RouteReport report){
     int color=(state==ROUTE_QUEUED || preview)?254:(state==ROUTE_OPENING || state==ROUTE_FLANK)?142:222;
     ink(399,y,234,16,17);ink(399,y,2,16,color);
     ink(405,y+2,18,11,20);label(408,y+4,1,15,"%02d",a+1);
+    if(preview && guide_focus==a+1)edge(405,y+2,18,11,15);
     const char *estimate=report.revised?"ORA":"STIMA";
     if(state==ROUTE_PREVIEW_GATE){
         int change=report.peers_after-report.peers_before;
@@ -306,13 +307,33 @@ static void arc_capture(int w,int h){
                 arc_present(w,h,0);
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
                 SDL_SaveBMP(snap,"esiti-varchi.bmp");
-                RouteReport forecast[]={{ROUTE_PREVIEW_GATE,1452,1507,env_tick,4,0,1,0},
+                RouteReport forecast[4]={{ROUTE_PREVIEW_GATE,1452,1507,env_tick,4,0,1,0},
                     {ROUTE_PREVIEW_GATE,1507,1452,env_tick,-4,0,1,0},
                     {ROUTE_PREVIEW_FLANK,1168,1168,env_tick-1,-7,0,0,0}};
                 for(int a=0;a<3;a++)draw_route_report(168+18*a,a,forecast[a]);
                 arc_present(w,h,0);
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
                 SDL_SaveBMP(snap,"esiti-stima.bmp");
+                int saved_focus=guide_focus;
+                guide_focus=best_sketch(forecast);
+                for(int a=0;a<3;a++)draw_route_report(168+18*a,a,forecast[a]);
+                arc_present(w,h,0);
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
+                SDL_SaveBMP(snap,"esiti-vantaggio.bmp");
+                guide_focus=2;
+                for(int a=0;a<3;a++)draw_route_report(168+18*a,a,forecast[a]);
+                arc_present(w,h,0);
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
+                SDL_SaveBMP(snap,"esiti-scelta.bmp");
+                guide_focus=saved_focus;
+                // Only 02 asked for a faster route. The shorter breach
+                // would add a queue. The other previews retain their ages.
+                RouteReport targeted=forecast[1];
+                targeted.state=ROUTE_BUSY;
+                draw_route_report(186,1,targeted);
+                arc_present(w,h,0);
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
+                SDL_SaveBMP(snap,"esiti-mirato.bmp");
                 // Three instants of the same two-flank comparison. The
                 // terrain fixtures and percentages are checked in test-navigation.
                 RouteReport road=forecast[2];

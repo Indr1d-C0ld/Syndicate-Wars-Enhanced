@@ -26,13 +26,23 @@ log=work/percorso.log
 file=grafica/percorso-tattico.png
 frame=043
 crop=640:360:216:166
-if [[ ${1:-} == --stima || ${1:-} == --stima-macerie ]]; then
+if [[ ${1:-} == --stima || ${1:-} == --stima-macerie || ${1:-} == --stima-squadra || ${1:-} == --stima-densa ]]; then
     guide=preview
     crop=512:350:268:96
     frame=012
     log=work/percorso-stima.log
     file=grafica/percorso-stima.png
-    if [[ $1 == --stima-macerie ]]; then
+    if [[ $1 == --stima-densa ]]; then
+        guide=squad-dense-preview
+        log=work/percorso-stima-densa.log
+        file=grafica/percorso-stima-densa.png
+        crop=640:360:216:134
+    elif [[ $1 == --stima-squadra ]]; then
+        guide=squad-preview
+        log=work/percorso-stima-squadra.log
+        file=grafica/percorso-stima-squadra.png
+        crop=640:360:216:134
+    elif [[ $1 == --stima-macerie ]]; then
         guide=preview-rubble
         log=work/percorso-stima-macerie.log
         file=grafica/percorso-stima-macerie.png
@@ -62,16 +72,23 @@ if [[ ${1:-} != --esporta ]]; then
         ./verifica-gl.sh 1280x720 riparo >"$log"
 fi
 grep -q '^GL guide frame=120 .* HUD mismatches=0$' "$log"
-if [[ $guide == preview || $guide == preview-rubble ]]; then
+if [[ $guide == preview || $guide == preview-rubble || $guide == squad-preview || $guide == squad-dense-preview ]]; then
     grep -Eq '^GL sketch frame=60 dots=[1-9][0-9]* pixels=[1-9][0-9]* outside=0$' "$log"
-    if [[ $guide == preview-rubble ]]; then
+    if [[ $guide != preview ]]; then
         grep -Eq '^GL sketch-road frame=60 rings=[1-9][0-9]* discs=[1-9][0-9]* amber=[1-9][0-9]*$' "$log"
         grep -q '^GL sketch-road frame=120 rings=0 discs=0 amber=0$' "$log"
     fi
 fi
-if [[ $guide == squad || $guide == rubble || $guide == cluster ]]; then
+if [[ $guide == squad || $guide == rubble || $guide == cluster || $guide == squad-preview || $guide == squad-dense-preview ]]; then
     grep -q '^GL squad guide ' "$log"
-    if [[ $guide == cluster ]]; then
+    if [[ $guide == squad-preview || $guide == squad-dense-preview ]]; then
+        if [[ $guide == squad-dense-preview ]]; then
+            grep -q '^GL guide uploads frame=60 first=18 second=64 active=64 dots=18$' "$log"
+        fi
+        python3 verifica-meta.py work/gl/1280x720
+        grep -Eq '^GL guide badges frame=60 total=4 inverted=1 ivory=[1-9][0-9]* dark=[1-9][0-9]*$' "$log"
+        grep -Eq '^GL guide badges frame=180 .* inverted=0 ivory=0 dark=0$' "$log"
+    elif [[ $guide == cluster ]]; then
         grep -Eq '^GL guide layout mask=f radius=(10|15) overlaps=[1-6] remaining=0$' "$log"
     elif [[ $guide == rubble ]]; then
         grep -Eq '^GL rubble approach frame=60 arrows=[1-9][0-9]*$' "$log"

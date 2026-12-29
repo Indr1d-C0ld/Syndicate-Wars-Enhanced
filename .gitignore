@@ -45,6 +45,7 @@
 !/analysis/opengl/prove/percorso-tattico.txt
 !/analysis/opengl/prove/percorso-stima.txt
 !/analysis/opengl/prove/percorso-stima-macerie.txt
+!/analysis/opengl/prove/percorso-stima-squadra.txt
 !/analysis/opengl/prove/percorsi-squadra.txt
 !/analysis/opengl/prove/mete-vicine.txt
 !/analysis/opengl/prove/percorso-macerie.txt
@@ -65,6 +66,8 @@
 !/analysis/grafica/percorso-tattico.png
 !/analysis/grafica/percorso-stima.png
 !/analysis/grafica/percorso-stima-macerie.png
+!/analysis/grafica/percorso-stima-squadra.png
+!/analysis/grafica/percorso-stima-densa.png
 !/analysis/grafica/percorsi-squadra.png
 !/analysis/grafica/mete-vicine.png
 !/analysis/grafica/percorso-macerie.png

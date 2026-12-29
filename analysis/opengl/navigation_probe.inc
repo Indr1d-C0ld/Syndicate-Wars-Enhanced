@@ -187,7 +187,7 @@ static void report_guide(void){
 // Turn each virtual approach into a point order briefly in the hidden
 // drill. Restore the actor, route and HUD before the movement test runs.
 static void check_squad_keys(const Route demo[4],const int ids[4]){
-    int saved_mode=guide_enabled,mask=0,errors=0;
+    int saved_mode=guide_enabled,saved_focus=guide_focus,mask=0,errors=0;
     unsigned held=guide_digits,turn=nav_turn;
     u32 direct=players[local_player_no].DirectControl[0];
     int cursor=nav_cursor;
@@ -196,6 +196,7 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
     struct Thing saved[4];
     RouteReceipt receipts[4];
     memcpy(receipts,guide_reports,sizeof receipts);
+    memset(guide_reports,0,sizeof guide_reports);
     for(int i=0;i<4;i++){
         struct Thing *t=things+ids[i];
         Route *r=routes+ids[i];
@@ -209,6 +210,40 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
     }
     SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_9,.mod=KMOD_LCTRL|KMOD_RSHIFT}};
     int preview=0,speed=0;
+    // Exercise the real key handler against each HUD slot. Duplicate
+    // the drill path as a valid sketch for this input-only check.
+    int targeted=0,ties=0;
+    for(int i=0;i<4;i++){
+        struct Thing *t=things+ids[i];
+        int a=career_slot(t);
+        if(a<0)continue;
+        Route *r=routes+ids[i];
+        Route candidate=*r;
+        candidate.prior=nav_pos(t);
+        RouteReceipt *note=guide_reports+a;
+        *note=(RouteReceipt){.route=r,.uid=r->uid,.until=r->until,.goal=r->goal,
+                            .report={.state=ROUTE_PREVIEW_FLANK,.tick=env_tick}};
+        preview_paths(note,r,&candidate);
+        guide_focus=0;
+        key.keysym.sym=i%2?SDLK_KP_8:SDLK_8;
+        if(!guide_key(&key) || guide_focus!=a+1)errors++;
+        // Two identical paths cannot save time. Clear the frame without
+        // removing the estimate or issuing a movement request.
+        key.keysym.sym=i%2?SDLK_KP_6:SDLK_6;
+        if(guide_key(&key) && !guide_focus && !r->alternative && has_sketch(a))ties|=1<<a;
+        else errors++;
+        key.keysym.sym=i%2?SDLK_KP_8:SDLK_8;
+        if(!guide_key(&key) || guide_focus!=a+1)errors++;
+        key.keysym.sym=i%2?SDLK_KP_7:SDLK_7;
+        if(guide_key(&key) && !guide_focus && r->alternative==REQUEST_FASTER)targeted|=1<<a;
+        else errors++;
+        for(int j=0;j<4;j++)if(i!=j && routes[ids[j]].alternative)errors++;
+        r->alternative=0;
+        *note=(RouteReceipt){0};
+    }
+    fprintf(stderr,"GL squad savings ties=%x mismatches=%d\n",ties,errors);
+    fprintf(stderr,"GL squad targeted mask=%x mismatches=%d\n",targeted,errors);
+    key.keysym.sym=SDLK_9;
     if(!guide_key(&key))errors++;
     for(int i=0;i<4;i++){
         int a=career_slot(things+ids[i]);
@@ -236,7 +271,7 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
     for(int i=0;i<4;i++){things[ids[i]]=saved[i];routes[ids[i]]=old[i];}
     memcpy(guide_reports,receipts,sizeof receipts);
     fprintf(stderr,"GL squad speed mask=%x manual=%x mismatches=%d\n",speed,mask,errors);
-    guide_enabled=saved_mode;guide_digits=held;
+    guide_enabled=saved_mode;guide_focus=saved_focus;guide_digits=held;
     fprintf(stderr,"GL squad requests mask=%x control_changed=%d planner_changed=%d mismatches=%d\n",
         mask,players[local_player_no].DirectControl[0]!=direct,turn!=nav_turn || cursor!=nav_cursor,errors);
 }
@@ -253,7 +288,9 @@ static void stage_navigation(void){
             guide_demo=demo;guide_ids=ids;
             const char *mode=getenv("SWFX_GUIDE_TEST");
             guide_cluster_demo=!strcmp(mode,"cluster");
-            guide_squad_demo=guide_cluster_demo || !strcmp(mode,"squad") || !strcmp(mode,"rubble");
+            guide_dense_demo=!strcmp(mode,"squad-dense") || !strcmp(mode,"squad-dense-preview");
+            guide_squad_demo=guide_dense_demo || guide_cluster_demo || !strcmp(mode,"squad") || !strcmp(mode,"rubble") ||
+                             !strcmp(mode,"squad-preview");
         }
         NavPoint centre={0};
         for(int i=0;i<4;i++){
@@ -286,7 +323,9 @@ static void stage_navigation(void){
         // Plot a second approach around the same sector centre. Keep the
         // four real drill paths untouched and release the overlay at 120.
         sketch_demo=(RouteReceipt){0};
-        int rough=guide_demo && !strcmp(getenv("SWFX_GUIDE_TEST"),"preview-rubble");
+        int rough=guide_demo && (!strcmp(getenv("SWFX_GUIDE_TEST"),"preview-rubble") ||
+                              !strcmp(getenv("SWFX_GUIDE_TEST"),"squad-preview") ||
+                              !strcmp(getenv("SWFX_GUIDE_TEST"),"squad-dense-preview"));
         if(rough || (guide_demo && !strcmp(getenv("SWFX_GUIDE_TEST"),"preview"))){
             NavPoint here=start[3];
             RouteAvoid avoid={.centre=centre};

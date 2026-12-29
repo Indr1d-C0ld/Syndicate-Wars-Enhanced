@@ -61,12 +61,43 @@ static int guide_report(int a,RouteReport *out){
     }
     return 1;
 }
+static int has_sketch(int a){
+    RouteReport note;
+    return a>=0 && a<4 && guide_status(a,&note) &&
+        (note.state==ROUTE_PREVIEW_FLANK || note.state==ROUTE_PREVIEW_GATE);
+}
+// Inspect one existing result at a time. Never queue work, extend its
+// lifetime or change direct control. A final step hides the overlay.
+static void next_sketch(void){
+    int start=guide_focus && has_sketch(guide_focus-1)?guide_focus:0;
+    guide_focus=0;
+    for(int a=start;a<4;a++)if(has_sketch(a)){guide_focus=a+1;break;}
+}
+// Compare the percentages the player actually sees. A more crowded
+// crossing would fail the speed check. Equal savings keep the lower slot.
+static int best_sketch(const RouteReport views[4]){
+    int slot=0,best=0;
+    for(int a=0;a<4;a++){
+        const RouteReport *v=views+a;
+        if(v->state!=ROUTE_PREVIEW_FLANK && v->state!=ROUTE_PREVIEW_GATE)continue;
+        if(v->time_pct>=best || v->peers_after>v->peers_before)continue;
+        slot=a+1;
+        best=v->time_pct;
+    }
+    return slot;
+}
+static void focus_saving(void){
+    RouteReport views[4]={0};
+    for(int a=0;a<4;a++)guide_report(a,views+a);
+    guide_focus=best_sketch(views);
+}
 static int guide_request(int a,int repeat,int kind){
     struct Thing *t=a<0?NULL:arc_person(a);
     if(!guided_order(t))return 0;
     Route *r=routes+t->ThingOffset;
     // A preview cannot cancel an order. An explicit choice takes priority.
     if(!repeat && (!r->alternative || kind<r->alternative)){
+        if(guide_focus==a+1)guide_focus=0;
         guide_reports[a]=(RouteReceipt){0};
         r->alternative=kind;
     }
@@ -78,7 +109,10 @@ static int guide_key(const SDL_KeyboardEvent *key){
     SDL_Keycode k=key->keysym.sym;
     int digit=k>=SDLK_1 && k<=SDLK_4?k-SDLK_1:
               k>=SDLK_KP_1 && k<=SDLK_KP_4?4+k-SDLK_KP_1:
-              k==SDLK_0?8:k==SDLK_KP_0?9:k==SDLK_9?10:k==SDLK_KP_9?11:-1;
+              k==SDLK_0?8:k==SDLK_KP_0?9:k==SDLK_9?10:k==SDLK_KP_9?11:
+              k==SDLK_8?12:k==SDLK_KP_8?13:
+              k==SDLK_7?14:k==SDLK_KP_7?15:
+              k==SDLK_6?16:k==SDLK_KP_6?17:-1;
     if(digit>=0){
         // Releasing either modifier before the digit must not turn a
         // held shortcut into normal agent selection. A fresh press resets it.
@@ -91,9 +125,26 @@ static int guide_key(const SDL_KeyboardEvent *key){
     int request=(mod&KMOD_CTRL) && (mod&KMOD_SHIFT);
     if(digit>=0){
         if(!request || !guide_enabled)return 0;
+        if(digit>=12){
+            if(guide_enabled!=GUIDE_SQUAD)return 0;
+            if(!key->repeat){
+                guide_digits|=1u<<digit;
+                if(digit<14)next_sketch();
+                else if(digit>=16)focus_saving();
+                else{
+                    // Act only on the framed, still valid preview. No
+                    // fallback to another slot if it expired mid-chord.
+                    int a=guide_focus-1;
+                    if(has_sketch(a))guide_request(a,0,REQUEST_FASTER);
+                    guide_focus=0;
+                }
+            }
+            return 1;
+        }
         if(digit>=8){
             if(!key->repeat){
                 guide_digits|=1u<<digit;
+                guide_focus=0;
                 int kind=digit>=10?REQUEST_PREVIEW:REQUEST_FASTER;
                 if(guide_enabled==GUIDE_SINGLE)guide_request(controlled_agent(),0,kind);
                 else for(int a=0;a<4;a++)guide_request(a,0,kind);
@@ -111,7 +162,7 @@ static int guide_key(const SDL_KeyboardEvent *key){
     }
     if(request)return guide_request(controlled_agent(),key->repeat,REQUEST_OTHER);
     int mode=mod&KMOD_CTRL?GUIDE_SQUAD:GUIDE_SINGLE;
-    if(!key->repeat)guide_enabled=guide_enabled==mode?0:mode;
+    if(!key->repeat){guide_focus=0;guide_enabled=guide_enabled==mode?0:mode;}
     return 1;
 }
 typedef struct {NavPoint pos,towards;int ahead;} GuideMark;
@@ -131,7 +182,7 @@ static int guide_span(NavPoint from,NavPoint to,NavPoint last,NavPoint tip){
 }
 // Walk backwards from the destination to anchor the spacing as the agent
 // advances. Hide stale guidance if fire has spread onto a later leg.
-static int guide_marks(const Route *r,NavPoint here,GuideMark *out){
+static int spaced_marks(const Route *r,NavPoint here,GuideMark *out,float minimum){
     if(!r || r->next<1 || r->next>r->count || r->count>LEG_N)return 0;
     NavPoint from=here;
     float total=0;
@@ -143,7 +194,7 @@ static int guide_marks(const Route *r,NavPoint here,GuideMark *out){
     }
     out[0]=(GuideMark){from,from,0};
     int count=1,ahead=0;
-    float spacing=SDL_max(82.f,total/(GUIDE_LIMIT-1)),offset=spacing;
+    float spacing=SDL_max(minimum,total/(GUIDE_LIMIT-1)),offset=spacing;
     for(int i=0;i<r->next;i++){
         NavPoint to=i+1<r->next?r->path[i+1]:here;
         NavPoint last=from;
@@ -163,6 +214,9 @@ static int guide_marks(const Route *r,NavPoint here,GuideMark *out){
         from=to;
     }
     return count;
+}
+static int guide_marks(const Route *r,NavPoint here,GuideMark *out){
+    return spaced_marks(r,here,out,82.f);
 }
 static struct ShEnginePoint guide_project(NavPoint p){
     return project_piece((PanelPoint){p.x,ground_height(p.x,p.z)+5,p.z});
@@ -246,7 +300,7 @@ static void guide_layout(struct ShEnginePoint p[4],int mask,int radius,int width
 static const Route *guide_demo;
 static RouteReceipt sketch_demo;
 static const int *guide_ids;
-static int guide_squad_demo,guide_cluster_demo;
+static int guide_squad_demo,guide_cluster_demo,guide_dense_demo;
 static struct {int mask,visible,rough,approach,actor[4],radius,pairs,overlap;} guide_probe;
 static int collect_guides(GuideLine lines[4],int squad){
     int demo=guide_demo && verify && getenv("SWFX_GL_HIDDEN");
@@ -270,6 +324,9 @@ static int collect_guides(GuideLine lines[4],int squad){
             sample.path[0]=guide_demo[3].path[0];
             sample.path[0].x+=a*10;
             lines[a].count=guide_marks(&sample,nav_pos(t),lines[a].marks);
+        }else if(demo && guide_dense_demo){
+            // Stress the draw limit on the same four short approaches.
+            lines[a].count=spaced_marks(r,nav_pos(t),lines[a].marks,30.f);
         }else lines[a].count=guide_marks(r,nav_pos(t),lines[a].marks);
         if(lines[a].count)mask|=1<<a;
     }
@@ -277,16 +334,15 @@ static int collect_guides(GuideLine lines[4],int squad){
 }
 static const Route *guide_sketch(void){
     if(guide_demo)return sketch_demo.sketch.next && frames<=120?&sketch_demo.sketch:NULL;
-    int a=controlled_agent();
-    RouteReport note;
-    if(a<0 || a>=4 || !guide_status(a,&note) ||
-       (note.state!=ROUTE_PREVIEW_FLANK && note.state!=ROUTE_PREVIEW_GATE))return NULL;
-    return &guide_reports[a].sketch;
+    int a=guide_enabled==GUIDE_SQUAD?guide_focus-1:controlled_agent();
+    return has_sketch(a)?&guide_reports[a].sketch:NULL;
 }
 // Keep every active arrow, warning and destination. Use the remaining
 // instances for the alternative, drawn underneath the live instructions.
 static int sketch_quota(int capacity,int used,int marks){
-    int spare=SDL_min(GUIDE_LIMIT,capacity)-used;
+    // The active paths own their full batch. A sketch has at most
+    // 63 dots (no second goal), and still yields to physical effects.
+    int spare=SDL_min(GUIDE_LIMIT-1,capacity-used);
     return SDL_max(0,SDL_min(spare,marks-1));
 }
 // Use the shared goal as interval zero. It takes no extra draw slot.
@@ -311,6 +367,12 @@ static void draw_sketch(const Route *r,float size,int capacity,int used){
     }
     guide_dots=fx_count-start;
 }
+// Keep the 15 bitmap bits and the focus flag in one exact float.
+// Highlight only a live sketch, even if the dot budget has run out.
+static int guide_badge(int slot,int focus){
+    static const int digits[]={072232,071747,074747,044755};
+    return digits[slot] | (slot+1==focus?0x8000:0);
+}
 static void draw_route_guide(void){
     if(!guide_enabled && !guide_demo)return;
     int squad=guide_demo?guide_squad_demo:guide_enabled==GUIDE_SQUAD;
@@ -320,10 +382,11 @@ static void draw_route_guide(void){
     int used=guide_budget(lines,capacity);
     if(!mask || !used)return;
     static const int colors[]={0x42ffef,0xffc442,0xff84e6,0xb5ff62};
-    // Three bits per row, top row in the least significant octal digit.
-    static const int digits[]={072232,071747,074747,044755};
     float size=SDL_clamp(overall_scale*.078f,5.f,11.f);
-    if(!squad)draw_sketch(guide_sketch(),size,capacity,used);
+    const Route *sketch=guide_sketch();
+    int focus=0;
+    if(squad && sketch)focus=guide_demo?career_slot(things+guide_ids[3])+1:guide_focus;
+    draw_sketch(sketch,size,capacity,used);
     int rough=0,approach=0;
     for(int a=0;a<4;a++){
         const GuideLine *line=lines+a;
@@ -362,7 +425,7 @@ static void draw_route_guide(void){
         int before=fx_count;
         if(squad){
             if(!(in_view&(1<<a)))continue;
-            mote(p.X,p.Y,radius,radius,43,0,digits[a],colors[a],1.f);
+            mote(p.X,p.Y,radius,radius,43,0,guide_badge(a,focus),colors[a],1.f);
         }else mote(p.X,p.Y,size*1.65f,size*1.65f,43,0,0,0xffd44a,1.f);
         if(fx_count>before)visible|=1<<a;
     }

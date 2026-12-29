@@ -49,6 +49,19 @@ static void test_route_corners(struct Thing *a){
     puts("PASS diagonal detour, live interruption, escape, burnout, closed corner and vertex contact");
 }
 static void test_guide_layout(void){
+    // All four 3x5 glyphs must survive conversion through the GL parameter.
+    const int digit[]={072232,071747,074747,044755};
+    for(int focus=0;focus<=4;focus++){
+        int selected=0;
+        for(int slot=0;slot<4;slot++){
+            float value=guide_badge(slot,focus);
+            assert(((int)value&0x7fff)==digit[slot]);
+            assert(((int)value>>15)==(slot+1==focus));
+            selected+=value>=32768;
+        }
+        assert(selected==!!focus);
+    }
+    puts("PASS squad badge 20 slot/focus pairs, 15 glyph bits unchanged, one highlighted endpoint at most");
     int cases=0;
     for(int r=10;r<=15;r+=5){
         struct ShEnginePoint p[4]={0};
@@ -520,7 +533,29 @@ static void test_alternate_fire(struct Thing *a,Route *r){
         assert(guide_report(0,&note) && note.time_pct==0 && note.revised);
         street[other]=old;
         assert(guide_report(0,&note) && note.time_pct==-7 && !note.revised && note.tick==t);
+        SDL_KeyboardEvent pick=preview;
+        pick.keysym.sym=SDLK_6;
+        assert(!guide_key(&pick)); // Squad only.
+        guide_enabled=GUIDE_SQUAD;
+        in_network_game=1;assert(!guide_key(&pick));in_network_game=0;
+        pktrec_mode=PktR_PLAYBACK;assert(!guide_key(&pick));pktrec_mode=PktR_NONE;
+        pick.keysym.mod|=KMOD_ALT;assert(!guide_key(&pick));pick.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+        assert(guide_key(&pick) && guide_focus==1 && guide_sketch()==ghost);
+        env_tick+=REPORT_TURNS;
+        assert(guide_key(&pick) && !guide_focus);
+        env_tick=t;
+        street[other].fire=env_tick;
+        assert(guide_key(&pick) && !guide_focus);
+        street[other]=old;
+        assert(guide_key(&pick) && guide_focus==1);
         street[rough_tile]=previous;
+        pick.repeat=1;pick.keysym.mod=0;
+        assert(guide_key(&pick) && guide_focus==1);
+        pick.repeat=0;assert(!guide_key(&pick));
+        pick.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+        assert(guide_key(&pick) && !guide_focus);
+        guide_enabled=GUIDE_SINGLE;
+        puts("PASS savings focus live -7% to tie, timeout, fire, repeat, modifiers and inactive modes");
         street[other].rubble=env_tick;
         assert(nav_cursor==cursor_before && nav_turn==t);
         puts("PASS live preview flank 1168 to 1168, -7%, tie, +7%, both rough, restored, progress and unchanged planner");
@@ -534,8 +569,8 @@ static void test_alternate_fire(struct Thing *a,Route *r){
         for(int capacity=0;capacity<=80;capacity++)for(int used=0;used<=SDL_min(capacity,64);used++)
             for(int n=0;n<=64;n++){
                 int dots=sketch_quota(capacity,used,n);
-                assert(dots>=0 && used+dots<=64 && used+dots<=capacity);
-                assert(dots==(n<2?0:SDL_min(n-1,SDL_min(capacity,64)-used)));
+                assert(dots>=0 && dots<=63 && used+dots<=capacity);
+                assert(dots==(n<2?0:SDL_min(n-1,capacity-used)));
                 int last=0;
                 GuideLine row={.count=n,.quota=dots+1};
                 for(int i=0;i<dots;i++){
@@ -545,6 +580,15 @@ static void test_alternate_fire(struct Thing *a,Route *r){
                 assert(!dots || last==n-1);
                 trials++;
             }
+        // Fill every active slot, then vary spare capacity up to the
+        // full effects pool. There must never be a third upload.
+        for(int capacity=64;capacity<=896;capacity++)for(int n=0;n<=64;n++){
+            int dots=sketch_quota(capacity,64,n);
+            int want=SDL_max(0,n-1);
+            if(want+64>capacity)want=capacity-64;
+            assert(dots==want && dots<=63 && 64+dots<=capacity);
+        }
+        puts("PASS dense preview 54145 budgets, 64 active markers retained, up to 63 extra dots");
         printf("PASS sketch %d budgets, snapshot, unchanged flank, spreading fire and timeout\n",trials);
     }
     preview.repeat=1;assert(guide_key(&preview) && !r->alternative);
@@ -718,6 +762,82 @@ static void test_fire_orders(struct Thing *a){
         }
         assert(players[0].DirectControl[0]==2);
         puts("PASS preview squad keypad, three paths in two turns, selection and flanks unchanged");
+        // Browse live reports without touching the planner or extending a
+        // result. Cycle both keyboards and skip every subset of expired slots.
+        {
+            RouteReceipt reports[4];
+            Route orders[3];
+            memcpy(reports,guide_reports,sizeof reports);
+            memcpy(orders,routes+2,sizeof orders);
+            unsigned last=nav_turn;
+            int pos=nav_cursor;
+            assert(!guide_focus && !guide_sketch());
+            for(int pad=0;pad<2;pad++)for(int mask=0;mask<8;mask++){
+                memcpy(guide_reports,reports,sizeof reports);
+                for(int a=0;a<3;a++)if(!(mask&(1<<a)))guide_reports[a].report.tick=env_tick-REPORT_TURNS;
+                key.keysym.sym=pad?SDLK_KP_8:SDLK_8;
+                for(int a=0;a<3;a++)if(mask&(1<<a)){
+                    assert(guide_key(&key) && guide_focus==a+1 && guide_sketch()==&guide_reports[a].sketch);
+                    key.repeat=1;assert(guide_key(&key) && guide_focus==a+1);
+                    key.keysym.mod=0;assert(guide_key(&key) && guide_focus==a+1);
+                    key.repeat=0;assert(!guide_key(&key));
+                    key.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+                    assert(!memcmp(reports+a,guide_reports+a,sizeof *reports));
+                }
+                assert(guide_key(&key) && !guide_focus && !guide_sketch());
+            }
+            memcpy(guide_reports,reports,sizeof reports);
+            assert(guide_key(&key) && guide_focus==1);
+            pool[2].Flag2|=TgF2_KnockedOut;
+            assert(!guide_sketch() && guide_key(&key) && guide_focus==2);
+            pool[2].Flag2&=~TgF2_KnockedOut;
+            assert(guide_key(&key) && guide_focus==3);
+            key.keysym.sym=SDLK_F7;key.keysym.mod=KMOD_SHIFT;
+            assert(guide_key(&key) && !guide_focus && guide_enabled==GUIDE_SINGLE);
+            key.keysym.sym=SDLK_8;key.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+            assert(!guide_key(&key) && !guide_focus);
+            assert(!memcmp(orders,routes+2,sizeof orders) && !memcmp(reports,guide_reports,sizeof reports));
+            assert(nav_turn==last && nav_cursor==pos && players[0].DirectControl[0]==2);
+            puts("PASS squad focus 16 sets, skips, expiry, repeats, loss of control, no search or order change");
+            // The focused speed check is squad-only and cannot fall back
+            // to the controlled agent when the selected preview vanishes.
+            key.keysym.sym=SDLK_7;
+            assert(!guide_key(&key));
+            guide_enabled=GUIDE_SQUAD;
+            assert(guide_key(&key) && !memcmp(orders,routes+2,sizeof orders));
+            for(int pad=0;pad<2;pad++)for(int slot=0;slot<3;slot++){
+                key.keysym.sym=pad?SDLK_KP_8:SDLK_8;
+                for(int j=0;j<=slot;j++)assert(guide_key(&key));
+                assert(guide_focus==slot+1);
+                key.keysym.sym=pad?SDLK_KP_7:SDLK_7;
+                key.keysym.mod=KMOD_CTRL|KMOD_SHIFT|KMOD_ALT;
+                assert(!guide_key(&key) && guide_focus==slot+1);
+                key.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+                key.repeat=1;assert(guide_key(&key) && guide_focus==slot+1);
+                key.repeat=0;assert(guide_key(&key) && !guide_focus);
+                key.keysym.mod=0;key.repeat=1;assert(guide_key(&key));
+                key.repeat=0;assert(!guide_key(&key));
+                key.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+                for(int j=0;j<3;j++){
+                    RouteReport outcome;
+                    assert(guide_report(j,&outcome));
+                    if(j==slot){
+                        assert(outcome.state==ROUTE_QUEUED && routes[j+2].alternative==REQUEST_FASTER);
+                        routes[j+2].alternative=0;
+                        guide_reports[j]=reports[j];
+                    }else assert(!memcmp(reports+j,guide_reports+j,sizeof *reports));
+                }
+                assert(!memcmp(orders,routes+2,sizeof orders));
+            }
+            key.keysym.sym=SDLK_8;
+            assert(guide_key(&key) && guide_key(&key) && guide_focus==2);
+            guide_reports[1].report.tick=env_tick-REPORT_TURNS;
+            key.keysym.sym=SDLK_7;
+            assert(guide_key(&key) && !guide_focus && !memcmp(orders,routes+2,sizeof orders));
+            guide_reports[1]=reports[1];
+            assert(nav_turn==last && nav_cursor==pos && players[0].DirectControl[0]==2);
+            puts("PASS targeted speed 6 slot/key pairs, empty and stale focus, modifier release, queue and neighbours");
+        }
         key.keysym.sym=SDLK_KP_0;
         guide_enabled=GUIDE_SINGLE;
         assert(guide_key(&key) && routes[2].alternative==REQUEST_FASTER &&
@@ -974,6 +1094,73 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
     }
     assert(!memcmp(left,&short_path,sizeof *left) && !memcmp(right,&long_path,sizeof *right));
     assert(squad_bottleneck(lead)==2 && squad_bottleneck(mate)==1);
+    key.keysym.sym=SDLK_8;
+    assert(guide_key(&key) && guide_sketch()==&guide_reports[0].sketch);
+    assert(guide_key(&key) && guide_sketch()==&guide_reports[1].sketch);
+    assert(guide_key(&key) && !guide_sketch() && !guide_focus);
+    assert(squad_bottleneck(lead)==2 && squad_bottleneck(mate)==1);
+    key.keysym.sym=SDLK_9;
+    puts("PASS squad focus gates 1, 2, off and reservations unchanged");
+    // Cover every combination of equal savings, larger savings, ties,
+    // pending requests, decisions and quicker but busier crossings.
+    {
+        const RouteReport options[]={
+            {.state=ROUTE_QUEUED}, {.state=ROUTE_FLANK,.time_pct=-20},
+            {.state=ROUTE_PREVIEW_GATE,.time_pct=-9,.peers_after=1},
+            {.state=ROUTE_PREVIEW_FLANK}, {.state=ROUTE_PREVIEW_FLANK,.time_pct=4},
+            {.state=ROUTE_PREVIEW_GATE,.time_pct=-4,.peers_before=1},
+            {.state=ROUTE_PREVIEW_FLANK,.time_pct=-7},
+            {.state=ROUTE_PREVIEW_GATE,.time_pct=-7,.peers_before=1,.peers_after=1}};
+        for(int mask=0;mask<4096;mask++){
+            RouteReport views[4];
+            int large=0,small=0;
+            for(int i=3;i>=0;i--){
+                int k=(mask>>(3*i))&7;
+                views[i]=options[k];
+                if(k>=6)large=i+1;
+                if(k==5)small=i+1;
+            }
+            assert(best_sketch(views)==(large?large:small));
+        }
+        puts("PASS savings focus 4096 squads, ties by slot, no queued, decided, slower or busier alternatives");
+    }
+    // Search from the current street. A teammate can finish crossing
+    // after the key press but before the request reaches the planner.
+    {
+        RouteReceipt pair[2]={guide_reports[0],guide_reports[1]};
+        unsigned now=env_tick,planned=nav_turn;
+        int position=nav_cursor;
+        for(int clear=0;clear<=1;clear++){
+            key.keysym.sym=SDLK_KP_6;
+            assert(guide_key(&key) && !guide_focus); // -4% but a longer queue.
+            if(clear){
+                left->next=1;
+                assert(guide_key(&key) && guide_focus==2 && guide_sketch()==&guide_reports[1].sketch);
+                *left=short_path;
+            }else{
+                key.keysym.sym=SDLK_8;
+                assert(guide_key(&key) && guide_key(&key) && guide_focus==2);
+            }
+            assert(!memcmp(pair,guide_reports,sizeof pair));
+            key.keysym.sym=clear?SDLK_KP_7:SDLK_7;
+            assert(guide_key(&key) && !guide_focus && right->alternative==REQUEST_FASTER);
+            assert(!left->alternative && guide_report(1,&note) && note.state==ROUTE_QUEUED);
+            assert(planned==nav_turn && position==nav_cursor);
+            if(clear)left->next=1;
+            env_tick++;navigation_step();
+            assert(guide_report(1,&note) && note.time_pct==-4);
+            assert(note.state==(clear?ROUTE_OPENING:ROUTE_BUSY) && right->portal==(clear?1:2));
+            assert(!note.peers_before && note.peers_after==!clear);
+            assert(!memcmp(pair,guide_reports,sizeof *pair));
+            assert(players[0].DirectControl[0]==lead->ThingOffset);
+            *left=short_path;*right=long_path;
+            memcpy(guide_reports,pair,sizeof pair);
+            env_tick=now;nav_turn=planned;nav_cursor=position;
+        }
+        key.keysym.sym=SDLK_9;
+        puts("PASS savings focus gate 02 skipped at 0>1, selected at 0>0, same preview and explicit speed request");
+        puts("PASS targeted speed gate 02 blocked 0>1 then accepted 0>0, -4%, first report and selection unchanged");
+    }
     int debris=city_index(3810,4026);
     Street prior_road=street[debris];
     {

@@ -14,11 +14,12 @@ static void stage_retreat(void);
 static void stage_navigation(void);
 static void draw_tracks(void);
 static void draw_drill(void);
-static int guide_enabled;
+static int guide_enabled,guide_focus; // 0 hides the squad sketch, 1..4 select a HUD slot.
 enum { ROUTE_UNCHANGED, ROUTE_FLANK, ROUTE_OPENING, ROUTE_QUEUED, ROUTE_DECLINED, ROUTE_BUSY,
        ROUTE_PREVIEW_FLANK, ROUTE_PREVIEW_GATE, REPORT_TURNS=32 };
 typedef struct {int state,before,after;unsigned tick;int time_pct,peers_before,peers_after,revised;} RouteReport;
 static int guide_report(int,RouteReport *);
+static int best_sketch(const RouteReport views[4]);
 static int guide_key(const SDL_KeyboardEvent *key);
 static void draw_route_guide(void);
 static void report_guide(void);
@@ -110,7 +111,13 @@ static const char *plume_fragment=
 "else if(kind==43 && params.z>0.){ivec2 cell=ivec2(floor(uv*5.+vec2(1.5,2.5)));"
 "bool digit=cell.x>=0 && cell.x<3 && cell.y>=0 && cell.y<5 && ((int(params.z)>>(3*cell.y+cell.x))&1)==1;"
 "float aa=.55*fwidth(r);float border=1.-smoothstep(.085-aa,.085+aa,abs(r-.79));"
-"c=digit?vec3(1.):mix(vec3(.015,.05,.11),c,border);alpha*=1.-smoothstep(.96-aa,.96+aa,r);}"
+// Reverse the numeral against an ivory centre for the previewed
+// teammate. Keep the original coloured rim, silhouette and depth mask.
+"vec3 dark=vec3(.015,.05,.11);"
+"if((int(params.z)&32768)!=0){"
+"float centre=1.-smoothstep(.625-aa*.55,.625+aa*.55,r);"
+"c=digit?dark:mix(mix(dark,c,border),vec3(1.,.988,.87),centre);}"
+"else c=digit?vec3(1.):mix(dark,c,border);alpha*=1.-smoothstep(.96-aa,.96+aa,r);}"
 // One amber bar on the approach and two on the rubble itself.
 "else if(kind==42 && params.z>0.){vec2 q=abs(uv);"
 "float stripe=params.z>1.5?abs(abs(uv.x+.53)-.19)-.095:abs(uv.x+.43)-.115;"
@@ -899,10 +906,16 @@ static void draw_fx(int w,int h,int check){
             report_guide();
             glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,base);
         }
-        glUniform4fv(glGetUniformLocation(plume_program,"data[0]"),guide_count*3,motes[physical].xywh);
+        // One uniform upload holds 64 billboards. On overflow draw the
+        // dots underneath, then reload the same array with active routes.
+        // Leave the common single-upload path and depth masks intact.
+        int split=guide_count>64;
+        int first=split?guide_dots:guide_count;
+        int data=glGetUniformLocation(plume_program,"data[0]");
+        glUniform4fv(data,first*3,motes[physical].xywh);
         int test_dots=base?guide_dots:0;
+        if(split || test_dots)glDrawArrays(GL_TRIANGLES,0,guide_dots*6);
         if(test_dots){
-            glDrawArrays(GL_TRIANGLES,0,test_dots*6);
             Uint8 *dots=malloc(bytes);
             if(dots){
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,dots);
@@ -923,8 +936,14 @@ static void draw_fx(int w,int h,int check){
                 free(dots);
             }
         }
-        glDrawArrays(GL_TRIANGLES,test_dots*6,(guide_count-test_dots)*6);
+        if(split){
+            int active=guide_count-guide_dots;
+            glUniform4fv(data,active*3,motes[physical+guide_dots].xywh);
+            glDrawArrays(GL_TRIANGLES,0,active*6);
+        }else glDrawArrays(GL_TRIANGLES,test_dots*6,(guide_count-test_dots)*6);
         if(base){
+            fprintf(stderr,"GL guide uploads frame=%d first=%d second=%d active=%d dots=%d\n",
+                    frames,first,guide_count-first,guide_count-guide_dots,guide_dots);
             Uint8 *after=malloc(bytes);
             if(after){
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,after);
@@ -937,6 +956,27 @@ static void draw_fx(int w,int h,int check){
                     }
                 }
                 fprintf(stderr,"GL guide frame=%d marks=%d pixels=%d HUD mismatches=%d\n",frames,guide_count,changed,hud);
+                // Read the actual badge centres before VGA quantisation.
+                // Exclude the antialiased edge from the contrast check.
+                int badges=0,inverted=0,light=0,dark=0;
+                for(int i=physical;i<fx_count;i++){
+                    Billboard *b=motes+i;
+                    if(b->effect[0]!=43 || !b->effect[2])continue;
+                    badges++;
+                    if(!((int)b->effect[2]&0x8000))continue;
+                    inverted++;
+                    int cx=b->xywh[0],cy=b->xywh[1],radius=b->xywh[2];
+                    for(int y=SDL_max(0,cy-radius);y<SDL_min(h,cy+radius);y++)
+                        for(int x=SDL_max(0,cx-radius);x<SDL_min(w,cx+radius);x++){
+                            float u=(x+.5f-cx)/radius,v=(y+.5f-cy)/radius;
+                            if(u*u+v*v>.55f*.55f)continue;
+                            const Uint8 *rgb=after+4*((h-1-y)*w+x);
+                            light+=rgb[0]>220 && rgb[1]>220 && rgb[2]>175;
+                            dark+=rgb[0]<32 && rgb[1]<40 && rgb[2]<55;
+                        }
+                }
+                if(badges)fprintf(stderr,"GL guide badges frame=%d total=%d inverted=%d ivory=%d dark=%d\n",
+                                  frames,badges,inverted,light,dark);
                 free(after);
             }
             free(base);

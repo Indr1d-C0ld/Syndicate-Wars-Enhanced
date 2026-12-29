@@ -26,7 +26,7 @@ Il pianificatore esclude questi personaggi prima di assegnare le due ricerche di
 
 ![Quattro percorsi colorati con mete numerate durante la prova di formazione a Londra](grafica/percorsi-squadra.png)
 
-Entrambe le viste leggono i percorsi locali già calcolati. Non impartiscono ordini e non avviano nuove ricerche. I quattro agenti condividono 64 indicatori. Sui tratti lunghi le frecce si diradano per lasciare spazio a tutte le mete. L’esercitazione londinese usa un bersaglio virtuale per mostrare insieme i quattro percorsi. In partita compaiono solo gli ordini validi sul terreno gestiti dal pianificatore locale.
+Entrambe le viste leggono i percorsi locali già calcolati. Non impartiscono ordini e non avviano nuove ricerche. I percorsi attivi dei quattro agenti condividono 64 indicatori. Sui tratti lunghi le frecce si diradano per lasciare spazio a tutte le mete. L’esercitazione londinese usa un bersaglio virtuale per mostrare insieme i quattro percorsi. In partita compaiono solo gli ordini validi sul terreno gestiti dal pianificatore locale.
 
 **Distingui i compagni all’uscita di un vicolo.** Se due mete appaiono molto vicine sullo schermo, i cerchi numerati si separano in orizzontale. Ciascuno conserva la sua altezza e il suo colore. Se più agenti condividono un punto, leggi i numeri in ordine da sinistra a destra. Le frecce continuano a indicare le mete effettive. Puoi così chiedere una deviazione al compagno giusto anche quando tutti convergono sullo stesso ingresso.
 
@@ -38,13 +38,13 @@ Dalla radice usa `./analysis/cattura-percorso.sh --squadra` per ricreare l’imm
 
 Con `./analysis/cattura-percorso.sh --mete` riproduci la [prova delle mete vicine](opengl/prove/mete-vicine.txt). Le quattro mete virtuali distano dieci unità di mappa l’una dalla successiva. La prova conta le sovrapposizioni prima e dopo la disposizione dei cerchi, verifica la maschera dell’interfaccia e misura gli spostamenti per il confronto con la prova ordinaria. La verifica tattica copre 30.720 disposizioni con entrambe le dimensioni dei cerchi.
 
-Il calcolo avviene dopo la proiezione. Per ogni coppia si ricava lo spazio orizzontale necessario dal diametro e dalla differenza di quota sullo schermo. Due passaggi in direzioni opposte ripartiscono lo spostamento tra i cerchi. I bordi laterali limitano la correzione. Una meta fuori campo non sposta quelle visibili. Pareti, veicoli e pannelli possono ancora coprire i numeri. Il limite complessivo rimane di 64 segni.
+Il calcolo avviene dopo la proiezione. Per ogni coppia si ricava lo spazio orizzontale necessario dal diametro e dalla differenza di quota sullo schermo. Due passaggi in direzioni opposte ripartiscono lo spostamento tra i cerchi. I bordi laterali limitano la correzione. Una meta fuori campo non sposta quelle visibili. Pareti, veicoli e pannelli possono ancora coprire i numeri. Le guide attive condividono 64 segni.
 
 La prova sostituisce solo le tracce disegnate nei primi istanti dell’esercitazione. Gli agenti continuano a eseguire i quattro ordini della formazione. Le posizioni delle mete virtuali servono a verificare la leggibilità e non simulano l’affollamento di un varco.
 
 In missione singola con `--ambiente` premi **Maiusc + F7**. Dai all’agente controllato un ordine oltre una breccia oppure indica un punto sicuro oltre un incendio o un ostacolo solido. Quando il pianificatore locale prende in carico il movimento, le frecce ciano indicano la svolta e il rombo dorato indica la meta. Se preferisci cambiare lato, scegli una destinazione intermedia. La guida segue l’ordine corrente e si spegne a ogni nuova missione. F7 da solo mantiene il comando di zoom.
 
-La guida legge il percorso già calcolato, senza spendere altre ricerche A*. Esclude tragitti ordinari, ordini di combattimento, rete e riproduzione. Se le fiamme o un ostacolo solido bloccano un tratto ancora da percorrere, la traccia si nasconde. La distanza tra le frecce si misura dalla meta, così restano ferme sulla strada mentre l’agente avanza. Si disegnano al massimo 64 segni negli spazi rimasti dopo gli effetti della scena. Se lo spazio manca la guida salta quel fotogramma.
+La guida legge il percorso già calcolato, senza spendere altre ricerche A*. Esclude tragitti ordinari, ordini di combattimento, rete e riproduzione. Se le fiamme o un ostacolo solido bloccano un tratto ancora da percorrere, la traccia si nasconde. La distanza tra le frecce si misura dalla meta, così restano ferme sulla strada mentre l’agente avanza. I percorsi attivi usano al massimo 64 segni negli spazi rimasti dopo gli effetti della scena. Se lo spazio manca la guida salta quel fotogramma.
 
 ![Dettaglio della guida nel test di formazione a Londra](grafica/percorso-tattico.png)
 
@@ -122,15 +122,41 @@ Segui l’agente 02 in tre momenti. **0>1** in arancione segnala che il varco pi
 
 Nella guida di squadra prova **Ctrl + Maiusc + 1** mentre osservi il 02. Se il primo agente cambia varco, i numeri del secondo si aggiornano senza far ripartire il conto alla rovescia. Nella prova con due brecce, cambiando due volte la strada del primo agente, il 02 passa da **0>1** a **1>0** e poi di nuovo a **0>1**.
 
-**Guarda la deviazione sulla strada.** Attiva la guida singola con **Maiusc + F7**, poi premi **Ctrl + Maiusc + 9**. Le frecce ciano indicano l’ordine attivo. I punti avorio tracciano l’alternativa dalla posizione in cui hai chiesto la stima. La destinazione è la stessa. Nella guida di squadra le stime restano nei messaggi individuali per mantenere leggibili i quattro percorsi colorati.
+**Guarda la deviazione sulla strada.** Attiva la guida singola con **Maiusc + F7**, poi premi **Ctrl + Maiusc + 9**. Le frecce ciano indicano l’ordine attivo. I punti avorio tracciano l’alternativa dalla posizione in cui hai chiesto la stima. La destinazione è la stessa. Nella guida di squadra le stime compaiono inizialmente nei messaggi individuali.
 
-I punti scompaiono alla scadenza della stima o se una delle due vie si blocca. Ripeti il confronto dopo esserti spostato per aggiornarlo. Entro il limite di 64 indicatori hanno la precedenza le frecce, gli avvisi di macerie e la meta. Se la scena è affollata i punti possono diradarsi o mancare. L’[esercitazione a Londra](opengl/prove/percorso-stima.txt) mostra due vie attorno allo stesso punto.
+I punti scompaiono alla scadenza della stima o se una delle due vie si blocca. Ripeti il confronto dopo esserti spostato per aggiornarlo. Le frecce, gli avvisi di macerie e la meta hanno la precedenza. Se gli effetti della scena occupano lo spazio rimasto, i punti possono diradarsi o mancare. L’[esercitazione a Londra](opengl/prove/percorso-stima.txt) mostra due vie attorno allo stesso punto.
 
 ![Le frecce ciano indicano il percorso attivo e i punti avorio mostrano una seconda via verso la stessa meta](grafica/percorso-stima.png)
 
 **Prima di svoltare, controlla il fondo stradale.** Sulla via proposta un **anello ambra** avverte che incontrerai macerie nel tratto verso il prossimo punto o la meta. Un **disco ambra pieno** indica che proprio lì il passo scende a tre quarti. I simboli si aggiornano anche se il crollo avviene dopo il confronto.
 
 ![Un anello ambra precede i dischi pieni sulle macerie lungo la deviazione a sinistra. Le frecce ciano continuano sulla destra](grafica/percorso-stima-macerie.png)
+
+**Esamina l’alternativa di un compagno senza prenderne il controllo.** Attiva i percorsi di squadra con **Ctrl + F7** e chiedi un confronto con **Ctrl + Maiusc + 9**. Quando compaiono le stime premi **Ctrl + Maiusc + 8** per tracciare una deviazione sulla strada. Una cornice bianca evidenzia il numero dell’agente nel messaggio. Ogni pressione passa al numero successivo saltando le stime in coda, quelle scadute e le vie bloccate. Dopo l’ultimo risultato premi ancora per nascondere i punti. Funziona anche sul tastierino.
+
+![La cornice bianca attorno a 02 indica la proposta in esame. Le tre stime rimangono visibili](grafica/dossier-esiti-scelta.png)
+
+**Ritrova lo stesso agente sulla strada.** Cerca il numero scuro su un disco avorio alla meta. Il bordo conserva il colore delle frecce dell’agente. Nell’esempio di Londra segui il bordo ciano attorno al numero **1**. Gli altri tre numeri restano bianchi su dischi scuri. L’evidenziazione segue la proposta in esame e si spegne alla fine del confronto.
+
+La meta resta evidenziata anche quando mancano i punti. Se la destinazione è fuori schermo, la cornice nel messaggio identifica l’agente. Scorrere le proposte conserva la scadenza e le assegnazioni ai varchi senza avviare altre ricerche. **Ctrl + Maiusc + 9** ripete il confronto e nasconde la linea tratteggiata. Per chiedere un cambio di strada usa **Ctrl + Maiusc + 1–4** con il numero dell’agente desiderato.
+
+![Il disco avorio con bordo ciano indica la meta 1. Le altre mete conservano il fondo scuro](grafica/percorso-stima-squadra.png)
+
+Sui percorsi lunghi puoi seguire la deviazione anche quando la squadra usa tutti i 64 indicatori. La guida può aggiungere fino a 63 punti sotto le frecce. Nella prova di Londra qui sotto, segui la curva a sinistra dell’agente 1 oltre le macerie. Le frecce sono più ravvicinate solo in questa prova.
+
+![Quattro percorsi con 64 indicatori attivi e una deviazione di 18 punti verso la meta 1](grafica/percorso-stima-densa.png)
+
+**Trova il maggior risparmio di tempo.** Nella guida di squadra, dopo **Ctrl + Maiusc + 9**, premi **Ctrl + Maiusc + 6** sulla fila superiore o sul tastierino. La cornice passa alla proposta valida con il maggior risparmio percentuale. Il confronto include le deviazioni attorno agli ostacoli ed esclude i varchi dove si incontrerebbero più compagni. A parità di risparmio prevale il numero di agente più basso. Se nessuna via idonea fa guadagnare tempo alla precisione mostrata, la cornice e i punti scompaiono. Le stime restano visibili.
+
+Qui il 03 risparmierebbe il 7% aggirando le macerie. Il 02 guadagnerebbe il 4% ma troverebbe un compagno in più al varco. Ripeti **Ctrl + Maiusc + 6** per confrontare i valori aggiornati. Fra due confronti la cornice rimane sullo stesso agente finché la proposta è valida. Per chiedere una nuova ricerca solo per lui premi **Ctrl + Maiusc + 7**.
+
+![La cornice evidenzia il 03 con un risparmio del 7%. Il 02 troverebbe un varco più affollato](grafica/dossier-esiti-vantaggio.png)
+
+**Cerca una via più rapida solo per l’agente incorniciato.** Nella guida di squadra confronta le vie con **Ctrl + Maiusc + 9**, evidenzia un compagno con **Ctrl + Maiusc + 8** e premi **Ctrl + Maiusc + 7** per chiedere una nuova verifica solo per lui. Funzionano la fila superiore e il tastierino. Mantieni il controllo del tuo agente. Gli altri conservano gli ordini e le loro stime proseguono fino alla scadenza iniziale. Senza cornice o con una stima ormai scaduta o impraticabile il comando non impartisce ordini.
+
+L’agente continua a camminare mentre la richiesta è in coda. La ricerca riparte dalla posizione attuale e verifica di nuovo fondo stradale e affollamento. Il percorso cambia solo se il tempo diminuisce alla precisione mostrata e i compagni diretti alla seconda breccia non superano quelli diretti alla prima. Nell’esempio il 02 risparmierebbe il 4%, ma **CODA 0>1** indica che raggiungerebbe un compagno all’altro varco. Il 02 resta sulla sua strada. Se il compagno libera il varco prima della verifica, lo stesso risparmio può far cambiare percorso. Per controllare tutta la squadra usa **Ctrl + Maiusc + 0**.
+
+![Solo il secondo agente riceve l’avviso di coda. Il primo e il terzo mantengono le stime](grafica/dossier-esiti-mirato.png)
 
 **Il vantaggio può cambiare mentre cammini.** Durante l’anteprima con **Ctrl + Maiusc + 9**, la guida singola e quella di squadra aggiornano **T** se compaiono o spariscono macerie su una delle due vie. **ORA LATO** segnala una variazione della percentuale arrotondata. **ORA V** compare se cambia la percentuale o uno dei due conteggi ai varchi. Quando i valori tornano quelli iniziali ricompare **STIMA**.
 
@@ -155,6 +181,10 @@ A parità di compagni conta il tempo. Se due agenti puntano alla stessa breccia,
 La traccia temporanea usa i vertici della ricerca già eseguita. Il disegno verifica i tratti contro incendi, detriti solidi e chiusure dei varchi. Non prenota passaggi. Se scegli di cambiare strada, il pianificatore riparte dalla posizione corrente. La prova `./analysis/cattura-percorso.sh --stima` usa due vie attorno al centro dell’esercitazione. Il confronto grafico misura separatamente i pixel dei punti chiari ai fotogrammi 60 e 120 e verifica la loro scomparsa al 180. La prova tattica controlla l’ordine effettivo, l’incendio sulla sola alternativa e la scadenza dopo 32 turni.
 
 La prova [Macerie sulla seconda via](opengl/prove/percorso-stima-macerie.txt) si riproduce con `./analysis/cattura-percorso.sh --stima-macerie`. L’esercitazione aggiunge le macerie dopo la ricerca e le rimuove al fotogramma 100. Il controllo confronta il terreno ai fotogrammi 60 e 120. Se occorre diradare la traccia, ogni punto rimasto controlla anche le curve intermedie fino al punto seguente. La meta resta unica per le due vie. La scena misura un aggravio iniziale del 12%, che sale al 15% con le macerie e torna al 12% a strada libera. Le tre righe del pannello del 03 illustrano invece la prova tattica con due vie di pari lunghezza.
+
+La [prova del confronto di squadra](opengl/prove/percorso-stima-squadra.txt) verifica 16 combinazioni di posti disponibili e tasti della fila superiore o del tastierino. A Londra il fotogramma 60 mostra 35 indicatori attivi e 18 punti della proposta, fra cui un anello ambra e due dischi pieni. I quattro agenti compiono lo stesso numero di passi con e senza anteprima. La prova separata dei messaggi controlla i 54 pixel della cornice attorno al numero 02. La prova stradale verifica il bordo ciano e il contrasto delle 15 celle del numero durante la proposta e dopo la scadenza. Per riprodurre la vista stradale usa `./analysis/cattura-percorso.sh --stima-squadra`. Con `--stima-densa` la prova ravvicina le frecce per riempire tutti i 64 posti. Al fotogramma 60 della ripresa a 1280×720 il gioco disegna prima i 18 punti e poi i 64 indicatori attivi. A 960×540 il totale può variare di una freccia. Restano visibili tutte e quattro le mete. Al fotogramma 120 il gioco invia tutti i 51 indicatori alla GPU in un solo blocco. La selezione per risparmio copre 4.096 combinazioni, comprese le parità. Prove separate verificano la scadenza, il fuoco e un varco che si libera al passaggio di un compagno.
+
+La prova della richiesta individuale controlla i quattro posti a Londra. In una prova separata su due brecce, il primo agente conserva la stima mentre il secondo mantiene il percorso se trova un compagno in più al varco alternativo e cambia strada se il passaggio si libera prima della ricerca.
 
 Il confronto con il 9 usa una delle due ricerche disponibili per turno. Con tre ordini attivi la terza stima può quindi arrivare al turno successivo. Il varco proposto resta disponibile agli altri agenti. La guida conserva i vertici dei due percorsi dal punto della richiesta. Aggiornare il tempo sul fondo attuale non richiede una nuova ricerca e non prolunga il confronto. Il cambio manuale ha precedenza sullo zero e lo zero sulla stima. Se manca una seconda via praticabile, il messaggio riporta la sola distanza attuale.
 

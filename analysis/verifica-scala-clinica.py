@@ -107,6 +107,7 @@ print("GL weapon timer phases=3 scales=1,2,3 pixel_mismatches=0")
 # Compare only the opaque rows, excluding the two-pixel gaps over the city.
 for notice, ages in (("esiti-percorso.bmp", (None, 4, 8, 12)), ("esiti-tempo.bmp", (0, 0, 1, 1)),
                      ("esiti-varchi.bmp", (0, 0)), ("esiti-stima.bmp", (0, 0, 1)),
+                     ("esiti-scelta.bmp", (0, 0, 1)), ("esiti-vantaggio.bmp", (0, 0, 1)), ("esiti-mirato.bmp", (0, 0, 1)),
                      ("esiti-fondo.bmp", (0, 8, 16, 0)), ("esiti-flusso.bmp", (0, 8, 16, 24))):
     reference = capture(notice, 960, 540)
     for factor in (1, 2, 3):
@@ -301,6 +302,34 @@ for slot, estimate in enumerate(("T+4%", "T-4%", "T-7%")):
     check_text(preview, 960-640+430, y, "STIMA V 0>1" if slot < 2 else "STIMA LATO", hud=True)
     check_text(preview, 960-640+502, y, estimate, hud=True)
 print("GL previews breaches=2 flanks=1 estimates=+4%,-4%,-7% scales=1,2,3 overlap=0 pixel_mismatches=0")
+
+# Manual selection frames 02. The largest eligible saving belongs to 03.
+focused = capture("esiti-scelta.bmp", 960, 540)
+saving = capture("esiti-vantaggio.bmp", 960, 540)
+for view, selected in ((focused, 1), (saving, 2)):
+    for slot in range(3):
+        y = 168+18*slot
+        before = rectangle(preview, 960, 719, y, 234, 16)
+        after = rectangle(view, 960, 719, y, 234, 16)
+        changed = {(j % 234, j // 234) for j in range(234*16)
+                   if before[4*j:4*j+4] != after[4*j:4*j+4]}
+        border = {(x, v) for x in range(6, 24) for v in range(2, 13)
+                  if x in (6, 23) or v in (2, 12)} if slot == selected else set()
+        if changed != border:
+            raise ValueError(f"Unexpected squad focus frame on slot {slot+1}")
+print("GL squad savings slot=03 time=-7% border=54 scales=1,2,3 overlap=0 pixel_mismatches=0")
+print("GL squad focus slot=02 border=54 scales=1,2,3 overlap=0 pixel_mismatches=0")
+
+# Only the requested agent receives a decision. Its row must match
+# the busy-gate result, while both surrounding estimates stay intact.
+targeted = capture("esiti-mirato.bmp", 960, 540)
+for slot in range(3):
+    clip = (960, 719, 168+18*slot, 234, 16)
+    expected = pair if slot == 1 else focused
+    if rectangle(targeted, *clip) != rectangle(expected, *clip):
+        raise ValueError(f"Unexpected targeted speed result for slot {slot+1}")
+check_text(targeted, 960-640+430, 190, "CODA 0>1", hud=True)
+print("GL targeted speed slot=02 peers=0>1 time=-4% untouched=01,03 scales=1,2,3 pixel_mismatches=0")
 
 road = capture("esiti-fondo.bmp", 960, 540)
 for slot, (status, estimate) in enumerate((("STIMA LATO", "T-7%"), ("ORA LATO", "T 0%"),
