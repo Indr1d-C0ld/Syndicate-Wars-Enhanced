@@ -93,8 +93,13 @@ static void draw_route_report(int y,int a,RouteReport report){
     int color=(state==ROUTE_QUEUED || preview)?254:(state==ROUTE_OPENING || state==ROUTE_FLANK)?142:222;
     ink(399,y,234,16,17);ink(399,y,2,16,color);
     ink(405,y+2,18,11,20);label(408,y+4,1,15,"%02d",a+1);
-    if(state==ROUTE_PREVIEW_GATE)label(430,y+4,1,color,"STIMA V %d>%d",report.peers_before,report.peers_after);
-    else if(state==ROUTE_PREVIEW_FLANK)label(430,y+4,1,color,"STIMA LATO");
+    const char *estimate=report.revised?"ORA":"STIMA";
+    if(state==ROUTE_PREVIEW_GATE){
+        int change=report.peers_after-report.peers_before;
+        label(430,y+4,1,color,"%s V",estimate);
+        label(report.revised?466:478,y+4,1,change>0?222:change<0?142:15,
+              "%d>%d",report.peers_before,report.peers_after);
+    }else if(state==ROUTE_PREVIEW_FLANK)label(430,y+4,1,color,"%s LATO",estimate);
     else if(state==ROUTE_BUSY)label(430,y+4,1,color,"CODA %d>%d",report.peers_before,report.peers_after);
     else label(430,y+4,1,color,"%s",names[state]);
     if(state==ROUTE_QUEUED){
@@ -277,37 +282,65 @@ static void arc_capture(int w,int h){
             if(frames==83){
                 // Exercise all four states beneath a medal and both monitors.
                 // Distances come from the fire and two-breach tactical tests.
-                RouteReport example[]={{ROUTE_QUEUED,0,0,env_tick,0,0,0},
-                    {ROUTE_FLANK,1168,1168,env_tick-4,-7,0,0},
-                    {ROUTE_OPENING,1452,1507,env_tick-8,4,0,0},
-                    {ROUTE_UNCHANGED,1452,1452,env_tick-12,0,0,0}};
+                RouteReport example[]={{ROUTE_QUEUED,0,0,env_tick,0,0,0,0},
+                    {ROUTE_FLANK,1168,1168,env_tick-4,-7,0,0,0},
+                    {ROUTE_OPENING,1452,1507,env_tick-8,4,0,0,0},
+                    {ROUTE_UNCHANGED,1452,1452,env_tick-12,0,0,0,0}};
                 for(int a=0;a<4;a++)draw_route_report(168+18*a,a,example[a]);
                 arc_present(w,h,0);
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
                 SDL_SaveBMP(snap,"esiti-percorso.bmp");
                 // Time comparisons on the same pair of tactical fixtures.
-                RouteReport speed[]={{ROUTE_FLANK,1168,1168,env_tick,-7,0,0},
-                    {ROUTE_DECLINED,1168,1168,env_tick,0,0,0},
-                    {ROUTE_DECLINED,1452,1507,env_tick-1,4,0,0},
-                    {ROUTE_OPENING,1507,1452,env_tick-1,-4,0,0}};
+                RouteReport speed[]={{ROUTE_FLANK,1168,1168,env_tick,-7,0,0,0},
+                    {ROUTE_DECLINED,1168,1168,env_tick,0,0,0,0},
+                    {ROUTE_DECLINED,1452,1507,env_tick-1,4,0,0,0},
+                    {ROUTE_OPENING,1507,1452,env_tick-1,-4,0,0,0}};
                 for(int a=0;a<4;a++)draw_route_report(168+18*a,a,speed[a]);
                 arc_present(w,h,0);
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
                 SDL_SaveBMP(snap,"esiti-tempo.bmp");
                 // Two agents already split across the openings.
-                RouteReport pair[]={{ROUTE_DECLINED,1452,1507,env_tick,4,0,0},
-                    {ROUTE_BUSY,1507,1452,env_tick,-4,0,1}};
+                RouteReport pair[]={{ROUTE_DECLINED,1452,1507,env_tick,4,0,0,0},
+                    {ROUTE_BUSY,1507,1452,env_tick,-4,0,1,0}};
                 for(int a=0;a<2;a++)draw_route_report(168+18*a,a,pair[a]);
                 arc_present(w,h,0);
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
                 SDL_SaveBMP(snap,"esiti-varchi.bmp");
-                RouteReport forecast[]={{ROUTE_PREVIEW_GATE,1452,1507,env_tick,4,0,1},
-                    {ROUTE_PREVIEW_GATE,1507,1452,env_tick,-4,0,1},
-                    {ROUTE_PREVIEW_FLANK,1168,1168,env_tick-1,-7,0,0}};
+                RouteReport forecast[]={{ROUTE_PREVIEW_GATE,1452,1507,env_tick,4,0,1,0},
+                    {ROUTE_PREVIEW_GATE,1507,1452,env_tick,-4,0,1,0},
+                    {ROUTE_PREVIEW_FLANK,1168,1168,env_tick-1,-7,0,0,0}};
                 for(int a=0;a<3;a++)draw_route_report(168+18*a,a,forecast[a]);
                 arc_present(w,h,0);
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
                 SDL_SaveBMP(snap,"esiti-stima.bmp");
+                // Three instants of the same two-flank comparison. The
+                // terrain fixtures and percentages are checked in test-navigation.
+                RouteReport road=forecast[2];
+                for(int i=0;i<3;i++){
+                    road.tick=env_tick-8*i;
+                    road.time_pct=7*(i-1);
+                    road.revised=i!=0;
+                    draw_route_report(168+18*i,2,road);
+                }
+                forecast[0].revised=1;
+                forecast[0].time_pct=0;
+                draw_route_report(222,0,forecast[0]);
+                arc_present(w,h,0);
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
+                SDL_SaveBMP(snap,"esiti-fondo.bmp");
+                // Same second agent, same savings. A teammate clears
+                // the other breach, then a different one joins our side.
+                RouteReport traffic=forecast[1];
+                for(int i=0;i<4;i++){
+                    traffic.tick=env_tick-8*i;
+                    traffic.peers_before=i==2;
+                    traffic.peers_after=i==0?1:i==3?3:0;
+                    traffic.revised=i!=0;
+                    draw_route_report(168+18*i,1,traffic);
+                }
+                arc_present(w,h,0);
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
+                SDL_SaveBMP(snap,"esiti-flusso.bmp");
             }
             if(frames>=150 && arc_person(0)){
                 struct Thing *t=arc_person(0);

@@ -45,7 +45,16 @@ details{margin:12px 0}video,img{width:100%;display:block;image-rendering:pixelat
 <img loading="lazy" src="dossier-triage-confronto.png" alt="Tre proposte individuali per passo e danno entro lo stesso limite di spesa"></details>
 <details><summary>Innesti / Riservare crediti per la missione</summary>
 <p>Dal limite di 1.500 crediti premi due volte <kbd>−</kbd>. Con 900 crediti puoi scegliere una seduta per 01 o 03, oppure curare le braccia di 02 per 600 crediti. La riserva minima sale a 3.600. Usa <kbd>B</kbd> per ripristinare il limite iniziale.</p>
-<img loading="lazy" src="dossier-triage-riserva.png" alt="Tre proposte, limite di 900 crediti e riserva minima di 3.600"></details>
+<img loading="lazy" src="dossier-triage-riserva.png" alt="Tre proposte, limite di 900 crediti e riserva minima di 3.600">
+<p>Con 900 crediti il primo e il terzo agente recuperano sei punti di passo ciascuno se scegli la rispettiva cura. Al primo resta una penalità del 12%, al terzo nessuna. La barra distingue recupero in ciano e perdita residua in arancione.</p>
+<p>Abbassa il limite a 600. Il terzo agente ha bisogno di fisioterapia e la casella indica la soglia per riaprire la proposta.</p>
+<img loading="lazy" src="dossier-triage-soglia.png" alt="La fisioterapia del terzo agente richiede 900 crediti. Il primo può curare un grado alle gambe per 600"></details>
+<details><summary>Innesti / Azzerare una penalità al minor costo</summary>
+<p>Nel confronto premi <kbd>9</kbd> o fai clic su <b>OBIETTIVO MAX</b>. Con un limite di 1.500 crediti <kbd>5</kbd> propone l’agente 03, che torna al passo normale per 900 crediti. Per curare le braccia del secondo agente il limite dovrebbe salire di 300. Premi ancora <kbd>9</kbd> per valutare anche i recuperi parziali.</p>
+<img loading="lazy" src="dossier-triage-zero.png" alt="Passo ripristinabile per il terzo agente, spesa e crediti mancanti per gli altri due"></details>
+<details><summary>Innesti / Curare subito o aspettare la vittoria</summary>
+<p>Dal confronto premi <kbd>V</kbd> per stimare il costo di azzerare le penalità al passo e al danno dopo una vittoria senza nuove ferite. Con 1.500 crediti il primo agente ha bisogno di un veterano di Supporto per rientrare nel budget. Al terzo basta il recupero normale. Torna alle proposte con <kbd>V</kbd> per ritrovare lo stesso limite.</p>
+<img loading="lazy" src="dossier-triage-attesa.png" alt="Tre costi per ogni penalità, con barre della spesa residua e zero crediti in ciano per il recupero naturale"></details>
 <details><summary>Innesti / Cure della squadra dopo una vittoria</summary>
 <p>Premi <kbd>7</kbd> nel triage. Senza nuove ferite, dopo una vittoria normale restano 5.100 crediti di cure. Con un veterano di Supporto schierato e sopravvissuto ne restano 1.800. Le barre confrontano la spesa residua con quella di oggi per ogni agente. La stima tiene fermi i fondi e presuppone che tu aspetti prima di pagare.</p>
 <img loading="lazy" src="dossier-triage-vittoria.png" alt="Dopo una vittoria mancano 600 crediti oppure ne avanzano 2.700 con il veterano"></details>
@@ -82,12 +91,16 @@ details{margin:12px 0}video,img{width:100%;display:block;image-rendering:pixelat
 <img loading="lazy" src="dossier-esiti-percorso.png" alt="Quattro stati della ricerca di un percorso alternativo, con distanze e variazioni del tempo stimato"></details>
 <details><summary>Percorsi / Confronto prima del cambio</summary>
 <p>Premi <kbd>Ctrl + Maiusc + 9</kbd> nella guida singola o di squadra. Gli agenti restano sul percorso attuale. STIMA V confronta due varchi e conta i compagni diretti a ciascuno. STIMA LATO mostra il costo di passare dal lato opposto di un ostacolo.</p>
-<img loading="lazy" src="dossier-esiti-stima.png" alt="Tre percorsi a confronto, con tempo e distanza. L’agente 02 risparmierebbe il 4% ma si unirebbe al primo alla breccia"></details>
+<img loading="lazy" src="dossier-esiti-stima.png" alt="Tre percorsi a confronto, con tempo e distanza. L’agente 02 risparmierebbe il 4% ma si unirebbe al primo alla breccia">
+<p>Guarda le tre letture del 02. In arancione il varco alternativo è più affollato, in bianco i due conteggi sono pari, in ciano ci sono meno compagni sulla seconda via. Il risparmio di tempo a strada libera rimane del 4%.</p>
+<img loading="lazy" src="dossier-esiti-flusso.png" alt="Tre istanti della stessa anteprima del 02 mentre i compagni attraversano o cambiano varco"></details>
 <details><summary>Percorsi / Anteprima della seconda via</summary>
 <p>Attiva la guida singola con <kbd>Maiusc + F7</kbd> e chiedi una stima con <kbd>Ctrl + Maiusc + 9</kbd>. I punti avorio mostrano la via alternativa. L’agente continua a seguire le frecce ciano finché non cambi ordine.</p>
 <img loading="lazy" src="percorso-stima.png" alt="Due vie verso la stessa meta nella prova di Londra">
-<p>L’anello ambra avverte delle macerie sul tratto successivo. I dischi pieni indicano i punti che rallentano il passo. Dopo un crollo premi di nuovo <kbd>Ctrl + Maiusc + 9</kbd> per aggiornare anche il tempo previsto.</p>
-<img loading="lazy" src="percorso-stima-macerie.png" alt="Anello e dischi ambra sulla via alternativa dopo un crollo"></details>
+<p>L’anello ambra avverte delle macerie sul tratto successivo. I dischi pieni indicano i punti che rallentano il passo. Il tempo previsto segue le condizioni delle due strade.</p>
+<img loading="lazy" src="percorso-stima-macerie.png" alt="Anello e dischi ambra sulla via alternativa dopo un crollo">
+<p>Tre letture successive per il 03. Con le macerie sulla strada attuale il cambio conviene. A strade libere i tempi si equivalgono. Con le macerie sulla seconda via conviene restare sulla prima. ORA segnala che il tempo differisce dalla prima stima.</p>
+<img loading="lazy" src="dossier-esiti-fondo.png" alt="Tre istanti dello stesso confronto. T meno 7%, parità e T più 7%"></details>
 <details><summary>Percorsi / Cambiare solo se conviene</summary>
 <p>Premi <kbd>Ctrl + Maiusc + 0</kbd> per confrontare i tempi di un agente o della squadra, secondo la guida attiva. Il primo e il quarto cambiano tragitto. Quando leggi SCARTATA, la seconda distanza e il tempo si riferiscono alla proposta che l’agente ha rifiutato.</p>
 <img loading="lazy" src="dossier-esiti-tempo.png" alt="Due cambi di percorso più rapidi e due alternative scartate, una a pari tempo e una più lenta"></details>

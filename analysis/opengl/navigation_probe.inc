@@ -166,6 +166,11 @@ static void draw_drill(void){
 // actually sent to the GPU, even if the current pass skipped preparation.
 static void report_guide(void){
     if(!guide_demo || (frames!=60 && frames!=120 && frames!=180))return;
+    if(sketch_demo.sketch.next && frames<=120){
+        RouteReport view=preview_timing(&sketch_demo);
+        fprintf(stderr,"GL preview-time frame=%d initial=%d current=%d revised=%d\n",
+            frames,sketch_demo.report.time_pct,view.time_pct,view.revised);
+    }
     if(guide_squad_demo){
         if(frames==60){
             for(int i=0;i<4;i++)fprintf(stderr,"GL guide slot=%d actor=%d\n",i+1,guide_probe.actor[i]);
@@ -280,7 +285,7 @@ static void stage_navigation(void){
         if(guide_squad_demo && local_player_no<PLAYERS_LIMIT)check_squad_keys(demo,ids);
         // Plot a second approach around the same sector centre. Keep the
         // four real drill paths untouched and release the overlay at 120.
-        sketch_demo=(Route){0};
+        sketch_demo=(RouteReceipt){0};
         int rough=guide_demo && !strcmp(getenv("SWFX_GUIDE_TEST"),"preview-rubble");
         if(rough || (guide_demo && !strcmp(getenv("SWFX_GUIDE_TEST"),"preview"))){
             NavPoint here=start[3];
@@ -290,11 +295,14 @@ static void stage_navigation(void){
                 if(avoid.side)break;
                 here=demo[3].path[j];
             }
-            sketch_demo=(Route){.prior=start[3],.focus=centre,.sector=demo[3].sector};
-            if(avoid.side)search_path(things+ids[3],demo[3].goal,&sketch_demo,0,&avoid);
+            Route candidate={.prior=start[3],.focus=centre,.sector=demo[3].sector};
+            if(avoid.side && search_path(things+ids[3],demo[3].goal,&candidate,0,&avoid)){
+                preview_paths(&sketch_demo,demo+3,&candidate);
+                sketch_demo.report.time_pct=preview_timing(&sketch_demo).time_pct;
+            }
             // Change the road under the preview after the search.
             GuideMark marks[GUIDE_LIMIT];
-            if(rough && guide_marks(&sketch_demo,start[3],marks)>8){
+            if(rough && guide_marks(&sketch_demo.sketch,start[3],marks)>8){
                 int k=city_index(marks[8].pos.x,marks[8].pos.z);
                 if(k && !street[k].rubble){
                     preview_patch=k;

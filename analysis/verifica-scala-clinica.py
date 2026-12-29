@@ -106,7 +106,8 @@ print("GL weapon timer phases=3 scales=1,2,3 pixel_mismatches=0")
 # Four tactical outcomes below the timer, implant and weapon panels.
 # Compare only the opaque rows, excluding the two-pixel gaps over the city.
 for notice, ages in (("esiti-percorso.bmp", (None, 4, 8, 12)), ("esiti-tempo.bmp", (0, 0, 1, 1)),
-                     ("esiti-varchi.bmp", (0, 0)), ("esiti-stima.bmp", (0, 0, 1))):
+                     ("esiti-varchi.bmp", (0, 0)), ("esiti-stima.bmp", (0, 0, 1)),
+                     ("esiti-fondo.bmp", (0, 8, 16, 0)), ("esiti-flusso.bmp", (0, 8, 16, 24))):
     reference = capture(notice, 960, 540)
     for factor in (1, 2, 3):
         width, height = (960, 540) if factor == 1 else (640*factor, 360*factor)
@@ -254,14 +255,16 @@ digits = ((62, 81, 73, 69, 62), (0, 66, 127, 64, 0), (98, 81, 73, 73, 70),
           (62, 65, 65, 65, 34), (126, 9, 9, 9, 126), (127, 9, 25, 41, 70),
           (62, 65, 65, 65, 62), (127, 65, 65, 34, 28), (0, 65, 34, 20, 8),
           (65, 65, 127, 65, 65), (127, 2, 12, 2, 127), (127, 64, 64, 64, 64),
-          (31, 32, 64, 32, 31))
+          (31, 32, 64, 32, 31), (127, 4, 8, 16, 127), (127, 73, 73, 73, 65),
+          (63, 64, 64, 64, 63), (127, 9, 9, 9, 6),
+          (97, 81, 73, 69, 67), (127, 73, 73, 73, 54), (99, 20, 8, 20, 99))
 
 
 def check_text(frame, x, y, expected, *, hud=False, threshold=90):
     for offset, ch in enumerate(expected):
         # GL captures store the HUD top down, native menu surfaces bottom up.
         tile = rectangle(frame, 960 if hud else 640, x+offset*6, y if hud else 360-y-7, 5, 7)
-        glyph = digits["0123456789-+ T%SCAROD>IMLV".index(ch)]
+        glyph = digits["0123456789-+ T%SCAROD>IMLVNEUPZBX".index(ch)]
         for i in range(35):
             lit = max(tile[4*i:4*i+3]) > threshold
             bit = i//5 if hud else 6-i//5
@@ -299,6 +302,39 @@ for slot, estimate in enumerate(("T+4%", "T-4%", "T-7%")):
     check_text(preview, 960-640+502, y, estimate, hud=True)
 print("GL previews breaches=2 flanks=1 estimates=+4%,-4%,-7% scales=1,2,3 overlap=0 pixel_mismatches=0")
 
+road = capture("esiti-fondo.bmp", 960, 540)
+for slot, (status, estimate) in enumerate((("STIMA LATO", "T-7%"), ("ORA LATO", "T 0%"),
+                                          ("ORA LATO", "T+7%"), ("ORA V 0>1", "T 0%"))):
+    y = 172+18*slot
+    check_text(road, 960-640+408, y, "03" if slot < 3 else "01", hud=True)
+    check_text(road, 960-640+430, y, status.ljust(11), hud=True)
+    check_text(road, 960-640+502, y, estimate, hud=True)
+    if slot < 3:
+        check_text(road, 960-640+540, y, " 1168 >  1168", hud=True)
+print("GL live previews agent=03 times=-7%,0%,+7% units=1168 breach=0>1 scales=1,2,3 pixel_mismatches=0")
+
+
+def text_colours(frame, x, y, width):
+    area = rectangle(frame, 960, 960-640+x, y, width, 7)
+    return {area[k:k+3] for k in range(0, len(area), 4) if max(area[k:k+3]) > 90}
+
+
+# The opening can be quicker on paper but have more agents headed for it.
+traffic = capture("esiti-flusso.bmp", 960, 540)
+colours = [text_colours(road, 502, 172+18*i, 24) for i in range(3)]
+if not all(len(c) == 1 for c in colours) or len(set.union(*colours)) != 3:
+    raise ValueError("Missing or repeated travel time colours")
+for slot, (counts, hue) in enumerate((("0>1", 2), ("0>0", 1), ("1>0", 0), ("0>3", 2))):
+    y = 172+18*slot
+    status = "ORA V " if slot else "STIMA V "
+    check_text(traffic, 960-640+408, y, "02", hud=True)
+    check_text(traffic, 960-640+430, y, (status+counts).ljust(11), hud=True)
+    check_text(traffic, 960-640+502, y, "T-4%", hud=True)
+    check_text(traffic, 960-640+540, y, " 1507 >  1452", hud=True)
+    if (text_colours(traffic, 430+6*len(status), y, 18) != colours[hue] or
+            text_colours(traffic, 502, y, 24) != colours[0]):
+        raise ValueError(f"Incorrect traffic or time colour in row {slot+1}")
+print("GL live gates agent=02 peers=0>1,0>0,1>0,0>3 time=-4% hues=3 scales=1,2,3 pixel_mismatches=0")
 
 reference = None
 for width, height in ((960, 540), (1280, 720), (1920, 1080)):
@@ -354,13 +390,29 @@ print("GL triage offers=4 modes=3 cap=1500 overflow=0 pixel_mismatches=0")
 
 
 def check_team_options(frame, options):
+    # Read each swatch from the legend, independently of the bars.
+    def swatch(x):
+        area = rectangle(frame, 640, x, 360-273-7, 42, 7)
+        colours = {area[k:k+4] for k in range(0, len(area), 4) if max(area[k:k+3]) > 180}
+        if len(colours) != 1:
+            raise ValueError(f"Bad penalty legend at {x}")
+        return colours.pop()
+    restored, remaining = swatch(442), swatch(516)
+    if restored == remaining:
+        raise ValueError("Identical recovery and penalty colours")
+    losses = {(0, 0): 18, (1, 1): 6, (2, 0): 6}
     for a in range(4):
         for i in range(2):
             x, y = 146+242*i, 104+40*a
-            bar = rectangle(frame, 640, x+12, 360-y-27, 212, 4)
+            bar = rectangle(frame, 640, x+12, 360-y-27, 126, 4)
             if (a, i) not in options:
                 if len(set(memoryview(bar).cast("I"))) != 1:
                     raise ValueError(f"Unexpected benefit bar in slot {a+1}, column {i+1}")
+                if (a, i) in losses:
+                    check_text(frame, x+12, y+14, "MINIMO 900 CR", threshold=180)
+                    check_text(frame, x+156, y+14, " -6%", threshold=180)
+                else:
+                    check_text(frame, x+12, y+14, "NESSUNA PENALITA")
                 continue
             gain, local, sessions, price = options[a, i]
             # Violet focus reaches 134. All three text colours reach at least 243.
@@ -368,9 +420,15 @@ def check_team_options(frame, options):
             check_text(frame, x+96, y+8, str(local), threshold=180)
             check_text(frame, x+162, y+8, str(sessions), threshold=180)
             check_text(frame, x+182, y+8, f"{price:4}", threshold=180)
-            length = 212*gain//(6 if i else 18)
-            if any((max(bar[j*4:j*4+3]) > 90) != (j % 212 < length) for j in range(848)):
-                raise ValueError(f"Bad benefit bar in slot {a+1}, column {i+1}")
+            loss = losses[a, i]
+            check_text(frame, x+156, y+21, f"{-loss:3}% > {gain-loss:3}%", threshold=180)
+            unit = 21 if i else 7
+            expected = restored * (unit*gain) + remaining * (unit*(loss-gain))
+            for start in range(0, len(bar), 126*4):
+                row = bar[start:start+126*4]
+                if not row.startswith(expected) or any(
+                        max(row[k:k+3]) > 90 for k in range(len(expected), len(row), 4)):
+                    raise ValueError(f"Bad penalty bar in slot {a+1}, column {i+1}")
 
 
 # A 1,500 credit limit still leaves patient 03 an affordable option even
@@ -378,10 +436,28 @@ def check_team_options(frame, options):
 reference = {}
 options = {(0, 0): (8, 1, 1, 1500), (1, 1): (4, 2, 0, 1200), (2, 0): (6, 0, 1, 900)}
 limited = {(0, 0): (6, 0, 1, 900), (1, 1): (2, 1, 0, 600), (2, 0): (6, 0, 1, 900)}
+minimum = {(0, 0): (2, 1, 0, 600), (1, 1): (2, 1, 0, 600)}
 for width, height in ((960, 540), (1280, 720), (1920, 1080)):
     initial = capture("triage-confronto.bmp", width, height, native=True)
+    zero = capture("triage-zero.bmp", width, height, native=True)
+    board = rectangle(zero, 640, 0, 0, 640, 318)
+    if "zero" in reference and reference["zero"] != board:
+        raise ValueError(f"Zero penalty quotes changed at {width}x{height}")
+    reference["zero"] = board
+    check_text(initial, 26, 334, "9  OBIETTIVO MAX", threshold=180)
+    check_text(zero, 26, 334, "9  OBIETTIVO ZERO", threshold=180)
+    check_text(zero, 326, 312, "NESSUNA PROPOSTA")
+    check_text(zero, 100, 312, "03")
+    check_text(zero, 136, 312, "+6%")
+    check_text(zero, 194, 312, " 900")
+    for x, y, cost in ((146, 104, 3600), (388, 144, 1800)):
+        check_text(zero, x+12, y+8, f"PER ZERO {cost:4} CR", threshold=180)
+        check_text(zero, x+12, y+21, f"MANCANO {cost-1500:4} CR", threshold=180)
+    if rectangle(initial, 640, 146, 140, 236, 36) != rectangle(zero, 640, 146, 140, 236, 36):
+        raise ValueError("Switching objectives changed an already complete treatment")
     reduced = capture("triage-riserva.bmp", width, height, native=True)
-    for frame, limit, choices in ((initial, 1500, options), (reduced, 900, limited)):
+    threshold = capture("triage-soglia.bmp", width, height, native=True)
+    for frame, limit, choices in ((initial, 1500, options), (reduced, 900, limited), (threshold, 600, minimum)):
         board = rectangle(frame, 640, 0, 0, 640, 318)
         if limit in reference and reference[limit] != board:
             raise ValueError(f"Triage choices changed at {width}x{height}, cap {limit}")
@@ -405,3 +481,54 @@ for width, height in ((960, 540), (1280, 720), (1920, 1080)):
             raise ValueError(f"Unexpected control state at {x} in {width}x{height}")
 print("GL triage choices=8 enabled=3 modes=3 cap=1500 pixel_mismatches=0")
 print("GL triage limits=1500,900 reserves=3000,3600 controls=3 modes=3 pixel_mismatches=0")
+print("GL triage penalties=8 caps=1500,900,600 minimum=900 colours=2 modes=3 pixel_mismatches=0")
+print("GL triage zero=03 cost=900 shortfalls=2100,300 modes=3 pixel_mismatches=0")
+
+
+def check_waiting(frame):
+    # Read the three colours from the key. Test the quoted figure and
+    # every row of its bar independently, including zero-cost recovery.
+    colours = []
+    for x in (24, 158, 302):
+        key = rectangle(frame, 640, x, 360-288-7, 42, 7)
+        bright = {key[k:k+4] for k in range(0, len(key), 4) if max(key[k:k+3]) > 180}
+        if len(bright) != 1:
+            raise ValueError(f"Bad waiting legend at {x}")
+        colours.append(bright.pop())
+    if len(set(colours)) != 3:
+        raise ValueError("Repeated waiting legend colour")
+    check_text(frame, 320, 274, "1500 CR")
+    check_text(frame, 412, 334, "V  PROPOSTE", threshold=180)
+    prices = {(0, 0): (3600, 2100, 600), (1, 1): (1800, 1200, 600), (2, 0): (900, 0, 0)}
+    for a in range(4):
+        for i in range(2):
+            x, y = 154+242*i, 104+40*a
+            if (a, i) not in prices:
+                check_text(frame, x+4, y+14, "NESSUNA PENALITA")
+                continue
+            row = prices[a, i]
+            for j, cost in enumerate(row):
+                left = x+76*j
+                check_text(frame, left, y+8, f"{cost:4} CR")
+                colour = colours[2 if not cost else 1 if cost > 1500 else 0]
+                text = rectangle(frame, 640, left, 360-y-15, 42, 7)
+                if {text[k:k+4] for k in range(0, len(text), 4) if max(text[k:k+3]) > 180} != {colour}:
+                    raise ValueError(f"Bad price colour at {left}, {y}")
+                bar = rectangle(frame, 640, left, 360-y-27, 66, 4)
+                fill = colour * (66*cost//row[0])
+                for start in range(0, len(bar), 66*4):
+                    strip = bar[start:start+66*4]
+                    if not strip.startswith(fill) or any(
+                            max(strip[k:k+3]) > 90 for k in range(len(fill), len(strip), 4)):
+                        raise ValueError(f"Bad waiting bar at {left}, {y}")
+
+
+reference = None
+for width, height in ((960, 540), (1280, 720), (1920, 1080)):
+    wait = capture("triage-attesa.bmp", width, height, native=True)
+    board = rectangle(wait, 640, 0, 0, 640, 318)
+    if reference is not None and reference != board:
+        raise ValueError(f"Waiting prices changed at {width}x{height}")
+    reference = board
+    check_waiting(wait)
+print("GL triage wait=9 prices=3600,2100,600/1800,1200,600/900,0,0 colours=3 modes=3 pixel_mismatches=0")

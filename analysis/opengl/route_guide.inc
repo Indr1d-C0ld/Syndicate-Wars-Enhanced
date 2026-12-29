@@ -23,7 +23,7 @@ static int sketch_clear(struct Thing *t,const Route *sketch){
 }
 // A slot may be occupied by another agent or receive a new order during
 // the display interval. Only show a result while its route is still live.
-static int guide_report(int a,RouteReport *out){
+static int guide_status(int a,RouteReport *out){
     if(!guide_enabled || (guide_enabled==GUIDE_SINGLE && controlled_agent()!=a))return 0;
     struct Thing *t=arc_person(a);
     const Route *r=guided_order(t);
@@ -36,9 +36,29 @@ static int guide_report(int a,RouteReport *out){
     if(note->route!=r || note->uid!=r->uid || note->until!=r->until ||
        env_tick-note->report.tick>=REPORT_TURNS || nav_dist(note->goal,r->goal)>=1 ||
        fire_ahead(nav_pos(t),r))return 0;
+    if(note->report.state==ROUTE_PREVIEW_GATE){
+        // The current crossing must still be ahead. Check the proposed
+        // crossing from its original start, not from the moving walker.
+        int from=pending_portal(t,r);
+        int to=portal_from(t,&note->sketch,note->sketch.prior);
+        if(!from || from!=note->original.portal || !to || to==from)return 0;
+    }
     if((note->report.state==ROUTE_PREVIEW_FLANK || note->report.state==ROUTE_PREVIEW_GATE) &&
-       !sketch_clear(t,&note->sketch))return 0;
+       (!sketch_clear(t,&note->sketch) || !sketch_clear(t,&note->original)))return 0;
     *out=note->report;
+    return 1;
+}
+static int guide_report(int a,RouteReport *out){
+    if(!guide_status(a,out))return 0;
+    // A decision already taken keeps the estimate that led to it.
+    if(out->state==ROUTE_PREVIEW_FLANK || out->state==ROUTE_PREVIEW_GATE)
+        *out=preview_timing(guide_reports+a);
+    if(out->state==ROUTE_PREVIEW_GATE){
+        const RouteReceipt *note=guide_reports+a;
+        gate_counts(arc_person(a),note->original.portal,note->sketch.portal,out);
+        out->revised|=out->peers_before!=note->report.peers_before ||
+                      out->peers_after!=note->report.peers_after;
+    }
     return 1;
 }
 static int guide_request(int a,int repeat,int kind){
@@ -224,7 +244,7 @@ static void guide_layout(struct ShEnginePoint p[4],int mask,int radius,int width
 }
 // Only set by the hidden four-sector drill.
 static const Route *guide_demo;
-static Route sketch_demo;
+static RouteReceipt sketch_demo;
 static const int *guide_ids;
 static int guide_squad_demo,guide_cluster_demo;
 static struct {int mask,visible,rough,approach,actor[4],radius,pairs,overlap;} guide_probe;
@@ -256,10 +276,10 @@ static int collect_guides(GuideLine lines[4],int squad){
     return mask;
 }
 static const Route *guide_sketch(void){
-    if(guide_demo)return sketch_demo.next && frames<=120?&sketch_demo:NULL;
+    if(guide_demo)return sketch_demo.sketch.next && frames<=120?&sketch_demo.sketch:NULL;
     int a=controlled_agent();
     RouteReport note;
-    if(a<0 || a>=4 || !guide_report(a,&note) ||
+    if(a<0 || a>=4 || !guide_status(a,&note) ||
        (note.state!=ROUTE_PREVIEW_FLANK && note.state!=ROUTE_PREVIEW_GATE))return NULL;
     return &guide_reports[a].sketch;
 }

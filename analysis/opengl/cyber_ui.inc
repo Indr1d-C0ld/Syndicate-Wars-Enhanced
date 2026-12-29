@@ -176,10 +176,10 @@ static CareRemainder team_care_estimate(int a,int rest){
 static int team_care_cost(int a){return team_care_estimate(a,0).cost;}
 enum { TEAM_INJURIES, TEAM_RECOVERY, TEAM_OPTIONS };
 // Only the comparison has a temporary limit. Browsing never edits the draft.
-static int team_page,team_focus,team_limit;
+static int team_page,team_focus,team_limit,team_zero,team_wait;
 static void team_show(int page){
     team_page=team_page==page?TEAM_INJURIES:page;
-    team_focus=team_limit=0;
+    team_focus=team_limit=team_zero=team_wait=0;
 }
 static int team_care_available(void){
     return arc_active() && ingame.DisplayMode==DpM_PURPLEMNU && screentype==SCRT_CRYO;
@@ -216,6 +216,19 @@ static long team_budget(void){
     int limit=team_ceiling();
     return limit?SDL_min(ingame.Credits,limit):ingame.Credits;
 }
+// Removing the entire penalty requires all local grades. Only stride
+// depends on general wounds, so damage quotes never include physio.
+static CareRemainder team_after_rest(int a,int damage,int rest){
+    CarePlan p=care_start(a,damage?MODGRP_ARMS:MODGRP_LEGS);
+    if(damage)p.left=0;
+    return care_after_win(p,0,rest);
+}
+static int team_zero_price(int a,int damage){return team_after_rest(a,damage,0).cost;}
+static CareChoice team_quote(int a,int damage,long budget){
+    if(team_page==TEAM_OPTIONS && team_zero && team_zero_price(a,damage)>budget)
+        return (CareChoice){0};
+    return care_best_for(a,damage?MODGRP_ARMS:MODGRP_LEGS,damage,budget);
+}
 // Walk each patient's useful prices from high to low. One credit below a
 // winning quote forces the next cheaper choice, skipping dominated mixes.
 // The two largest distinct prices below the current budget tell us which
@@ -230,7 +243,7 @@ static int team_limit_step(int direction){
     for(int a=0;a<4;a++)if(arc_roster(a))for(int i=0;i<2;i++){
         long price=top;
         while(price>0){
-            int cost=care_best_for(a,i?MODGRP_ARMS:MODGRP_LEGS,i,price).cost;
+            int cost=team_quote(a,i,price).cost;
             if(!cost)break;
             if(cost>budget){
                 if(!higher || cost<higher)higher=cost;
@@ -247,12 +260,15 @@ static int team_limit_step(int direction){
 static TeamGoal team_offer(int damage,int slot){
     int z=damage?MODGRP_ARMS:MODGRP_LEGS;
     TeamGoal best={-1,z,{0}};
-    if(!clinic_board || team_page==TEAM_RECOVERY || !team_care_available() ||
+    if(!clinic_board || team_wait || team_page==TEAM_RECOVERY || !team_care_available() ||
        (clinic_confirm==PLAN_OP && !care_editable()))return best;
     long budget=team_budget();
     for(int a=0;a<4;a++)if((slot<0 || slot==a) && arc_roster(a)){
-        CareChoice pick=care_best_for(a,z,damage,budget);
-        if(care_better(pick,best.choice))best=(TeamGoal){a,z,pick};
+        CareChoice pick=team_quote(a,damage,budget);
+        if(!pick.gain)continue;
+        int by_price=team_page==TEAM_OPTIONS && team_zero && best.agent>=0 && pick.cost!=best.choice.cost;
+        if(by_price?pick.cost<best.choice.cost:care_better(pick,best.choice))
+            best=(TeamGoal){a,z,pick};
     }
     return best;
 }
@@ -273,6 +289,8 @@ static void team_slot(int a){
 }
 static const int team_directions[]={-1,1,0};
 static const SDL_Rect team_limits[]={{76,266,30,20},{110,266,30,20},{144,266,102,20}};
+static const SDL_Rect team_objective={16,328,132,20};
+static const SDL_Rect team_wait_button={402,328,94,20};
 static const SDL_Rect team_compare={504,328,120,20};
 static SDL_Rect team_option(int a,int damage){
     return (SDL_Rect){146+242*damage,104+40*a,236,36};
@@ -289,6 +307,11 @@ static void team_care_click(int button,SDL_Point mouse){
     if(SDL_PointInRect(&mouse,&team_back)){team_care_toggle();return;}
     if(SDL_PointInRect(&mouse,&team_preview)){team_show(TEAM_RECOVERY);return;}
     if(SDL_PointInRect(&mouse,&team_compare)){team_show(TEAM_OPTIONS);return;}
+    if(team_page==TEAM_OPTIONS){
+        if(SDL_PointInRect(&mouse,&team_wait_button)){team_wait=!team_wait;return;}
+        if(team_wait)return;
+        if(SDL_PointInRect(&mouse,&team_objective)){team_zero=!team_zero;return;}
+    }
     if(team_page!=TEAM_RECOVERY)for(int i=0;i<2;i++)if(SDL_PointInRect(&mouse,team_goals+i)){
         team_apply(team_goal(i));return;
     }
@@ -308,22 +331,66 @@ static void team_care_click(int button,SDL_Point mouse){
         if(SDL_PointInRect(&mouse,&r)){team_care_choose(a,z);return;}
     }
 }
+// Injury modifiers only. Powered implants, weapons and career bonuses
+// depend on the mission and are deliberately outside this comparison.
+typedef struct {int before,after,minimum;} TeamPenalty;
+static TeamPenalty team_penalty(int a,int damage,CareChoice pick){
+    int local=trauma_penalty(a,damage?MODGRP_ARMS:MODGRP_LEGS);
+    int general=damage?0:stride_penalty(a);
+    int minimum=local?care_price(1,0):general?care_price(0,1):0;
+    return (TeamPenalty){local+general,local+general-pick.gain,minimum};
+}
+// Preview the untreated injury after one win. Never apply the draft to
+// this projection. Each column prices just one attribute of one patient.
+static void draw_team_wait(int a){
+    for(int i=0;i<2;i++){
+        SDL_Rect r=team_option(a,i);
+        int cost=team_zero_price(a,i);
+        ink(r.x,r.y,r.w,r.h,cost?20:33);
+        if(!cost){label(r.x+12,r.y+14,1,45,"NESSUNA PENALITA");continue;}
+        for(int rest=0;rest<3;rest++){
+            int x=r.x+8+76*rest;
+            int price=team_after_rest(a,i,rest).cost;
+            int color=!price?142:price<=team_budget()?15:222;
+            label(x,r.y+8,1,color,"%4d CR",price);
+            ink(x,r.y+23,66,4,37);
+            ink(x,r.y+23,66*price/cost,4,color);
+        }
+    }
+}
 static void draw_team_options(int a){
     for(int i=0;i<2;i++){
         SDL_Rect r=team_option(a,i);
         CareChoice pick=team_offer(i,a).choice;
+        TeamPenalty loss=team_penalty(a,i,pick);
         int x=r.x,y=r.y,focus=i==team_focus;
         ink(x,y,r.w,r.h,!pick.gain?33:focus?166:20);
         if(!pick.gain){
-            label(x+12,y+14,1,45,"NESSUNA PROPOSTA");
+            if(!loss.before)label(x+12,y+14,1,45,"NESSUNA PENALITA");
+            else if(clinic_confirm==PLAN_OP && !care_editable())
+                label(x+12,y+14,1,45,"PIANO CAMBIATO");
+            else if(team_zero){
+                int cost=team_zero_price(a,i);
+                label(x+12,y+8,1,254,"PER ZERO %4d CR",cost);
+                label(x+12,y+21,1,222,"MANCANO %4ld CR",cost-SDL_max(0L,team_budget()));
+                label(x+156,y+14,1,222,"%3d%%", -loss.before);
+            }else{
+                label(x+12,y+14,1,254,"MINIMO %d CR",loss.minimum);
+                label(x+156,y+14,1,222,"%3d%%", -loss.before);
+            }
             continue;
         }
         edge(x,y,r.w,r.h,focus?174:43);
         label(x+12,y+8,1,142,"+%d%%",pick.gain);
         label(x+60,y+8,1,15,"GRADI %d    FISIO %d",pick.local,pick.physio);
         label(x+182,y+8,1,254,"%4d CR",pick.cost);
-        ink(x+12,y+23,212,4,37);
-        ink(x+12,y+23,SDL_min(212,212*pick.gain/(i?6:18)),4,142);
+        // 126 divides evenly into both 18 stride and 6 damage points.
+        int unit=i?21:7;
+        ink(x+12,y+23,126,4,37);
+        ink(x+12,y+23,unit*pick.gain,4,142);
+        ink(x+12+unit*pick.gain,y+23,unit*loss.after,4,222);
+        label(x+156,y+21,1,15,"%3d%% >", -loss.before);
+        label(x+198,y+21,1,loss.after?222:142,"%3d%%", -loss.after);
     }
 }
 static void draw_team_care(void){
@@ -342,8 +409,18 @@ static void draw_team_care(void){
     label(541,58,1,15,"D  INDIETRO");
     label(23,87,1,45,"AGENTE");
     if(options){
-        for(int i=0;i<2;i++)
+        SDL_Rect r=team_wait_button;
+        ink(r.x,r.y,r.w,r.h,team_wait?166:20);edge(r.x,r.y,r.w,r.h,team_wait?174:43);
+        label(r.x+10,r.y+6,1,team_wait?15:142,"%s",team_wait?"V  PROPOSTE":"V  ATTESA");
+        for(int i=0;i<2;i++){
+            if(team_wait){
+                label(154+242*i,76,1,254,"%s",i?"DANNO":"PASSO");
+                label(154+242*i,89,1,143,"OGGI         VITTORIA    SUPPORTO");
+                continue;
+            }
             label(158+242*i,87,1,i==team_focus?254:45,"%s  %s",i?"DANNO":"PASSO",i==team_focus?"[1 - 4]":"");
+            label(302+242*i,87,1,45,"PENALITA");
+        }
     }else if(team_forecast){
         const char *names[]={"OGGI","VITTORIA NORMALE","CON SUPPORTO VETERANO"};
         for(int i=0;i<3;i++){
@@ -365,7 +442,8 @@ static void draw_team_care(void){
         ink(16,y,124,36,a==arc_agent?166:20);
         edge(16,y,124,36,a==arc_agent?174:cost?43:36);
         label(24,y+7,1,15,"%d  %.12s",a+1,callsign(a));
-        label(42,y+21,1,cost?142:45,"%s",!cost?"IN SALUTE":options?"CONFRONTO":"APRI PIANO");
+        label(42,y+21,1,cost?142:45,"%s",!cost?"IN SALUTE":team_wait?"ATTESA":options?"CONFRONTO":"APRI PIANO");
+        if(team_wait){draw_team_wait(a);continue;}
         if(options){draw_team_options(a);continue;}
         if(team_forecast){
             for(int i=0;i<3;i++){
@@ -408,6 +486,18 @@ static void draw_team_care(void){
         label(17,350,1,45,"1 - 4 O CLIC SUL NOME  PIANO DI OGGI     7  TRAUMI     D  INDIETRO     INVIO BLOCCATO");
         return;
     }
+    if(team_wait){
+        ink(16,268,608,34,20);
+        label(24,274,1,254,"COSTO PER AZZERARE UNA PENALITA");
+        label(278,274,1,15,"BUDGET %ld CR",team_budget());
+        label(24,288,1,15,"ENTRO IL BUDGET");
+        label(158,288,1,222,"OLTRE IL BUDGET");
+        label(302,288,1,142,"0 CR  RECUPERO NATURALE");
+        label(17,308,1,143,"UNA VITTORIA SENZA NUOVE FERITE     SUPPORTO  VETERANO SCHIERATO E SOPRAVVISSUTO");
+        label(17,334,1,15,"V  TORNA ALLE PROPOSTE CON LO STESSO LIMITE");
+        label(17,350,1,45,"D  INDIETRO     SOLO CONSULTAZIONE     NESSUNA CURA ANTICIPATA");
+        return;
+    }
     if(options){
         label(17,273,1,15,"LIMITE");
         for(int i=0;i<3;i++){
@@ -417,7 +507,8 @@ static void draw_team_care(void){
             label(r.x+12,r.y+7,1,enabled?142:45,"%s",i==0?"-":i==1?"+":"B RIPRISTINA");
         }
         label(261,273,1,team_limit?254:15,"RISERVA %ld CR",ingame.Credits-team_budget());
-        label(442,273,1,45,"BARRE  PASSO 18   DANNO 6");
+        label(442,273,1,142,"RECUPERO");
+        label(516,273,1,222,"PENALITA RESIDUA");
         label(17,292,1,15,"CLIC SULLA PROPOSTA   O   SINISTRA / DESTRA  COLONNA     1 - 4  AGENTE     5 / 6  MIGLIORE");
     }else{
         int total=totals[0];
@@ -437,12 +528,17 @@ static void draw_team_care(void){
             label(r.x+66,r.y+7,1,15,"AG %02d",goal.agent+1);
             label(r.x+120,r.y+7,1,142,"+%d%%",goal.choice.gain);
             label(r.x+178,r.y+7,1,254,"%4d CR",goal.choice.cost);
-        }else label(r.x+66,r.y+7,1,45,"NESSUN GUADAGNO");
+        }else label(r.x+66,r.y+7,1,45,"%s",options && team_zero?"NESSUNA PROPOSTA":"NESSUN GUADAGNO");
     }
     if(team_ceiling())
         label(508,312,1,254,"LIMITE %d CR",team_ceiling());
     else label(508,312,1,45,"LIMITE LIBERO");
-    if(options)label(17,336,1,143,"GRADI  GAMBE PER IL PASSO O BRACCIA PER IL DANNO    FISIO  SEDUTE");
+    if(options){
+        SDL_Rect r=team_objective;
+        ink(r.x,r.y,r.w,r.h,team_zero?166:20);edge(r.x,r.y,r.w,r.h,team_zero?174:43);
+        label(26,334,1,15,"9  OBIETTIVO %s",team_zero?"ZERO":"MAX");
+        label(158,334,1,143,"%s",team_zero?"PENALITA ZERO   5 / 6  AL MINOR COSTO":"5 / 6  MASSIMO RECUPERO ENTRO IL LIMITE");
+    }
     else label(17,336,1,143,"1 - 4 O CLIC SUL NOME  TRAUMA PIU GRAVE      CLIC SUL GRADO  SCEGLI LA ZONA");
     label(17,350,1,45,"D  INDIETRO     CAMBIARE AGENTE O ZONA SCARTA IL PIANO APERTO     INVIO BLOCCATO");
 }

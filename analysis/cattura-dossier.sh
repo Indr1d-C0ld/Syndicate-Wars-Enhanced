@@ -38,6 +38,10 @@ ffmpeg -y -loglevel error -i "$dir/esiti-varchi.bmp" -vf 'vflip,crop=468:68:798:
     -frames:v 1 grafica/dossier-esiti-varchi.png
 ffmpeg -y -loglevel error -i "$dir/esiti-stima.bmp" -vf 'vflip,crop=468:104:798:336' \
     -frames:v 1 grafica/dossier-esiti-stima.png
+ffmpeg -y -loglevel error -i "$dir/esiti-fondo.bmp" -vf 'vflip,crop=468:104:798:336' \
+    -frames:v 1 grafica/dossier-esiti-fondo.png
+ffmpeg -y -loglevel error -i "$dir/esiti-flusso.bmp" -vf 'vflip,crop=468:104:798:336' \
+    -frames:v 1 grafica/dossier-esiti-flusso.png
 grep -q '^GL workshop shortcut frame=74 phase=2 queued=1 total=32$' "$log"
 ffmpeg -y -loglevel error -i "$dir/dossier-068.bmp" -i "$dir/dossier-074.bmp" -i "$dir/dossier-088.bmp" \
     -filter_complex '[0:v]vflip,crop=468:32:798:164[a];[1:v]vflip,crop=468:32:798:164[b];[2:v]vflip,crop=468:32:798:164[c];[a][b][c]xstack=inputs=3:layout=0_0|0_36|0_72:fill=0x070714,format=rgb24' \
@@ -59,6 +63,12 @@ grep -q '^GL care plan squad=6144 ' "$log"
 grep -q '^GL care plan team goals=300 ' "$log"
 grep -q '^GL care plan options=1200 ' "$log"
 grep -q '^GL care plan team limits=1950 ' "$log"
+grep -q '^GL care plan penalties=1200 ' "$log"
+grep -q '^GL care plan zero=300 ' "$log"
+grep -q '^GL care plan wait=144 ' "$log"
+ffmpeg -y -loglevel error -i "$dir/triage-attesa.bmp" -frames:v 1 grafica/dossier-triage-attesa.png
+ffmpeg -y -loglevel error -i "$dir/triage-zero.bmp" -frames:v 1 grafica/dossier-triage-zero.png
+ffmpeg -y -loglevel error -i "$dir/triage-soglia.bmp" -frames:v 1 grafica/dossier-triage-soglia.png
 ffmpeg -y -loglevel error -i "$dir/triage-riserva.bmp" -frames:v 1 grafica/dossier-triage-riserva.png
 ffmpeg -y -loglevel error -i "$dir/triage-confronto.bmp" -frames:v 1 grafica/dossier-triage-confronto.png
 ffmpeg -y -loglevel error -i "$dir/triage-priorita.bmp" -frames:v 1 grafica/dossier-triage-priorita.png

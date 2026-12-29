@@ -448,18 +448,29 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
             # removes just the dotted path. Live arrows stay visible.
             test "$(grep -c '^GL sketch ' "$log")" = 2
             test "$(grep -c '^GL sketch-road ' "$log")" = 2
+            test "$(grep -c '^GL preview-time ' "$log")" = 2
             for frame in 60 120;do
                 grep -Eq "^GL sketch frame=$frame dots=[1-9][0-9]* pixels=[1-9][0-9]* outside=0$" "$log"
+                grep -Eq "^GL preview-time frame=$frame initial=-?[0-9]+ current=-?[0-9]+ revised=[01]$" "$log"
                 if [[ $SWFX_GUIDE_TEST == preview-rubble && $frame == 60 ]]; then
                     grep -Eq '^GL sketch-road frame=60 rings=[1-9][0-9]* discs=[1-9][0-9]* amber=[1-9][0-9]*$' "$log"
                 else
                     grep -q "^GL sketch-road frame=$frame rings=0 discs=0 amber=0$" "$log"
                 fi
             done
+            # Only the preview road changes. Clearing it must reproduce
+            # the original estimate even as the real walker advances.
+            awk -F '[ =]' -v mode="$SWFX_GUIDE_TEST" '/^GL preview-time / {
+                if ($4==60) initial=$6
+                if ($6!=initial) exit 1
+                if (mode=="preview-rubble" && $4==60) {
+                    if ($8<=$6 || $10!=1) exit 1
+                } else if ($8!=$6 || $10!=0) exit 1
+            }' "$log"
             awk -F '[ =]' '/^GL sketch / {dots[$4]=$6}
                 /^GL sketch-road / {if ($6+$8>dots[$4]) exit 1}
                 /^GL guide frame=/ {if ($6>64 || $6<=dots[$4]) exit 1}' "$log"
-        elif grep -Eq '^GL sketch(-road)? ' "$log"; then
+        elif grep -Eq '^GL (sketch(-road)?|preview-time) ' "$log"; then
             exit 1
         fi
         if [[ $SWFX_GUIDE_TEST == rubble ]]; then

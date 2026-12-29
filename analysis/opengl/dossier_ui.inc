@@ -231,6 +231,9 @@ static void arc_key(SDL_Keycode k){
         if(k==SDLK_d)team_care_toggle();
         else if(k==SDLK_7 || k==SDLK_KP_7)team_show(TEAM_RECOVERY);
         else if(k==SDLK_8 || k==SDLK_KP_8)team_show(TEAM_OPTIONS);
+        else if(team_page==TEAM_OPTIONS && k==SDLK_v)team_wait=!team_wait;
+        else if(team_wait)return;
+        else if(team_page==TEAM_OPTIONS && (k==SDLK_9 || k==SDLK_KP_9))team_zero=!team_zero;
         else if(team_page==TEAM_OPTIONS && (k==SDLK_LEFT || k==SDLK_RIGHT))team_focus=k==SDLK_RIGHT;
         else if(k==SDLK_MINUS || k==SDLK_KP_MINUS)team_limit=team_limit_step(-1);
         else if(k==SDLK_PLUS || k==SDLK_EQUALS || k==SDLK_KP_PLUS)team_limit=team_limit_step(1);

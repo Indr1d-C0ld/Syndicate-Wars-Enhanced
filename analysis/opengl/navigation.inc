@@ -17,7 +17,7 @@ static unsigned nav_turn;
 static int nav_cursor=1;
 // Keep messages out of route state. A failed search leaves the path intact.
 typedef struct {const Route *route;int uid;unsigned until;NavPoint goal;RouteReport report;
-    Route sketch; // Display copy only. Never fed back into a movement order.
+    Route original,sketch; // Display copies only. Never fed back into a movement order.
 } RouteReceipt;
 static RouteReceipt guide_reports[4];
 static unsigned guide_digits;
@@ -439,15 +439,17 @@ static int fire_ahead(NavPoint from,const Route *r){
 }
 // A route remembers its first breach even after the agent has passed it.
 // Count a reservation only while the remaining path still crosses it.
-static int pending_portal(const struct Thing *t,const Route *r){
+static int portal_from(const struct Thing *t,const Route *r,NavPoint from){
     if(r->target || r->next<1 || r->next>r->count || r->count>LEG_N ||
        r->portal<=0 || (unsigned)r->portal>gap_count || !gap_live(gaps+r->portal-1))return 0;
-    NavPoint from=nav_pos(t);
     for(int i=r->next-1;i>=0;i--){
         if(crosses_gap(t,r->portal,from,r->path[i]))return r->portal;
         from=r->path[i];
     }
     return 0;
+}
+static int pending_portal(const struct Thing *t,const Route *r){
+    return portal_from(t,r,nav_pos(t));
 }
 // Other agents' current orders only. Each accepted change is visible to
 // the next search in the same turn, without a separate reservation table.
@@ -470,6 +472,14 @@ static int squad_load(struct Thing *t,int *load){
 static int squad_bottleneck(struct Thing *t){
     int load[GAP_LIMIT+1]={0};
     return squad_load(t,load);
+}
+// Read the same reservations for a preview as for a speed decision.
+// Only point orders contribute. Preview sketches never reserve a slot.
+static void gate_counts(struct Thing *t,int from,int to,RouteReport *view){
+    int load[GAP_LIMIT+1]={0};
+    squad_load(t,load);
+    view->peers_before=load[from];
+    view->peers_after=load[to];
 }
 static int plan_point_route(struct Thing *t,Route *r,int hazard,int busy){
     r->goal=ordered_point(t);
@@ -543,6 +553,23 @@ static int route_time_pct(RouteMeasure before,RouteMeasure after){
     double change=100*(after.effort/before.effort-1);
     return change>999.5?1000:(int)round(change);
 }
+// Compare the same two polylines from the same origin even as the agent
+// advances. Only the ground changes. No searches, reservations or new TTL.
+static void preview_paths(RouteReceipt *note,const Route *active,const Route *candidate){
+    note->original=*active;
+    note->original.count=active->next;
+    note->original.prior=candidate->prior;
+    note->sketch=*candidate;
+}
+static RouteReport preview_timing(const RouteReceipt *note){
+    RouteReport view=note->report;
+    NavPoint start=note->sketch.prior;
+    RouteMeasure before=route_measure(start,&note->original);
+    RouteMeasure after=route_measure(start,&note->sketch);
+    view.time_pct=route_time_pct(before,after);
+    view.revised=view.time_pct!=note->report.time_pct;
+    return view;
+}
 static void resolve_alternative(struct Thing *t,Route *r,int request){
     int a=career_slot(t);
     if(a<0)return;
@@ -559,12 +586,7 @@ static void resolve_alternative(struct Thing *t,Route *r,int request){
     if(state && request!=REQUEST_OTHER){
         if(candidate.portal){
             int to=pending_portal(t,&candidate),from=pending_portal(t,r);
-            if(to && to!=from){
-                int load[GAP_LIMIT+1]={0};
-                squad_load(t,load);
-                note.peers_before=load[from];
-                note.peers_after=load[to];
-            }
+            if(to && to!=from)gate_counts(t,from,to,&note);
         }
         // A preview never reserves the crossing. A subsequent command
         // searches from the new position, independently of the sketch.
@@ -575,7 +597,7 @@ static void resolve_alternative(struct Thing *t,Route *r,int request){
     }
     if(note.state==ROUTE_OPENING || note.state==ROUTE_FLANK)*r=candidate;
     guide_reports[a]=(RouteReceipt){.route=r,.uid=r->uid,.until=r->until,.goal=r->goal,.report=note};
-    if(state && request==REQUEST_PREVIEW)guide_reports[a].sketch=candidate;
+    if(state && request==REQUEST_PREVIEW)preview_paths(guide_reports+a,r,&candidate);
 }
 static void navigation_step(void){
     if(nav_turn==env_tick || !game_col_vects || !game_col_vects_list)return;

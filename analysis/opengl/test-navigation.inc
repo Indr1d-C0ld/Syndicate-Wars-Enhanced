@@ -481,9 +481,11 @@ static void test_alternate_fire(struct Thing *a,Route *r){
     preview.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
     assert(guide_key(&preview) && r->alternative==REQUEST_PREVIEW);
     assert(guide_report(0,&note) && note.state==ROUTE_QUEUED);
-    street[rough_tile].rubble=1;env_tick++;navigation_step();street[rough_tile]=previous;
-    assert(guide_report(0,&note) && note.state==ROUTE_PREVIEW_FLANK && note.time_pct==-7 &&
+    street[rough_tile].rubble=1;env_tick++;navigation_step();
+    assert(guide_report(0,&note) && note.state==ROUTE_PREVIEW_FLANK && note.time_pct==-7 && !note.revised &&
            note.before==1168 && note.after==1168);
+    street[rough_tile]=previous;
+    assert(guide_report(0,&note) && note.time_pct==0 && note.revised && note.tick==env_tick);
     assert(!memcmp(&equal,r,sizeof equal));
     {
         const Route *ghost=guide_sketch();
@@ -504,7 +506,24 @@ static void test_alternate_fire(struct Thing *a,Route *r){
             int state=guide_bars(&detour,i);
             disc+=state==2;ring+=state==1;
         }
-        assert(disc && ring && guide_report(0,&note) && note.time_pct==-7);
+        assert(disc && ring && guide_report(0,&note) && note.time_pct==7 && note.revised);
+        int cursor_before=nav_cursor;
+        // Progress changes the live order, never the origin of the comparison.
+        int old_x=a->X,old_z=a->Z;
+        a->X=(int)(r->path[r->next-1].x*256);
+        a->Z=(int)(r->path[r->next-1].z*256);
+        assert(r->next>1);r->next--;
+        assert(guide_report(0,&note) && note.time_pct==7 && note.before==1168 && note.after==1168);
+        r->next++;a->X=old_x;a->Z=old_z;
+        // Both approaches now cross the same amount of debris.
+        street[rough_tile].rubble=1;
+        assert(guide_report(0,&note) && note.time_pct==0 && note.revised);
+        street[other]=old;
+        assert(guide_report(0,&note) && note.time_pct==-7 && !note.revised && note.tick==t);
+        street[rough_tile]=previous;
+        street[other].rubble=env_tick;
+        assert(nav_cursor==cursor_before && nav_turn==t);
+        puts("PASS live preview flank 1168 to 1168, -7%, tie, +7%, both rough, restored, progress and unchanged planner");
         assert(!memcmp(&copy,guide_reports,sizeof copy) && !memcmp(&equal,r,sizeof equal));
         street[other].fire=env_tick;
         assert(!fire_ahead(nav_pos(a),r) && !guide_sketch() && !guide_report(0,&note));
@@ -955,12 +974,81 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
     }
     assert(!memcmp(left,&short_path,sizeof *left) && !memcmp(right,&long_path,sizeof *right));
     assert(squad_bottleneck(lead)==2 && squad_bottleneck(mate)==1);
+    int debris=city_index(3810,4026);
+    Street prior_road=street[debris];
+    {
+        RouteReceipt original=guide_reports[1];
+        unsigned planned=nav_turn;
+        int position=nav_cursor;
+        // Agent 02 is comparing the long route with the short one.
+        // A peer who has passed the opening no longer counts. Once the
+        // observer has passed their own opening the comparison ends.
+        left->next=1;
+        assert(!guide_report(0,&note));
+        assert(guide_report(1,&note) && note.revised && !note.peers_before &&
+               !note.peers_after && note.time_pct==-4);
+        *left=short_path;
+        guide_enabled=GUIDE_SINGLE;
+        players[0].DirectControl[0]=mate->ThingOffset;
+        assert(guide_sketch() && guide_report(1,&note) && !note.revised);
+        right->next=1;
+        assert(!guide_report(1,&note) && !guide_sketch());
+        *right=long_path;
+        Gap saved_gap=gaps[0];
+        gaps[0].half=0;
+        assert(!guide_report(1,&note) && !guide_sketch());
+        gaps[0]=saved_gap;
+        lead->Flag2|=TgF2_KnockedOut;
+        assert(guide_report(1,&note) && !note.peers_after && note.revised);
+        lead->Flag2&=~TgF2_KnockedOut;
+        lead->U.UPerson.EffectiveGroup++;
+        assert(guide_report(1,&note) && !note.peers_after && note.revised);
+        lead->U.UPerson.EffectiveGroup--;
+        left->until=env_tick;
+        assert(guide_report(1,&note) && !note.peers_after && note.revised);
+        *left=short_path;
+        lead->U.UPerson.GotoX++;
+        assert(guide_report(1,&note) && !note.peers_after && note.revised);
+        lead->U.UPerson.GotoX--;
+        assert(guide_report(1,&note) && note.peers_after==1 && !note.revised);
+        assert(nav_turn==planned && nav_cursor==position && !memcmp(&original,guide_reports+1,sizeof original));
+        guide_enabled=GUIDE_SQUAD;
+        players[0].DirectControl[0]=lead->ThingOffset;
+        puts("PASS live gate release crossing, closure, incapacitation, group, expiry, new goal, restoration and selection");
+    }
+    street[debris].rubble=env_tick;
+    for(int i=0;i<2;i++){
+        assert(guide_report(i,&note) && note.state==ROUTE_PREVIEW_GATE && note.revised);
+        assert(note.peers_before==0 && note.peers_after==1 && note.tick==env_tick);
+        assert(i?note.time_pct>-4:note.time_pct<4);
+        printf("PASS live preview gate %d original=%d current=%d peers=0>1\n",i+1,i?-4:4,note.time_pct);
+    }
+    street[debris]=prior_road;
+    for(int i=0;i<2;i++)assert(guide_report(i,&note) && !note.revised && note.time_pct==(i?-4:4));
+    assert(!memcmp(left,&short_path,sizeof *left) && !memcmp(right,&long_path,sizeof *right));
     puts("PASS preview gates +4% and -4%, both 0>1, no reservation or movement change");
+    // Switch another agent twice using the real remote shortcut.
+    // Agent 02 keeps the same preview and its original deadline.
+    RouteReceipt observer=guide_reports[1];
+    key.keysym.sym=SDLK_1;
+    for(int i=0;i<2;i++){
+        assert(guide_key(&key));env_tick++;navigation_step();
+        assert(left->portal==2-i && guide_report(1,&note) && note.state==ROUTE_PREVIEW_GATE);
+        assert(note.peers_before==1-i && note.peers_after==i && note.revised==!i);
+        assert(note.time_pct==-4 && note.tick==observer.report.tick);
+        assert(!memcmp(&observer,guide_reports+1,sizeof observer) && !memcmp(right,&long_path,sizeof *right));
+        assert(players[0].DirectControl[0]==lead->ThingOffset);
+    }
+    *left=short_path;
+    puts("PASS live gate remote agent 01 switches twice, agent 02 reads 0>1 to 1>0 to 0>1, same -4% and deadline");
     key.keysym.sym=SDLK_0;
     assert(guide_key(&key));env_tick++;navigation_step();
     assert(guide_report(0,&note) && note.state==ROUTE_DECLINED && note.time_pct==4);
     assert(guide_report(1,&note) && note.state==ROUTE_BUSY && note.time_pct==-4);
     assert(note.peers_before==0 && note.peers_after==1 && note.before==1507 && note.after==1452);
+    left->next=1;
+    assert(guide_report(1,&note) && note.state==ROUTE_BUSY && note.peers_after==1 && !note.revised);
+    *left=short_path;
     assert(!memcmp(left,&short_path,sizeof *left) && !memcmp(right,&long_path,sizeof *right));
     key.keysym.sym=SDLK_2;
     assert(guide_key(&key));env_tick++;navigation_step();
@@ -991,6 +1079,31 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
         *peer=*lead;peer->ThingOffset=3+i;peer->U.UPerson.UniqueID=27+i;
         players[0].MyAgent[2+i]=peer;
     }
+    // Compare all three peers independently from a single receipt. A
+    // change in traffic and a change in surface are independent signals.
+    routes[3]=routes[4]=(Route){0};
+    resolve_alternative(mate,right,REQUEST_PREVIEW);
+    RouteReceipt snapshot=guide_reports[1];
+    const int peer_ids[]={lead->ThingOffset,3,4};
+    for(int mask=0;mask<27;mask++){
+        int n=mask,fast=0,slow=0;
+        for(int i=0;i<3;i++,n/=3){
+            int gate=n%3,id=peer_ids[i];
+            fast+=gate==1;slow+=gate==2;
+            routes[id]=gate==1?short_path:gate==2?long_path:(Route){0};
+            routes[id].uid=pool[id].U.UPerson.UniqueID;
+        }
+        for(int rough=0;rough<=1;rough++){
+            street[debris].rubble=rough;
+            assert(guide_report(1,&note) && note.state==ROUTE_PREVIEW_GATE);
+            assert(note.peers_before==slow && note.peers_after==fast && note.tick==snapshot.report.tick);
+            assert(note.time_pct==(rough?-1:-4) && note.revised==(rough || fast!=1 || slow!=0));
+            assert(!memcmp(&snapshot,guide_reports+1,sizeof snapshot) && !memcmp(right,&long_path,sizeof *right));
+        }
+    }
+    street[debris]=prior_road;
+    *left=short_path;
+    puts("PASS live gate loads 27 assignments x 2 surfaces, 0>1, 0>0, 1>0, 0>3, immutable preview and decision");
     for(int mask=0;mask<9;mask++){
         int n=mask,fast=1,slow=0;
         for(int i=0;i<2;i++,n/=3){

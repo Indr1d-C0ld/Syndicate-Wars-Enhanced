@@ -1,6 +1,6 @@
 GL clinic mode=960x540
 GL wall samples=17 projections=4 gpu_mismatches=0 drift=0
-GL dossier checks=36375 failures=0
+GL dossier checks=39235 failures=0
 GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
 GL bionics development, installation, cancellation, service, therapy and persistence checked
 GL bionics checked 64 research masks, invalid sidecars and valid reload
@@ -21,19 +21,22 @@ GL care plan squad=6144 forecasts, recovery, veteran rank, reserve, draft and hi
 GL care plan team goals=300 rank, budget, cap transfer, undo, payment and ties checked
 GL care plan options=1200 slots, columns, cap, draft, input and payment checked
 GL care plan team limits=1950 useful steps, reset, undo, cap transfer and input checked
+GL care plan penalties=1200 before, after, minimum, veteran and blocked input checked
+GL care plan zero=300 complete treatment rankings, caps and blocked input checked
+GL care plan wait=144 attribute prices, budget and read-only input checked
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
 GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked
 GL dossier modal=1
-GL thermal frame=60 native=722 mercenary=722 police=0 missed=0 outside=0 hud=0 normal=0
-GL scope frame=180 scene=31550 reticle=1388 hud=74397 blocked=528 mismatches=0
-GL VGA frame=60 changed=438471 colors=77 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL VGA frame=120 changed=443933 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL VGA frame=180 changed=435492 colors=141 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL thermal frame=60 native=815 mercenary=815 police=0 missed=0 outside=0 hud=0 normal=0
+GL scope frame=180 scene=31105 reticle=1388 hud=74486 blocked=884 mismatches=0
+GL VGA frame=60 changed=438639 colors=80 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=120 changed=444003 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL VGA frame=180 changed=435375 colors=138 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=116 outside=0
 GL workshop frames=80 colours=60 outside=0
 GL clinic mode=1280x720
 GL wall samples=17 projections=4 gpu_mismatches=0 drift=0
-GL dossier checks=36375 failures=0
+GL dossier checks=39235 failures=0
 GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
 GL bionics development, installation, cancellation, service, therapy and persistence checked
 GL bionics checked 64 research masks, invalid sidecars and valid reload
@@ -54,19 +57,22 @@ GL care plan squad=6144 forecasts, recovery, veteran rank, reserve, draft and hi
 GL care plan team goals=300 rank, budget, cap transfer, undo, payment and ties checked
 GL care plan options=1200 slots, columns, cap, draft, input and payment checked
 GL care plan team limits=1950 useful steps, reset, undo, cap transfer and input checked
+GL care plan penalties=1200 before, after, minimum, veteran and blocked input checked
+GL care plan zero=300 complete treatment rankings, caps and blocked input checked
+GL care plan wait=144 attribute prices, budget and read-only input checked
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
 GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked
 GL dossier modal=1
-GL thermal frame=60 native=1565 mercenary=1565 police=0 missed=0 outside=0 hud=0 normal=0
-GL scope frame=180 scene=55435 reticle=1796 hud=114777 blocked=1721 mismatches=0
-GL VGA frame=60 changed=796527 colors=83 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL VGA frame=120 changed=806824 colors=34 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL VGA frame=180 changed=788120 colors=150 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL thermal frame=60 native=1463 mercenary=1463 police=0 missed=0 outside=0 hud=0 normal=0
+GL scope frame=180 scene=55645 reticle=1796 hud=114734 blocked=1553 mismatches=0
+GL VGA frame=60 changed=796846 colors=90 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=120 changed=806824 colors=32 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL VGA frame=180 changed=788117 colors=148 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=115 outside=0
 GL workshop frames=80 colours=59 outside=0
 GL clinic mode=1920x1080
 GL wall samples=17 projections=4 gpu_mismatches=0 drift=0
-GL dossier checks=36375 failures=0
+GL dossier checks=39235 failures=0
 GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
 GL bionics development, installation, cancellation, service, therapy and persistence checked
 GL bionics checked 64 research masks, invalid sidecars and valid reload
@@ -87,6 +93,9 @@ GL care plan squad=6144 forecasts, recovery, veteran rank, reserve, draft and hi
 GL care plan team goals=300 rank, budget, cap transfer, undo, payment and ties checked
 GL care plan options=1200 slots, columns, cap, draft, input and payment checked
 GL care plan team limits=1950 useful steps, reset, undo, cap transfer and input checked
+GL care plan penalties=1200 before, after, minimum, veteran and blocked input checked
+GL care plan zero=300 complete treatment rankings, caps and blocked input checked
+GL care plan wait=144 attribute prices, budget and read-only input checked
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
 GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked
 GL dossier modal=1
@@ -94,7 +103,7 @@ GL thermal frame=60 native=3587 mercenary=3587 police=0 missed=0 outside=0 hud=0
 GL scope frame=180 scene=126464 reticle=2648 hud=224460 blocked=3108 mismatches=0
 GL VGA frame=60 changed=1821671 colors=94 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL VGA frame=120 changed=1849038 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL VGA frame=180 changed=1802306 colors=154 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=180 changed=1802307 colors=154 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=115 outside=0
 GL workshop frames=80 colours=59 outside=0
 GL clinica captures=80 scales=1,2,3 pixel_mismatches=0
@@ -112,7 +121,12 @@ GL route time estimates flank=-7% breach=+4% queued=blank unchanged=blank
 GL speed results accepted=-7%,-4% declined=0%,+4%
 GL breach split peers=0>1 declined=+4% busy=-4% scales=1,2,3 overlap=0 pixel_mismatches=0
 GL previews breaches=2 flanks=1 estimates=+4%,-4%,-7% scales=1,2,3 overlap=0 pixel_mismatches=0
+GL live previews agent=03 times=-7%,0%,+7% units=1168 breach=0>1 scales=1,2,3 pixel_mismatches=0
+GL live gates agent=02 peers=0>1,0>0,1>0,0>3 time=-4% hues=3 scales=1,2,3 pixel_mismatches=0
 GL squad recovery slots=4 columns=3 bars=12 totals=9300,5100,1800 balances=-4800,-600,+2700 modes=3 pixel_mismatches=0
 GL triage offers=4 modes=3 cap=1500 overflow=0 pixel_mismatches=0
 GL triage choices=8 enabled=3 modes=3 cap=1500 pixel_mismatches=0
 GL triage limits=1500,900 reserves=3000,3600 controls=3 modes=3 pixel_mismatches=0
+GL triage penalties=8 caps=1500,900,600 minimum=900 colours=2 modes=3 pixel_mismatches=0
+GL triage zero=03 cost=900 shortfalls=2100,300 modes=3 pixel_mismatches=0
+GL triage wait=9 prices=3600,2100,600/1800,1200,600/900,0,0 colours=3 modes=3 pixel_mismatches=0
