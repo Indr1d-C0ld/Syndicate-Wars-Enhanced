@@ -177,9 +177,15 @@ static int team_care_cost(int a){return team_care_estimate(a,0).cost;}
 enum { TEAM_INJURIES, TEAM_RECOVERY, TEAM_OPTIONS };
 // Only the comparison has a temporary limit. Browsing never edits the draft.
 static int team_page,team_focus,team_limit,team_zero,team_wait;
+// This mask filters only the forecast. It survives V to allow a budget
+// change, but never follows the player out of this comparison.
+static unsigned team_excluded;
+static int team_fit_rest;
 static void team_show(int page){
     team_page=team_page==page?TEAM_INJURIES:page;
     team_focus=team_limit=team_zero=team_wait=0;
+    team_excluded=0;
+    team_fit_rest=0;
 }
 static int team_care_available(void){
     return arc_active() && ingame.DisplayMode==DpM_PURPLEMNU && screentype==SCRT_CRYO;
@@ -291,6 +297,17 @@ static const int team_directions[]={-1,1,0};
 static const SDL_Rect team_limits[]={{76,266,30,20},{110,266,30,20},{144,266,102,20}};
 static const SDL_Rect team_objective={16,328,132,20};
 static const SDL_Rect team_wait_button={402,328,94,20};
+static const SDL_Rect team_all_button={306,328,88,20};
+static const SDL_Rect team_fit_button={162,328,136,20};
+static SDL_Rect team_scenario(int rest){
+    return (SDL_Rect){146+161*rest,310,156,14};
+}
+static void team_fit_apply(void);
+static void team_wait_toggle(int a){
+    if(!clinic_board || !team_wait || !team_care_available())return;
+    if(a<0)team_excluded=0;
+    else if(a<4 && arc_roster(a))team_excluded^=1u<<a;
+}
 static const SDL_Rect team_compare={504,328,120,20};
 static SDL_Rect team_option(int a,int damage){
     return (SDL_Rect){146+242*damage,104+40*a,236,36};
@@ -309,7 +326,19 @@ static void team_care_click(int button,SDL_Point mouse){
     if(SDL_PointInRect(&mouse,&team_compare)){team_show(TEAM_OPTIONS);return;}
     if(team_page==TEAM_OPTIONS){
         if(SDL_PointInRect(&mouse,&team_wait_button)){team_wait=!team_wait;return;}
-        if(team_wait)return;
+        if(team_wait){
+            if(SDL_PointInRect(&mouse,&team_all_button)){team_wait_toggle(-1);return;}
+            if(SDL_PointInRect(&mouse,&team_fit_button)){team_fit_apply();return;}
+            for(int j=0;j<3;j++){
+                SDL_Rect tile=team_scenario(j);
+                if(SDL_PointInRect(&mouse,&tile)){team_fit_rest=j;return;}
+            }
+            for(int a=0;a<4;a++){
+                SDL_Rect name=team_cell(a,-1);
+                if(SDL_PointInRect(&mouse,&name)){team_wait_toggle(a);return;}
+            }
+            return;
+        }
         if(SDL_PointInRect(&mouse,&team_objective)){team_zero=!team_zero;return;}
     }
     if(team_page!=TEAM_RECOVERY)for(int i=0;i<2;i++)if(SDL_PointInRect(&mouse,team_goals+i)){
@@ -340,18 +369,66 @@ static TeamPenalty team_penalty(int a,int damage,CareChoice pick){
     int minimum=local?care_price(1,0):general?care_price(0,1):0;
     return (TeamPenalty){local+general,local+general-pick.gain,minimum};
 }
-// Preview the untreated injury after one win. Never apply the draft to
-// this projection. Each column prices just one attribute of one patient.
-static void draw_team_wait(int a){
+// One shared budget per scenario. The six columns are alternatives, not
+// six separate allowances. Keep the unpaid draft out of this projection.
+typedef struct {int price[4][2][3],total[2][3],included,occupied;long budget;unsigned roster;} TeamWait;
+static TeamWait team_wait_prices(void){
+    TeamWait q={.budget=team_budget()};
+    for(int a=0;a<4;a++)if(arc_roster(a)){
+        int include=!team_wait || !(team_excluded&(1u<<a));
+        q.roster|=1u<<a;
+        q.occupied++;
+        q.included+=include;
+        for(int i=0;i<2;i++)for(int rest=0;rest<3;rest++){
+            int cost=team_after_rest(a,i,rest).cost;
+            q.price[a][i][rest]=cost;
+            if(include)q.total[i][rest]+=cost;
+        }
+    }
+    return q;
+}
+// Walking covers legs and physiotherapy. Damage covers only arms.
+// The two bills are disjoint, but draw on the very same spending limit.
+typedef struct {int cost;long long balance;} TeamBill;
+static TeamBill team_wait_both(const TeamWait *q,int rest){
+    int cost=q->total[0][rest]+q->total[1][rest];
+    return (TeamBill){cost,(long long)q->budget-cost};
+}
+// Every agent counts once. Taking the cheapest complete recoveries
+// first maximises headcount at minimum cost. Equal prices keep HUD order.
+// Always start from the occupied slots, even after a manual exclusion.
+typedef struct {unsigned excluded;int count;} TeamFit;
+static TeamFit team_affordable(const TeamWait *q,int rest){
+    TeamFit fit={q->roster,0};
+    long left=SDL_max(0L,q->budget);
+    while(fit.excluded){
+        int next=-1,price=0;
+        for(int a=0;a<4;a++)if(fit.excluded&(1u<<a)){
+            int cost=q->price[a][0][rest]+q->price[a][1][rest];
+            if(next<0 || cost<price){next=a;price=cost;}
+        }
+        if(next<0 || price>left)break;
+        left-=price;
+        fit.excluded&=~(1u<<next);
+        fit.count++;
+    }
+    return fit;
+}
+static void team_fit_apply(void){
+    if(!clinic_board || !team_wait || !team_care_available())return;
+    TeamWait q=team_wait_prices();
+    team_excluded=team_affordable(&q,team_fit_rest).excluded;
+}
+static void draw_team_wait(int a,const TeamWait *q){
     for(int i=0;i<2;i++){
         SDL_Rect r=team_option(a,i);
-        int cost=team_zero_price(a,i);
+        int cost=q->price[a][i][0];
         ink(r.x,r.y,r.w,r.h,cost?20:33);
         if(!cost){label(r.x+12,r.y+14,1,45,"NESSUNA PENALITA");continue;}
         for(int rest=0;rest<3;rest++){
             int x=r.x+8+76*rest;
-            int price=team_after_rest(a,i,rest).cost;
-            int color=!price?142:price<=team_budget()?15:222;
+            int price=q->price[a][i][rest];
+            int color=!price?142:price<=q->budget?15:222;
             label(x,r.y+8,1,color,"%4d CR",price);
             ink(x,r.y+23,66,4,37);
             ink(x,r.y+23,66*price/cost,4,color);
@@ -395,6 +472,8 @@ static void draw_team_options(int a){
 }
 static void draw_team_care(void){
     int team_forecast=team_page==TEAM_RECOVERY,options=team_page==TEAM_OPTIONS;
+    TeamWait wait={0};
+    if(team_wait)wait=team_wait_prices();
     ink(team_compare.x,team_compare.y,team_compare.w,team_compare.h,options?166:20);
     edge(team_compare.x,team_compare.y,team_compare.w,team_compare.h,options?174:43);
     label(515,334,1,options?15:142,options?"8  TRAUMI":"8  CONFRONTA");
@@ -439,11 +518,15 @@ static void draw_team_care(void){
         totals[0]+=cost;
         ink(16,y,608,36,19);
         if(!arc_roster(a)){label(24,y+14,1,45,"%d  POSTO VACANTE",a+1);continue;}
-        ink(16,y,124,36,a==arc_agent?166:20);
-        edge(16,y,124,36,a==arc_agent?174:cost?43:36);
+        int excluded=team_wait && (team_excluded&(1u<<a));
+        ink(16,y,124,36,excluded?33:a==arc_agent?166:20);
+        edge(16,y,124,36,excluded?36:a==arc_agent?174:cost?43:36);
         label(24,y+7,1,15,"%d  %.12s",a+1,callsign(a));
-        label(42,y+21,1,cost?142:45,"%s",!cost?"IN SALUTE":team_wait?"ATTESA":options?"CONFRONTO":"APRI PIANO");
-        if(team_wait){draw_team_wait(a);continue;}
+        if(team_wait){
+            label(42,y+21,1,excluded?222:142,"%s",excluded?"ESCLUSO":"INCLUSO");
+            draw_team_wait(a,&wait);continue;
+        }
+        label(42,y+21,1,cost?142:45,"%s",!cost?"IN SALUTE":options?"CONFRONTO":"APRI PIANO");
         if(options){draw_team_options(a);continue;}
         if(team_forecast){
             for(int i=0;i<3;i++){
@@ -487,15 +570,50 @@ static void draw_team_care(void){
         return;
     }
     if(team_wait){
-        ink(16,268,608,34,20);
-        label(24,274,1,254,"COSTO PER AZZERARE UNA PENALITA");
-        label(278,274,1,15,"BUDGET %ld CR",team_budget());
-        label(24,288,1,15,"ENTRO IL BUDGET");
-        label(158,288,1,222,"OLTRE IL BUDGET");
-        label(302,288,1,142,"0 CR  RECUPERO NATURALE");
-        label(17,308,1,143,"UNA VITTORIA SENZA NUOVE FERITE     SUPPORTO  VETERANO SCHIERATO E SOPRAVVISSUTO");
-        label(17,334,1,15,"V  TORNA ALLE PROPOSTE CON LO STESSO LIMITE");
-        label(17,350,1,45,"D  INDIETRO     SOLO CONSULTAZIONE     NESSUNA CURA ANTICIPATA");
+        ink(16,264,124,29,20);
+        if(wait.included==wait.occupied)label(24,269,1,254,"SQUADRA CR");
+        else label(24,269,1,254,"%d SU %d  CR",wait.included,wait.occupied);
+        label(24,281,1,15,"SALDO BUDGET");
+        for(int i=0;i<2;i++){
+            ink(146+242*i,264,236,29,20);
+            for(int j=0;j<3;j++){
+                int x=154+242*i+76*j,cost=wait.total[i][j];
+                long long balance=(long long)wait.budget-cost;
+                label(x,269,1,254,"%5d",cost);
+                label(x,281,1,balance<0?222:142,"%+5lld",balance);
+            }
+        }
+        label(24,299,1,15,"ENTRO IL BUDGET");
+        label(158,299,1,222,"OLTRE IL BUDGET");
+        label(302,299,1,142,"0 CR  RECUPERO NATURALE");
+        label(460,299,1,15,"BUDGET %ld CR",wait.budget);
+        ink(16,310,124,14,20);
+        label(24,313,1,15,"PASSO + DANNO");
+        const char *scenario[]={"OGGI","VITTORIA","SUPPORTO"};
+        for(int j=0;j<3;j++){
+            TeamBill bill=team_wait_both(&wait,j);
+            SDL_Rect tile=team_scenario(j);
+            int x=tile.x+4;
+            ink(tile.x,tile.y,tile.w,tile.h,20);
+            if(j==team_fit_rest)edge(tile.x,tile.y,tile.w,tile.h,174);
+            label(x,313,1,15,"%s",scenario[j]);
+            label(x+51,313,1,254,"%5d",bill.cost);
+            label(x+86,313,1,bill.balance<0?222:142,"%+5lld",bill.balance);
+        }
+        label(17,334,1,15,"1 - 4 O CLIC SUL NOME");
+        TeamFit fit=team_affordable(&wait,team_fit_rest);
+        SDL_Rect pick=team_fit_button;
+        int selected=fit.excluded==(team_excluded&wait.roster);
+        ink(pick.x,pick.y,pick.w,pick.h,selected?166:20);
+        edge(pick.x,pick.y,pick.w,pick.h,selected?174:43);
+        const char *goal=team_fit_rest?scenario[team_fit_rest]:"MAX OGGI";
+        label(pick.x+14,pick.y+6,1,selected?15:142,"M  %s %d SU %d",goal,fit.count,wait.occupied);
+        SDL_Rect all=team_all_button;
+        int filtered=wait.included<wait.occupied;
+        ink(all.x,all.y,all.w,all.h,filtered?20:33);
+        edge(all.x,all.y,all.w,all.h,filtered?43:36);
+        label(all.x+16,all.y+6,1,filtered?142:45,"0  TUTTI");
+        label(17,350,1,143,"FRECCE O CLIC  SCENARIO   STIMA SENZA NUOVE FERITE   SUPPORTO  VETERANO SCHIERATO E SOPRAVVISSUTO");
         return;
     }
     if(options){

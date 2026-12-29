@@ -20,8 +20,13 @@ GL care plan history=16 undo, redo, branch, limit, forecast and payment checked
 GL care plan forecasts=2400 wait, pay, veteran support, live edit and hidden rows checked
 GL care plan caps=2640 reachable prices, reset, shortfall and protected payment checked
 GL care plan goals=6000 stride, damage, prices, ties, edit, diagnosis and payment checked
+GL care plan groups=288 totals, 16 subsets, three inputs, all quotes unchanged
+GL care plan combined=864 bills, one shared budget, exact fits and maximum credits checked
+GL care plan scenarios=45 budgets, preview, wrap, retention and selection checked
+GL care plan fit=5625 rosters and caps, free slots, ties, mouse and keyboard checked
 GL care plan team limits=1950 useful steps, reset, undo, cap transfer and input checked
 GL care plan wait=144 attribute prices, budget and read-only input checked
+GL care plan balances=900 shared budgets for stride and damage checked
 GL care plan zero=300 complete treatment rankings, caps and blocked input checked
 GL care plan penalties=1200 before, after, minimum, veteran and blocked input checked
 GL care plan options=1200 slots, columns, cap, draft, input and payment checked
@@ -41,7 +46,7 @@ GL bionics checked 64 research masks, invalid sidecars and valid reload
 GL cyber clinic, recovery, five faults, energy, stride, hit, persuasion and migration checked
 GL career rejected sidecar preserved across slot changes, previous backup intact, recovery checked
 GL career validated identity, transfer, XP, modifiers, losses, sidecar and legacy archive
-GL dossier checks=39235 failures=0
+GL dossier checks=47095 failures=0
 GL dossier entries=88 count=30 role=1
 GL workshop shortcut frame=68 phase=2 queued=0 total=20
 GL workshop shortcut frame=74 phase=2 queued=1 total=32

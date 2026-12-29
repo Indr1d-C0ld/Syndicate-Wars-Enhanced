@@ -72,7 +72,17 @@ grep -q '^GL care plan team limits=1950 ' "$log"
 grep -q '^GL care plan penalties=1200 ' "$log"
 grep -q '^GL care plan zero=300 ' "$log"
 grep -q '^GL care plan wait=144 ' "$log"
+grep -q '^GL care plan balances=900 ' "$log"
+grep -q '^GL care plan groups=288 ' "$log"
+grep -q '^GL care plan combined=864 ' "$log"
+grep -q '^GL care plan fit=5625 ' "$log"
+ffmpeg -y -loglevel error -i "$dir/triage-massimo.bmp" -frames:v 1 grafica/dossier-triage-massimo.png
+grep -q '^GL care plan scenarios=45 ' "$log"
+ffmpeg -y -loglevel error -i "$dir/triage-vittoria-max.bmp" -frames:v 1 grafica/dossier-triage-vittoria-max.png
+ffmpeg -y -loglevel error -i "$dir/triage-supporto-max.bmp" -frames:v 1 grafica/dossier-triage-supporto-max.png
+ffmpeg -y -loglevel error -i "$dir/triage-gruppo.bmp" -frames:v 1 grafica/dossier-triage-gruppo.png
 ffmpeg -y -loglevel error -i "$dir/triage-attesa.bmp" -frames:v 1 grafica/dossier-triage-attesa.png
+ffmpeg -y -loglevel error -i "$dir/triage-saldo.bmp" -frames:v 1 grafica/dossier-triage-saldo.png
 ffmpeg -y -loglevel error -i "$dir/triage-zero.bmp" -frames:v 1 grafica/dossier-triage-zero.png
 ffmpeg -y -loglevel error -i "$dir/triage-soglia.bmp" -frames:v 1 grafica/dossier-triage-soglia.png
 ffmpeg -y -loglevel error -i "$dir/triage-riserva.bmp" -frames:v 1 grafica/dossier-triage-riserva.png

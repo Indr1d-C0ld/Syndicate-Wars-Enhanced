@@ -258,14 +258,15 @@ digits = ((62, 81, 73, 69, 62), (0, 66, 127, 64, 0), (98, 81, 73, 73, 70),
           (65, 65, 127, 65, 65), (127, 2, 12, 2, 127), (127, 64, 64, 64, 64),
           (31, 32, 64, 32, 31), (127, 4, 8, 16, 127), (127, 73, 73, 73, 65),
           (63, 64, 64, 64, 63), (127, 9, 9, 9, 6),
-          (97, 81, 73, 69, 67), (127, 73, 73, 73, 54), (99, 20, 8, 20, 99))
+          (97, 81, 73, 69, 67), (127, 73, 73, 73, 54), (99, 20, 8, 20, 99),
+          (62, 65, 73, 73, 122))
 
 
 def check_text(frame, x, y, expected, *, hud=False, threshold=90):
     for offset, ch in enumerate(expected):
         # GL captures store the HUD top down, native menu surfaces bottom up.
         tile = rectangle(frame, 960 if hud else 640, x+offset*6, y if hud else 360-y-7, 5, 7)
-        glyph = digits["0123456789-+ T%SCAROD>IMLVNEUPZBX".index(ch)]
+        glyph = digits["0123456789-+ T%SCAROD>IMLVNEUPZBXG".index(ch)]
         for i in range(35):
             lit = max(tile[4*i:4*i+3]) > threshold
             bit = i//5 if hud else 6-i//5
@@ -514,21 +515,83 @@ print("GL triage penalties=8 caps=1500,900,600 minimum=900 colours=2 modes=3 pix
 print("GL triage zero=03 cost=900 shortfalls=2100,300 modes=3 pixel_mismatches=0")
 
 
-def check_waiting(frame):
+def check_waiting(frame, budget, excluded=0, rest=0):
     # Read the three colours from the key. Test the quoted figure and
     # every row of its bar independently, including zero-cost recovery.
     colours = []
     for x in (24, 158, 302):
-        key = rectangle(frame, 640, x, 360-288-7, 42, 7)
+        key = rectangle(frame, 640, x, 360-299-7, 42, 7)
         bright = {key[k:k+4] for k in range(0, len(key), 4) if max(key[k:k+3]) > 180}
         if len(bright) != 1:
             raise ValueError(f"Bad waiting legend at {x}")
         colours.append(bright.pop())
     if len(set(colours)) != 3:
         raise ValueError("Repeated waiting legend colour")
-    check_text(frame, 320, 274, "1500 CR")
+    check_text(frame, 502, 299, f"{budget} CR")
     check_text(frame, 412, 334, "V  PROPOSTE", threshold=180)
+    count = (2 if budget == 1500 else 1, 3, 4)[rest]
+    goal = ("MAX OGGI", "VITTORIA", "SUPPORTO")[rest]
+    check_text(frame, 176, 334, f"M  {goal} {count} SU 4", threshold=180)
+    text = rectangle(frame, 640, 176, 360-334-7, 108, 7)
+    bright = {text[k:k+4] for k in range(0, len(text), 4) if max(text[k:k+3]) > 180}
+    if bright != {colours[0 if excluded == (3, 1, 0)[rest] else 2]}:
+        raise ValueError(f"Incorrect maximum group button at {budget} with mask {excluded}")
+    if excluded:
+        check_text(frame, 24, 269, f"{4-bin(excluded).count('1')} SU 4  CR")
+        check_text(frame, 322, 334, "0  TUTTI", threshold=180)
+    for a in range(4):
+        skip = bool(excluded & (1 << a))
+        y = 125+40*a
+        check_text(frame, 42, y, "ESCLUSO" if skip else "INCLUSO", threshold=180)
+        name = rectangle(frame, 640, 42, 360-y-7, 42, 7)
+        bright = {name[k:k+4] for k in range(0, len(name), 4) if max(name[k:k+3]) > 180}
+        if bright != {colours[1 if skip else 2]}:
+            raise ValueError(f"Incorrect group indicator for agent {a+1}")
     prices = {(0, 0): (3600, 2100, 600), (1, 1): (1800, 1200, 600), (2, 0): (900, 0, 0)}
+    # Each column spends the same budget once, across included patients.
+    # Match the sign as well as the amount, including an exact fit (+0).
+    check_text(frame, 24, 281, "SALDO")
+    for i in range(2):
+        for j in range(3):
+            x = 154+242*i+76*j
+            cost = sum(row[j] for (a, column), row in prices.items()
+                       if column == i and not excluded & (1 << a))
+            balance = budget-cost
+            check_text(frame, x, 269, f"{cost:5}")
+            check_text(frame, x, 281, f"{balance:+5}")
+            pixels = rectangle(frame, 640, x, 360-281-7, 30, 7)
+            bright = {pixels[k:k+4] for k in range(0, len(pixels), 4) if max(pixels[k:k+3]) > 180}
+            if bright != {colours[1 if balance < 0 else 2]}:
+                raise ValueError(f"Bad waiting balance colour at {x} with budget {budget}")
+    # Read each joint price and its signed balance. Even when both
+    # separate treatments would fit, their sum can exceed the limit.
+    check_text(frame, 24, 313, "PASSO + DANNO")
+    key = rectangle(frame, 640, 24, 360-269-7, 54, 7)
+    gold = {key[k:k+4] for k in range(0, len(key), 4) if max(key[k:k+3]) > 180}
+    if len(gold) != 1 or gold.intersection(colours):
+        raise ValueError("Missing or repeated total cost colour")
+    # The selected scenario has the active V button's outline. All
+    # other tiles must keep the same background as the row label.
+    accent = rectangle(frame, 640, 402, 360-328-1, 1, 1)
+    background = rectangle(frame, 640, 16, 360-310-1, 1, 1)
+    if accent == background:
+        raise ValueError("Missing contrast for the selected scenario")
+    for j, title in enumerate(("OGGI", "VITTORIA", "SUPPORTO")):
+        x = 150+161*j
+        colour = accent if j == rest else background
+        for dx, dy, w, h in ((0, 0, 156, 1), (0, 13, 156, 1), (0, 0, 1, 14), (155, 0, 1, 14)):
+            if rectangle(frame, 640, x-4+dx, 360-324+dy, w, h) != colour * (w*h):
+                raise ValueError(f"Incorrect forecast border at {title}")
+        due = sum(row[j] for (a, _), row in prices.items() if not excluded & (1 << a))
+        balance = budget-due
+        check_text(frame, x, 313, title)
+        check_text(frame, x+51, 313, f"{due:5}")
+        check_text(frame, x+86, 313, f"{balance:+5}")
+        for offset, expected in ((51, gold), (86, {colours[1 if balance < 0 else 2]})):
+            area = rectangle(frame, 640, x+offset, 360-313-7, 30, 7)
+            bright = {area[k:k+4] for k in range(0, len(area), 4) if max(area[k:k+3]) > 180}
+            if bright != expected:
+                raise ValueError(f"Incorrect joint quote colour for {title} at {x+offset} with budget {budget}")
     for a in range(4):
         for i in range(2):
             x, y = 154+242*i, 104+40*a
@@ -539,7 +602,7 @@ def check_waiting(frame):
             for j, cost in enumerate(row):
                 left = x+76*j
                 check_text(frame, left, y+8, f"{cost:4} CR")
-                colour = colours[2 if not cost else 1 if cost > 1500 else 0]
+                colour = colours[2 if not cost else 1 if cost > budget else 0]
                 text = rectangle(frame, 640, left, 360-y-15, 42, 7)
                 if {text[k:k+4] for k in range(0, len(text), 4) if max(text[k:k+3]) > 180} != {colour}:
                     raise ValueError(f"Bad price colour at {left}, {y}")
@@ -552,12 +615,47 @@ def check_waiting(frame):
                         raise ValueError(f"Bad waiting bar at {left}, {y}")
 
 
+for file, budget in (("triage-attesa.bmp", 1500), ("triage-saldo.bmp", 600)):
+    reference = None
+    for width, height in ((960, 540), (1280, 720), (1920, 1080)):
+        wait = capture(file, width, height, native=True)
+        board = rectangle(wait, 640, 0, 0, 640, 318)
+        if reference is not None and reference != board:
+            raise ValueError(f"Waiting prices changed at {width}x{height} for {budget}")
+        reference = board
+        check_waiting(wait, budget)
+print("GL triage wait=9 prices=3600,2100,600/1800,1200,600/900,0,0 colours=3 modes=3 pixel_mismatches=0")
+print("GL triage balances=12 stride=4500,2100,600 damage=1800,1200,600 caps=1500,600 modes=3 pixel_mismatches=0")
+
 reference = None
 for width, height in ((960, 540), (1280, 720), (1920, 1080)):
-    wait = capture("triage-attesa.bmp", width, height, native=True)
-    board = rectangle(wait, 640, 0, 0, 640, 318)
+    group = capture("triage-gruppo.bmp", width, height, native=True)
+    full = capture("triage-attesa.bmp", width, height, native=True)
+    board = rectangle(group, 640, 0, 0, 640, 318)
     if reference is not None and reference != board:
-        raise ValueError(f"Waiting prices changed at {width}x{height}")
+        raise ValueError(f"Group forecast changed at {width}x{height}")
     reference = board
-    check_waiting(wait)
-print("GL triage wait=9 prices=3600,2100,600/1800,1200,600/900,0,0 colours=3 modes=3 pixel_mismatches=0")
+    check_waiting(group, 1500, 0b1001)
+    # All individual quotes stay readable, even for excluded patients.
+    if rectangle(group, 640, 146, 100, 478, 156) != rectangle(full, 640, 146, 100, 478, 156):
+        raise ValueError("Individual quote changed when filtering the forecast")
+print("GL triage group=02,03 stride=900,0,0 damage=1800,1200,600 cap=1500 modes=3 pixel_mismatches=0")
+print("GL triage combined=9 totals=6300,3300,1200 subset=2700,1200,600 support=+300,-600,+900 modes=3 pixel_mismatches=0")
+
+for rest, filename, mask in ((0, "massimo", 3), (1, "vittoria-max", 1), (2, "supporto-max", 0)):
+    reference = None
+    for width, height in ((960, 540), (1280, 720), (1920, 1080)):
+        pick = capture(f"triage-{filename}.bmp", width, height, native=True)
+        full = capture("triage-attesa.bmp", width, height, native=True)
+        board = rectangle(pick, 640, 0, 0, 640, 318)
+        if reference is not None and reference != board:
+            raise ValueError(f"Maximum group changed at {width}x{height} in {filename}")
+        reference = board
+        check_waiting(pick, 1500, mask, rest)
+        if rectangle(pick, 640, 146, 100, 478, 156) != rectangle(full, 640, 146, 100, 478, 156):
+            raise ValueError("Individual price changed after choosing the maximum group")
+        # The selected filter button must use the active V button's fill.
+        if rectangle(pick, 640, 165, 16, 5, 5) != rectangle(pick, 640, 405, 16, 5, 5):
+            raise ValueError("Maximum group button has no active background")
+print("GL triage fit=03,04 cap=1500 cost=900 balance=+600 smaller_count=1 cap=600 modes=3 pixel_mismatches=0")
+print("GL triage scenarios=3 counts=2,3,4 cap=1500 balances=+600,+300,+300 modes=3 pixel_mismatches=0")

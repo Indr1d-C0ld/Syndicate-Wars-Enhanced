@@ -232,7 +232,13 @@ static void arc_key(SDL_Keycode k){
         else if(k==SDLK_7 || k==SDLK_KP_7)team_show(TEAM_RECOVERY);
         else if(k==SDLK_8 || k==SDLK_KP_8)team_show(TEAM_OPTIONS);
         else if(team_page==TEAM_OPTIONS && k==SDLK_v)team_wait=!team_wait;
-        else if(team_wait)return;
+        else if(team_wait){
+            if(k==SDLK_0 || k==SDLK_KP_0)team_wait_toggle(-1);
+            else if(k==SDLK_m)team_fit_apply();
+            else if(k==SDLK_LEFT || k==SDLK_RIGHT)team_fit_rest=(team_fit_rest+(k==SDLK_RIGHT?1:2))%3;
+            else if(k>=SDLK_1 && k<=SDLK_4)team_wait_toggle(k-SDLK_1);
+            else if(k>=SDLK_KP_1 && k<=SDLK_KP_4)team_wait_toggle(k-SDLK_KP_1);
+        }
         else if(team_page==TEAM_OPTIONS && (k==SDLK_9 || k==SDLK_KP_9))team_zero=!team_zero;
         else if(team_page==TEAM_OPTIONS && (k==SDLK_LEFT || k==SDLK_RIGHT))team_focus=k==SDLK_RIGHT;
         else if(k==SDLK_MINUS || k==SDLK_KP_MINUS)team_limit=team_limit_step(-1);
