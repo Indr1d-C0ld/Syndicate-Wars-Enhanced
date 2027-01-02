@@ -112,6 +112,7 @@ for notice, ages in (("esiti-percorso.bmp", (None, 4, 8, 12)), ("esiti-tempo.bmp
                      ("esiti-annulla.bmp", (0, 0, 0)),
                      ("esiti-richieste.bmp", (None,)*4), ("esiti-macerie.bmp", (0, 0, 1)),
                      ("esiti-filtro.bmp", (0, 0, 1)), ("esiti-pulito.bmp", (0, 0, 1)),
+                     ("esiti-fuoco.bmp", (None,)*4),
                      ("esiti-fondo.bmp", (0, 8, 16, 0)), ("esiti-flusso.bmp", (0, 8, 16, 24))):
     reference = capture(notice, 960, 540)
     for factor in (1, 2, 3):
@@ -268,14 +269,14 @@ digits = ((62, 81, 73, 69, 62), (0, 66, 127, 64, 0), (98, 81, 73, 73, 70),
           (97, 81, 73, 69, 67), (127, 73, 73, 73, 54), (99, 20, 8, 20, 99),
           (62, 65, 73, 73, 122), (64, 32, 16, 8, 4),
           (127, 9, 9, 9, 1), (127, 8, 20, 34, 65),
-          (3, 4, 120, 4, 3), (62, 65, 81, 33, 94))
+          (3, 4, 120, 4, 3), (62, 65, 81, 33, 94), (127, 8, 8, 8, 127))
 
 
 def check_text(frame, x, y, expected, *, hud=False, threshold=90):
     for offset, ch in enumerate(expected):
         # GL captures store the HUD top down, native menu surfaces bottom up.
         tile = rectangle(frame, 960 if hud else 640, x+offset*6, y if hud else 360-y-7, 5, 7)
-        glyph = digits["0123456789-+ T%SCAROD>IMLVNEUPZBXG/FKYQ".index(ch)]
+        glyph = digits["0123456789-+ T%SCAROD>IMLVNEUPZBXG/FKYQH".index(ch)]
         for i in range(35):
             lit = max(tile[4*i:4*i+3]) > threshold
             bit = i//5 if hud else 6-i//5
@@ -515,6 +516,40 @@ check_terrain("filtro")
 print("GL squad terrain filter slot=03 border=54 scales=1,2,3 overlap=0 pixel_mismatches=0")
 check_terrain("pulito")
 print("GL squad cleaner accepted=03 declined=01,02 focus=none scales=1,2,3 overlap=0 pixel_mismatches=0")
+
+# The legend and the two masks occupy the same space. Empty slots must
+# retain a neutral dash, even when the previous row had a warning there.
+def check_fire_watch(frame):
+    cyan, white, coral = colours
+    amber = pending_colour
+    for row, (mode, orders, previews) in enumerate((
+            ("FUOCO", None, None), ("FUOCO", "1-3-", "-2-4"),
+            ("URGENZE", "-2-4", "1-3-"), ("URGENZE", "----", "----"))):
+        y = 172+18*row
+        strip = rectangle(frame, 960, 719, y-4, 2, 16)
+        if strip[:3] not in (amber if mode == "FUOCO" else coral) or strip != strip[:4]*32:
+            raise ValueError(f"Incorrect fire monitor strip on row {row+1}")
+        fields = [(405, mode, white), (454, "12T", cyan)]
+        if orders is None:
+            fields += [(482, "FIAMMA", coral), (531, "RISCHIO", amber), (588, "SPENTO", cyan)]
+        else:
+            fields += [(482, "ORDINI", coral), (563, "STIME", amber)]
+            for x, slots, tint in ((524, orders, coral), (599, previews, amber)):
+                fields.extend((x+6*i, ch, white if ch == "-" else tint) for i, ch in enumerate(slots))
+        end = 401
+        for x, text, tint in sorted(fields):
+            check_text(frame, 320+x, y, text, hud=True)
+            if text_colours(frame, x, y, 6*len(text)) != tint:
+                raise ValueError(f"Incorrect fire monitor colour for {text} on row {row+1}")
+            if rectangle(frame, 960, 320+end, y, x-end, 7) != background*(x-end)*7:
+                raise ValueError(f"Unexpected fire monitor pixels before {text} on row {row+1}")
+            end = x+6*len(text)-1
+        if rectangle(frame, 960, 320+end, y, 633-end, 7) != background*(633-end)*7:
+            raise ValueError(f"Unexpected pixels after fire monitor row {row+1}")
+
+
+check_fire_watch(capture("esiti-fuoco.bmp", 960, 540))
+print("GL fire watch modes=2 horizon=12 legend=3 orders=5,a,0 previews=a,5,0 scales=1,2,3 overlap=0 pixel_mismatches=0")
 
 reference = None
 for width, height in ((960, 540), (1280, 720), (1920, 1080)):

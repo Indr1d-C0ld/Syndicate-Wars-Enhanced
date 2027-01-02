@@ -1,0 +1,96 @@
+./analysis/verifica-tattica.sh
+PASS forecast 288 fire windows x 12 turns, future gusts, slopes, blocked streets, three climates, no writes
+PASS forecast falling panel ready before, on or after ignition, charged target and unchanged passage
+PASS forecast shared target, chronological order, 32-fire cap, burnout, depth and scorch expiry on both sides
+PASS watch phases 350 ages in three climates, final 12 turns, 12 clear turns, scorch and rubble
+PASS watch geometry start, destination, diagonal, vertex, bend, invalid start and completed path
+PASS watch controls 3 modes, no guide, repeats, disabled, network and playback
+PASS watch exposure order 01 vs preview 02, single and squad, expiry, no reservation or order change
+./analysis/verifica-clinica.sh all
+GL fire watch modes=2 horizon=12 legend=3 orders=5,a,0 previews=a,5,0 scales=1,2,3 overlap=0 pixel_mismatches=0
+SWFX_VGA_TEST=1 SWFX_SMOKE_TEST=1 SWFX_WATCH_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente
+GL watch tick=14 mode=1 flame=1 risk=2 charged=2 clear=0 rough=0 pixels=1648 HUD mismatches=0
+GL city frame=60 tick=24 live=3 spread=2 bursts=2 steps=6824 slow=8 weather=1
+GL watch tick=26 mode=1 flame=3 risk=4 charged=2 clear=0 rough=0 pixels=3575 HUD mismatches=0
+GL city frame=120 tick=45 live=7 spread=6 bursts=4 steps=13054 slow=8 weather=1
+GL watch tick=60 mode=1 flame=7 risk=0 charged=0 clear=0 rough=0 pixels=3272 HUD mismatches=0
+GL city frame=180 tick=67 live=7 spread=6 bursts=4 steps=19586 slow=8 weather=1
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL city frame=240 tick=87 live=7 spread=6 bursts=4 steps=25520 slow=8 weather=1
+GL VGA frame=240 changed=418973 colors=165 outside=0 HUD mismatches=0 lamps=7 sparks=0
+GL watch tick=90 mode=2 flame=1 risk=0 charged=0 clear=0 rough=0 pixels=464 HUD mismatches=0
+GL smoke tick=90 fires=7 active=63 residual=0 wind=1
+GL street cooling tick=99 age=91 burning=1 walkable=0 rubble=1
+GL street cooling tick=100 age=92 burning=0 walkable=1 rubble=1
+GL watch tick=100 mode=1 flame=6 risk=0 charged=0 clear=1 rough=1 pixels=3272 HUD mismatches=0
+GL smoke tick=100 fires=6 active=54 residual=9 wind=1
+GL city frame=300 tick=108 live=6 spread=6 bursts=4 steps=31755 slow=8 weather=1
+GL watch tick=116 mode=1 flame=4 risk=0 charged=0 clear=2 rough=2 pixels=2808 HUD mismatches=0
+GL watch tick=124 mode=1 flame=0 risk=0 charged=0 clear=4 rough=2 pixels=1866 HUD mismatches=0
+GL smoke tick=124 fires=0 active=0 residual=44 wind=0
+GL city frame=360 tick=130 live=0 spread=6 bursts=4 steps=38283 slow=8 weather=1
+GL watch tick=136 mode=1 flame=0 risk=0 charged=0 clear=0 rough=0 pixels=0 HUD mismatches=0
+GL city frame=420 tick=151 live=0 spread=6 bursts=4 steps=44512 slow=8 weather=1
+GL smoke tick=151 fires=0 active=0 residual=0 wind=3
+SWFX_VGA_TEST=1 SWFX_SMOKE_TEST=1 SWFX_WATCH_TEST=1 ./analysis/verifica-gl.sh 1280x720 ambiente
+GL watch tick=14 mode=1 flame=1 risk=2 charged=2 clear=0 rough=0 pixels=1652 HUD mismatches=0
+GL watch tick=26 mode=1 flame=3 risk=4 charged=2 clear=0 rough=0 pixels=3523 HUD mismatches=0
+GL city frame=60 tick=30 live=3 spread=2 bursts=2 steps=8606 slow=8 weather=1
+GL city frame=120 tick=60 live=7 spread=6 bursts=4 steps=17508 slow=8 weather=1
+GL watch tick=60 mode=1 flame=7 risk=0 charged=0 clear=0 rough=0 pixels=3276 HUD mismatches=0
+GL city frame=180 tick=90 live=7 spread=6 bursts=4 steps=26410 slow=8 weather=1
+GL watch tick=90 mode=2 flame=1 risk=0 charged=0 clear=0 rough=0 pixels=468 HUD mismatches=0
+GL smoke tick=90 fires=7 active=63 residual=0 wind=1
+GL street cooling tick=99 age=91 burning=1 walkable=0 rubble=1
+GL street cooling tick=100 age=92 burning=0 walkable=1 rubble=1
+GL watch tick=100 mode=1 flame=6 risk=0 charged=0 clear=1 rough=1 pixels=3276 HUD mismatches=0
+GL smoke tick=100 fires=6 active=54 residual=9 wind=1
+GL watch tick=116 mode=1 flame=4 risk=0 charged=0 clear=2 rough=2 pixels=2808 HUD mismatches=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL city frame=240 tick=120 live=4 spread=6 bursts=4 steps=35315 slow=8 weather=1
+GL VGA frame=240 changed=759532 colors=164 outside=0 HUD mismatches=0 lamps=4 sparks=0
+GL watch tick=124 mode=1 flame=0 risk=0 charged=0 clear=4 rough=2 pixels=1872 HUD mismatches=0
+GL smoke tick=124 fires=0 active=0 residual=44 wind=0
+GL watch tick=136 mode=1 flame=0 risk=0 charged=0 clear=0 rough=0 pixels=0 HUD mismatches=0
+GL city frame=300 tick=150 live=0 spread=6 bursts=4 steps=44215 slow=8 weather=1
+GL smoke tick=151 fires=0 active=0 residual=0 wind=3
+SWFX_VGA_TEST=1 SWFX_SMOKE_TEST=1 SWFX_WATCH_TEST=1 ./analysis/verifica-gl.sh 1920x1080 ambiente
+GL watch tick=14 mode=1 flame=1 risk=2 charged=2 clear=0 rough=0 pixels=3508 HUD mismatches=0
+GL watch tick=26 mode=1 flame=3 risk=4 charged=2 clear=0 rough=0 pixels=7567 HUD mismatches=0
+GL city frame=60 tick=30 live=3 spread=2 bursts=2 steps=8606 slow=8 weather=1
+GL city frame=120 tick=60 live=7 spread=6 bursts=4 steps=17508 slow=8 weather=1
+GL watch tick=60 mode=1 flame=7 risk=0 charged=0 clear=0 rough=0 pixels=7087 HUD mismatches=0
+GL city frame=180 tick=90 live=7 spread=6 bursts=4 steps=26410 slow=8 weather=1
+GL watch tick=90 mode=2 flame=1 risk=0 charged=0 clear=0 rough=0 pixels=1012 HUD mismatches=0
+GL smoke tick=90 fires=7 active=63 residual=0 wind=1
+GL street cooling tick=99 age=91 burning=1 walkable=0 rubble=1
+GL street cooling tick=100 age=92 burning=0 walkable=1 rubble=1
+GL watch tick=100 mode=1 flame=6 risk=0 charged=0 clear=1 rough=1 pixels=7082 HUD mismatches=0
+GL smoke tick=100 fires=6 active=54 residual=9 wind=1
+GL watch tick=116 mode=1 flame=4 risk=0 charged=0 clear=2 rough=2 pixels=6065 HUD mismatches=0
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600
+GL city frame=240 tick=120 live=4 spread=6 bursts=4 steps=35315 slow=8 weather=1
+GL VGA frame=240 changed=1737161 colors=171 outside=0 HUD mismatches=0 lamps=4 sparks=0
+GL watch tick=124 mode=1 flame=0 risk=0 charged=0 clear=4 rough=2 pixels=4018 HUD mismatches=0
+GL smoke tick=124 fires=0 active=0 residual=44 wind=0
+GL watch tick=136 mode=1 flame=0 risk=0 charged=0 clear=0 rough=0 pixels=0 HUD mismatches=0
+GL city frame=300 tick=150 live=0 spread=6 bursts=4 steps=44215 slow=8 weather=1
+GL smoke tick=151 fires=0 active=0 residual=0 wind=3
+SWFX_SMOKE_TEST=1 SWFX_WATCH_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente
+GL watch tick=14 mode=1 flame=1 risk=2 charged=2 clear=0 rough=0 pixels=1648 HUD mismatches=0
+GL watch tick=26 mode=1 flame=3 risk=4 charged=2 clear=0 rough=0 pixels=3575 HUD mismatches=0
+GL watch tick=60 mode=1 flame=7 risk=0 charged=0 clear=0 rough=0 pixels=3272 HUD mismatches=0
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL watch tick=90 mode=2 flame=1 risk=0 charged=0 clear=0 rough=0 pixels=464 HUD mismatches=0
+GL watch tick=100 mode=1 flame=6 risk=0 charged=0 clear=1 rough=1 pixels=3272 HUD mismatches=0
+GL watch tick=116 mode=1 flame=4 risk=0 charged=0 clear=2 rough=2 pixels=2808 HUD mismatches=0
+GL watch tick=124 mode=1 flame=0 risk=0 charged=0 clear=4 rough=2 pixels=1866 HUD mismatches=0
+GL watch tick=136 mode=1 flame=0 risk=0 charged=0 clear=0 rough=0 pixels=0 HUD mismatches=0
+SWFX_NAV_TEST=1 SWFX_RIPARO=3 SWFX_GUIDE_TEST=squad-dense-preview SWFX_VGA_CAPTURE=1 SWFX_PANEL_CLIP=1 ./analysis/verifica-gl.sh 1280x720 riparo
+GL squad terrain mask=f cleaner=f mismatches=0
+GL guide uploads frame=60 first=18 second=64 active=64 dots=18
+GL route actor=28 moves=13 unsafe=0 pending=0
+GL route actor=14 moves=30 unsafe=0 pending=0
+GL route actor=47 moves=44 unsafe=0 pending=0
+GL route actor=49 moves=78 unsafe=0 pending=0
+GL compare frame=240 1280x720 RGB mismatches=0/921600

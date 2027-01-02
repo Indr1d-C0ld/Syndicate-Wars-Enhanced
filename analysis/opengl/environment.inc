@@ -59,8 +59,9 @@ static int utility_site(struct Thing *t){
     }
     return 0;
 }
+enum { STREET_FIRE_LIMIT=32, STREET_SCORCH=50 };
 static void light_street(int k,int depth){
-    if(!k || !street_open(k) || street[k].fire || env_live>=32)return;
+    if(!k || !street_open(k) || street[k].fire || env_live>=STREET_FIRE_LIMIT)return;
     Street *s=street+k;
     s->fire=env_tick;s->depth=depth;s->embers=0;env_live++;
     if(depth)env_spread++;
@@ -103,9 +104,11 @@ static void test_fire_detours(int k);
 static void test_debris_detours(int k);
 static void test_fire_spread_routes(void);
 static int street_fire_path(int from,int to);
+static int street_fire_path_at(int from,int to,unsigned tick);
 static int street_neighbour(int k,int n){
     return street_open(n) && abs(game_my_big_map[n].Alt-game_my_big_map[k].Alt)<=24;
 }
+#include "street_forecast.inc"
 // Hidden London regression. Check each eligible pair once in both directions
 // without lighting a cell, moving a character or changing collision vectors.
 static void test_street_paths(void){
@@ -130,7 +133,7 @@ static void city_step(void){
     if(env_tick==3)test_london_passages();
     int first_arrival=arrival_count;
     apply_impacts();
-    env_gust=(int)((mix_citizen(env_map*13u+env_tick/36)>>28)&3);
+    env_gust=street_gust(env_tick);
     for(int i=1;i<THINGS_LIMIT;i++){
         struct Thing *t=things+i;Site *v=sites+i;
         int type=t->Type;
@@ -199,26 +202,20 @@ static void city_step(void){
     if(env_test && env_tick==20)test_fire_spread_routes();
 }
 static void street_fires_step(void){
-    static const int step[]={1,128,-1,-128};
     for(int k=129;k<127*128;k++){
         Street *s=street+k;
         if(s->rubble && env_tick-s->rubble>420)s->rubble=0;
         if(s->burst && env_tick-s->burst>=20)s->burst=0;
         if(!s->fire)continue;
         int age=env_tick-s->fire;
-        if(age>=burn_time()+50){s->fire=0;continue;}
+        if(age>=burn_time()+STREET_SCORCH){s->fire=0;continue;}
         if(age==burn_time())env_live--;
         if(env_test && s->fire==8 && !s->depth && (age==burn_time()-1 || age==burn_time()))
             fprintf(stderr,"GL street cooling tick=%u age=%d burning=%d walkable=%d rubble=%d\n",
                 env_tick,age,street_burning(k),street_walkable(k),!!s->rubble);
-        if(age!=12 || s->depth>=2)continue;
-        int sent=0;
-        for(int j=0;j<4 && sent<(env_weather==MWeathr_Rainy?1:2);j++){
-            int n=k+step[(j+env_gust)&3];
-            if(street[n].fire || !street_neighbour(k,n) || !street_fire_path(k,n))continue;
-            light_street(n,s->depth+1);
-            sent++;
-        }
+        if(age!=FIRE_HORIZON)continue;
+        int next[2],count=street_targets(k,env_gust,0,NULL,0,next);
+        for(int j=0;j<count;j++)light_street(next[j],s->depth+1);
     }
 }
 static int city_allowed(void){

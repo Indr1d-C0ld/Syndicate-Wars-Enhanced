@@ -34,6 +34,7 @@
 !/analysis/VARCHI.md
 !/analysis/opengl/
 /analysis/opengl/prove/*
+!/analysis/opengl/prove/previsione-incendi.txt
 !/analysis/opengl/prove/aggiramento.txt
 !/analysis/opengl/prove/continuita-ottica.txt
 !/analysis/opengl/prove/coperture.txt
@@ -91,6 +92,7 @@
 !/analysis/grafica/vga-anteprima.png
 !/analysis/grafica/vga-fuoco-veicolo.png
 !/analysis/grafica/vga-incendio-strada.png
+!/analysis/grafica/vga-previsione-incendi.png
 !/analysis/grafica/vga-riapertura.png
 !/analysis/grafica/vga-fumo-stradale.png
 !/analysis/grafica/vga-ruin-130.png

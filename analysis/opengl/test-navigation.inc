@@ -1347,6 +1347,51 @@ static void test_debris_orders(struct Thing *a){
     *a=saved;env_tick=tick;env_live=live;reset_navigation();
     puts("PASS solid debris orders, landing time, level, expiry, blocked goal, retry and early replan before next corner");
 }
+static void test_watch_controls(void){
+    SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_f,.mod=KMOD_LCTRL|KMOD_RSHIFT}};
+    int orders,previews,mode=guide_enabled;
+    unsigned held=guide_digits;
+    guide_enabled=0;
+    assert(!fire_watch_mode);
+    in_network_game=1;assert(!guide_key(&key));in_network_game=0;
+    pktrec_mode=PktR_PLAYBACK;assert(!guide_key(&key));pktrec_mode=PktR_NONE;
+    env_on=0;assert(!guide_key(&key));env_on=1;
+    key.keysym.mod|=KMOD_ALT;assert(!guide_key(&key));
+    key.keysym.mod=KMOD_CTRL;assert(!guide_key(&key));
+    key.keysym.mod=KMOD_SHIFT;assert(!guide_key(&key));
+    key.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+    key.type=SDL_KEYUP;assert(!guide_key(&key));key.type=SDL_KEYDOWN;
+    assert(guide_key(&key) && fire_watch_status(&orders,&previews)==1 && !orders && !previews);
+    key.repeat=1;key.keysym.mod=0;
+    assert(guide_key(&key) && fire_watch_mode==1);
+    key.repeat=0;key.keysym.mod=KMOD_RCTRL|KMOD_LSHIFT;
+    assert(guide_key(&key) && fire_watch_mode==2 && !guide_enabled);
+    assert(guide_key(&key) && !fire_watch_status(&orders,&previews));
+    assert(guide_key(&key) && fire_watch_mode==1);
+    guide_enabled=mode;
+    // The test street crosses the short path but not the long one.
+    // Present the same risk to the live orders and the opposite previews.
+    RouteReceipt pair[2]={guide_reports[0],guide_reports[1]};
+    unsigned t=env_tick;
+    int k=city_index(3810,4026);
+    watch_plan.tick=t;watch_plan.count=1;
+    watch_plan.cells[k]=1;watch_plan.next[0]=(FireForecast){k,k-1,4,0};
+    assert(fire_watch_status(&orders,&previews)==1 && orders==1 && previews==2);
+    guide_enabled=GUIDE_SINGLE;
+    assert(fire_watch_status(&orders,&previews)==1 && orders==1 && !previews);
+    guide_enabled=mode;
+    assert(guide_key(&key) && fire_watch_status(&orders,&previews)==2 && orders==1 && previews==2);
+    guide_reports[1].report.tick-=REPORT_TURNS;
+    assert(fire_watch_status(&orders,&previews)==2 && orders==1 && !previews);
+    guide_reports[1]=pair[1];
+    in_network_game=1;assert(!fire_watch_status(&orders,&previews) && !orders && !previews);in_network_game=0;
+    assert(guide_key(&key) && !fire_watch_mode);
+    watch_plan.tick=0;watch_forecast();
+    assert(!watch_plan.cells[k] && !memcmp(pair,guide_reports,sizeof pair) && t==env_tick);
+    guide_digits=held;
+    puts("PASS watch controls 3 modes, no guide, repeats, disabled, network and playback");
+    puts("PASS watch exposure order 01 vs preview 02, single and squad, expiry, no reservation or order change");
+}
 static void test_speed_split(struct Thing *lead,struct Thing *mate){
     Route *left=routes+lead->ThingOffset,*right=routes+mate->ThingOffset;
     Route short_path=*left,long_path=*right;
@@ -1375,6 +1420,8 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
     assert(squad_bottleneck(lead)==2 && squad_bottleneck(mate)==1);
     key.keysym.sym=SDLK_9;
     puts("PASS squad focus gates 1, 2, off and reservations unchanged");
+    test_watch_controls();
+    assert(!memcmp(left,&short_path,sizeof *left) && !memcmp(right,&long_path,sizeof *right));
     // Cover every combination of equal savings, larger savings, ties,
     // pending requests, decisions and quicker but busier crossings.
     {
@@ -1820,6 +1867,160 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
     puts("PASS breach split 0>1 keeps 1507 over 1452 (-4%), manual override, expired, unsafe and passed crossings");
     puts("PASS breach load nine peer assignments, ties, same-turn split and no extra search");
 }
+// Compare the forecast to the actual fire loop, including each intermediate
+// turn. A preview must not reserve cells, consume charges or change the wind.
+static int check_fire_forecast(FireForecast out[FIRE_FORECAST_MAX]){
+    static Street before[128*128];
+    memcpy(before,street,sizeof street);
+    int gust=env_gust,live=env_live;
+    unsigned tick=env_tick,spread=env_spread,bursts=env_bursts;
+    int count=forecast_fires(out);
+    assert(!memcmp(before,street,sizeof street) && tick==env_tick && gust==env_gust);
+    assert(live==env_live && spread==env_spread && bursts==env_bursts);
+    assert(count>=0 && count<=FIRE_FORECAST_MAX);
+    int seen=0,charged=0;
+    for(int delay=1;delay<=12;delay++){
+        env_tick++;env_gust=street_gust(env_tick);
+        street_fires_step();
+        while(seen<count && out[seen].delay==delay){
+            FireForecast f=out[seen++];
+            assert(before[f.from].fire==env_tick-12 && street[f.cell].fire==env_tick);
+            assert(street[f.cell].depth==before[f.from].depth+1);
+            assert(f.charged==!!before[f.cell].charge && f.charged==(street[f.cell].burst==env_tick));
+            for(int i=0;i<seen-1;i++)assert(f.cell!=out[i].cell);
+            charged+=f.charged;
+        }
+        assert(env_spread==spread+seen && env_bursts==bursts+charged && env_live<=32);
+    }
+    assert(seen==count);
+    memcpy(street,before,sizeof street);
+    env_tick=tick;env_gust=gust;env_live=live;env_spread=spread;env_bursts=bursts;
+    return count;
+}
+static void test_fire_forecast(void){
+    static Street saved[128*128];
+    memcpy(saved,street,sizeof street);
+    int weather=env_weather,map=env_map,gust=env_gust,live=env_live;
+    unsigned now=env_tick;
+    const int climates[]={MWeathr_Sunny,MWeathr_Rainy,MWeathr_Snowy};
+    const int step[]={1,128,-1,-128};
+    FireForecast out[FIRE_FORECAST_MAX];
+    int k=city_index(8192,8192);
+    // All four wind changes across turn 288, delays 1..12 and two
+    // generations. Check fallback when the first two cells are unusable.
+    env_tick=287;
+    for(int wind=0;wind<4;wind++){
+        for(env_map=1;env_map<128;env_map++)
+            if(street_gust(env_tick)!=wind && street_gust(env_tick+1)==wind)break;
+        assert(env_map<128);
+        env_gust=street_gust(env_tick);
+        for(int w=0;w<3;w++)for(int delay=1;delay<=12;delay++)for(int block=0;block<2;block++){
+            env_weather=climates[w];
+            memset(street,0,sizeof street);env_live=1;
+            street[k]=(Street){.fire=env_tick+delay-12,.depth=delay%2};
+            int ahead=k+step[wind],side=k+step[(wind+1)%4];
+            test_map[ahead].Alt=block?25:24;
+            test_map[side].Flags2=block?MEF2_Unkn04:0;
+            int first=k+step[(wind+2*block)%4],second=k+step[(wind+2*block+1)%4];
+            street[first].charge=1;
+            int n=check_fire_forecast(out);
+            assert(n==(w==1?1:2) && out[0].cell==first && out[0].delay==delay && out[0].charged);
+            if(n>1)assert(out[1].cell==second && !out[1].charged);
+            test_map[ahead].Alt=test_map[side].Flags2=0;
+        }
+    }
+    puts("PASS forecast 288 fire windows x 12 turns, future gusts, slopes, blocked streets, three climates, no writes");
+    // The test wall at z=4100 blocks the only target until the panel
+    // falls. The forecast must respect its due turn without opening it.
+    int origin=city_index(3712,3968);
+    memset(street,0,sizeof street);env_live=1;
+    street[origin].fire=env_tick-7;
+    street[origin+128].charge=1;
+    test_map[origin+1].Flags2=test_map[origin-1].Flags2=test_map[origin-128].Flags2=MEF2_Unkn04;
+    unsigned ready=gaps[0].ready;
+    for(int wait=4;wait<=6;wait++){
+        gaps[0].ready=env_tick+wait;
+        assert(!street_fire_path(origin,origin+128));
+        assert(check_fire_forecast(out)==(wait<=5));
+        if(wait<=5)assert(out[0].from==origin && out[0].delay==5 && out[0].cell==origin+128 && out[0].charged);
+        assert(gaps[0].ready==env_tick+wait && !street_fire_path(origin,origin+128));
+    }
+    gaps[0].ready=ready;
+    test_map[origin+1].Flags2=test_map[origin-1].Flags2=test_map[origin-128].Flags2=0;
+    puts("PASS forecast falling panel ready before, on or after ignition, charged target and unchanged passage");
+    // On equal deadlines the lower cell index wins a shared target.
+    // Earlier deadlines take precedence over map order.
+    for(int delta=-1;delta<=1;delta++){
+        memset(street,0,sizeof street);env_live=2;
+        street[k-1].fire=env_tick-6;
+        street[k+1].fire=env_tick-6+delta;
+        street[k].charge=1;
+        test_map[k-2].Flags2=test_map[k+2].Flags2=MEF2_Unkn04;
+        for(int j=-1;j<=1;j+=2)test_map[k+j-128].Flags2=test_map[k+j+128].Flags2=MEF2_Unkn04;
+        assert(check_fire_forecast(out)==1 && out[0].cell==k && out[0].charged);
+        assert(out[0].from==(delta<0?k+1:k-1));
+        test_map[k-2].Flags2=test_map[k+2].Flags2=0;
+        for(int j=-1;j<=1;j+=2)test_map[k+j-128].Flags2=test_map[k+j+128].Flags2=0;
+    }
+    for(int w=0;w<3;w++)for(int sign=-1;sign<=1;sign+=2){
+        env_weather=climates[w];
+        memset(street,0,sizeof street);env_live=32;
+        street[k].fire=env_tick-6;
+        for(int i=0;i<30;i++)street[129+i]=(Street){.fire=env_tick,.depth=2};
+        // The last available slot can be released before or after k.
+        street[k+sign*256].fire=env_tick+6-burn_time();
+        assert(check_fire_forecast(out)==(sign<0));
+        // The same scan order governs the end of the 50-turn scorch mark.
+        memset(street,0,sizeof street);env_live=1;
+        street[k].fire=env_tick-6;
+        street[k+sign].fire=env_tick+6-burn_time()-50;
+        test_map[k-sign].Flags2=test_map[k+128].Flags2=test_map[k-128].Flags2=MEF2_Unkn04;
+        assert(check_fire_forecast(out)==(sign<0));
+        if(sign<0)assert(out[0].cell==k-1);
+        test_map[k-sign].Flags2=test_map[k+128].Flags2=test_map[k-128].Flags2=0;
+    }
+    puts("PASS forecast shared target, chronological order, 32-fire cap, burnout, depth and scorch expiry on both sides");
+    memcpy(street,saved,sizeof street);
+    env_tick=now;env_map=map;env_weather=weather;env_gust=gust;env_live=live;
+}
+static void test_watch_phases(void){
+    int k=city_index(8192,8192),weather=env_weather;
+    Street prior=street[k];
+    unsigned t=env_tick;
+    const int climates[]={MWeathr_Sunny,MWeathr_Rainy,MWeathr_Snowy},duration[]={92,48,60};
+    for(int w=0;w<3;w++){
+        env_weather=climates[w];
+        street[k]=(Street){.fire=25,.rubble=25};
+        for(int age=0;age<duration[w]+50;age++){
+            env_tick=25+age;
+            int left=duration[w]-age,turns=-1;
+            int phase=left>0?WATCH_FLAME:left>-12?WATCH_CLEAR:0;
+            assert(!watch_phase(k,0,&turns));
+            assert(watch_phase(k,1,&turns)==phase);
+            assert(!phase || turns==SDL_max(0,left));
+            assert(watch_phase(k,2,&turns)==(left>12?0:phase));
+            assert((left>0)==street_burning(k));
+            assert((left<=0)==street_walkable(k));
+        }
+    }
+    street[k]=prior;env_weather=weather;env_tick=t;
+    puts("PASS watch phases 350 ages in three climates, final 12 turns, 12 clear turns, scorch and rubble");
+    Uint8 risk[128*128]={0};
+    NavPoint start={8064,8064},end={8576,8576};
+    Route road={.count=1,.next=1,.path={end}};
+    for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
+        int j=k+x+128*z;
+        risk[j]=1;
+        assert(watch_crosses(start,&road,risk)==(x==z));
+        risk[j]=0;
+    }
+    risk[k]=1;
+    road=(Route){.count=2,.next=2,.path={{8320,8576},{8320,8064}}};
+    assert(watch_crosses(start,&road,risk));
+    assert(!watch_crosses((NavPoint){0,0},&road,risk));
+    road.next=0;assert(!watch_crosses(start,&road,risk));
+    puts("PASS watch geometry start, destination, diagonal, vertex, bend, invalid start and completed path");
+}
 static void test_navigation(void){
     clear_cover();
     env_tick=80;
@@ -1840,6 +2041,8 @@ static void test_navigation(void){
     gaps[0]=(Gap){.owner=1,.vector=1,.p={3810,0,4100},.half=125,.ux=1};
     gaps[1]=(Gap){.owner=1,.vector=1,.p={4290,0,4100},.half=125,.ux=1};
     gap_count=2;
+    test_fire_forecast();
+    test_watch_phases();
     Route *r=routes+2;
     a->Flag2|=TgF2_KnockedOut;
     navigation_step();
@@ -2204,7 +2407,13 @@ static void test_navigation(void){
     assert(fabsf(ring.shear/ring.width-.25f)<.001f);
     for(unsigned seed=0;seed<64;seed++){
         unsigned drop=highest_drop(seed);
-        for(int j=0;j<4;j++)assert(splash_duration(drop)>=splash_duration(mix_citizen(seed+19*j)));
+        // Round both flight times to the same precision on i386. The
+        // x87 can otherwise keep just one operand in an 80-bit register.
+        volatile float longest=splash_duration(drop);
+        for(int j=0;j<4;j++){
+            volatile float duration=splash_duration(mix_citizen(seed+19*j));
+            assert(longest>=duration);
+        }
     }
     puts("PASS highest splash droplet emits one projected ring at landing, fading over four steps");
     float first_width=front.width;

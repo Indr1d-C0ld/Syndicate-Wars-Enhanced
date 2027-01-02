@@ -276,6 +276,26 @@ if [[ $profile == ambiente ]]; then
     grep -Eq 'GL city frame=240 .*spread=[1-9][0-9]* bursts=[1-9][0-9]* steps=[1-9][0-9]* slow=[1-9]' "$log"
     grep -Eq 'GL street frame=120 fires=[1-9][0-9]* piles=[1-9]' "$log"
     grep -Eq 'GL street .*blasts=[1-9]' "$log"
+    if [[ -n ${SWFX_WATCH_TEST:-} ]]; then
+        # A first wave of two charged cells, then four cells of which
+        # two are charged. The filter at 90 leaves just the first flame.
+        test "$(grep -c '^GL watch tick=' "$log")" = 8
+        while read -r turn view burning risk charged clear rough;do
+            pixels='[1-9][0-9]*'
+            if [[ $turn == 136 ]]; then pixels=0; fi
+            grep -Eq "^GL watch tick=$turn mode=$view flame=$burning risk=$risk charged=$charged clear=$clear rough=$rough pixels=$pixels HUD mismatches=0$" "$log"
+            test -s "analysis/work/gl/$mode/fuoco-$(printf '%03d' "$turn").bmp"
+        done <<'WATCH'
+14 1 1 2 2 0 0
+26 1 3 4 2 0 0
+60 1 7 0 0 0 0
+90 2 1 0 0 0 0
+100 1 6 0 0 1 1
+116 1 4 0 0 2 2
+124 1 0 0 0 4 2
+136 1 0 0 0 0 0
+WATCH
+    fi
     if [[ -n ${SWFX_SMOKE_TEST:-} ]]; then
         # The final four cells ignite at turn 32 and stop burning at 124.
         grep -Eq '^GL smoke tick=90 fires=7 active=[1-9][0-9]* residual=0 ' "$log"

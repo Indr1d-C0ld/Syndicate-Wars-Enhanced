@@ -21,6 +21,8 @@ static RouteReceipt guide_reports[4];
 static unsigned guide_digits;
 static void reset_navigation(void){
     guide_enabled=guide_focus=guide_surface=0;guide_digits=0;
+    fire_watch_mode=0;
+    watch_plan.tick=0;
     memset(guide_reports,0,sizeof guide_reports);
     clear_tracks();
     memset(routes,0,sizeof routes);nav_turn=0;nav_cursor=1;
@@ -39,14 +41,14 @@ static int nav_safe(NavPoint a){
 // For a full leg, rough can also collect its fraction on rubble,
 // including the partial first and last cells. Ordinary queries still
 // stop at the first interior match and perform no divisions.
-static int nav_scan(NavPoint a,NavPoint b,int from,int to,int rubble,double *rough){
+static int nav_scan(NavPoint a,NavPoint b,int from,int to,int rubble,double *rough,const Uint8 *forecast){
     int x=from%128,z=from/128,end_x=to%128,end_z=to/128;
     if(!rough && (x==end_x || z==end_z)){
         if(from==to)return 0;
         int step=x==end_x?128:1;
         if(from>to)step=-step;
         for(int k=from+step;k!=to;k+=step)
-            if(rubble?street[k].rubble:!street_walkable(k))return k;
+            if(forecast?forecast[k]:rubble?street[k].rubble:!street_walkable(k))return k;
         return 0;
     }
     int sx=x<end_x?1:-1,sz=z<end_z?1:-1;
@@ -71,11 +73,11 @@ static int nav_scan(NavPoint a,NavPoint b,int from,int to,int rubble,double *rou
         if(rough)continue;
         if(x==end_x && z==end_z)return 0;
         int k=128*z+x;
-        if(rubble?street[k].rubble:!street_walkable(k))return k;
+        if(forecast?forecast[k]:rubble?street[k].rubble:!street_walkable(k))return k;
     }
 }
 static int nav_inner_cell(NavPoint a,NavPoint b,int from,int to,int rubble){
-    return nav_scan(a,b,from,to,rubble,NULL);
+    return nav_scan(a,b,from,to,rubble,NULL,NULL);
 }
 // Terrain samples can miss a short diagonal through a burning tile. Visit
 // each entered cell in order. A walker may leave an unsafe starting cell.
@@ -91,7 +93,7 @@ static int nav_cells_clear(NavPoint a,NavPoint b){
 }
 // A solid wall anywhere along the segment blocks it, even past an open gap.
 // Return -1 for a barrier, 0 for open ground or the last crossed portal.
-static int wall_passage(NavPoint a,NavPoint b,int floor,int radius){
+static int wall_passage_at(NavPoint a,NavPoint b,int floor,int radius,unsigned tick){
     float dx=b.x-a.x,dz=b.z-a.z;
     int portal=0;
     int x0=(int)SDL_min(a.x,b.x)>>8,x1=(int)SDL_max(a.x,b.x)>>8;
@@ -113,7 +115,7 @@ static int wall_passage(NavPoint a,NavPoint b,int floor,int radius){
             int open=0;
             for(unsigned j=0;j<gap_count;j++){
                 Gap *g=gaps+j;
-                if(g->vector==link.Vect && g->owner==link.Object && env_tick>=g->ready &&
+                if(g->vector==link.Vect && g->owner==link.Object && tick>=g->ready &&
                    fabsf(g->p.y-floor)<=52 && gap_live(g) &&
                    gap_cut(g,a.x,a.z,dx,dz,radius)){open=j+1;break;}
             }
@@ -123,13 +125,19 @@ static int wall_passage(NavPoint a,NavPoint b,int floor,int radius){
     }
     return portal;
 }
-static int street_fire_path(int from,int to){
+static int wall_passage(NavPoint a,NavPoint b,int floor,int radius){
+    return wall_passage_at(a,b,floor,radius,env_tick);
+}
+static int street_fire_path_at(int from,int to,unsigned tick){
     NavPoint a={(from%128)*256+128,(from/128)*256+128};
     NavPoint b={(to%128)*256+128,(to/128)*256+128};
     // A spark crosses the cell boundary at ground level without needing
     // shoulder clearance. Never use nav_safe here: the source is on fire.
     int floor=ground_height((a.x+b.x)*.5f,(a.z+b.z)*.5f);
-    return wall_passage(a,b,floor,0)>=0;
+    return wall_passage_at(a,b,floor,0,tick)>=0;
+}
+static int street_fire_path(int from,int to){
+    return street_fire_path_at(from,to,env_tick);
 }
 // A manual flank request needs the closest blocking centre, independent
 // of the order in which the map recorded slabs and heavy objects.
@@ -545,7 +553,7 @@ static RouteMeasure route_measure(NavPoint from,const Route *r){
         float length=nav_dist(from,to);
         double rough=0;
         int a=city_index(from.x,from.z),b=city_index(to.x,to.z);
-        if(a && b && length>0)nav_scan(from,to,a,b,1,&rough);
+        if(a && b && length>0)nav_scan(from,to,a,b,1,&rough,NULL);
         m.distance+=length;
         m.rubble+=length*rough;
         // street_stride covers 3/4 of a normal step on rubble.

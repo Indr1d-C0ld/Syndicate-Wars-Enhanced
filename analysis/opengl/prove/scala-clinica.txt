@@ -35,11 +35,11 @@ GL care plan group history=16 edits=41 undo, redo, branch, mouse, goals and draf
 GL cyber priority pairs=1840 battery, fallback, isolation, standby and controls checked
 GL cyber three visor modes, control switch, inactive power, mouse and unchanged energy checked
 GL dossier modal=1
-GL thermal frame=60 native=722 mercenary=722 police=0 missed=0 outside=0 hud=0 normal=0
+GL thermal frame=60 native=818 mercenary=818 police=0 missed=0 outside=0 hud=0 normal=0
 GL scope frame=180 scene=31105 reticle=1388 hud=74486 blocked=884 mismatches=0
-GL VGA frame=60 changed=438471 colors=77 outside=0 HUD mismatches=0 lamps=0 sparks=0
-GL VGA frame=120 changed=443933 colors=40 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL VGA frame=180 changed=435402 colors=142 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=60 changed=438338 colors=78 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=120 changed=444003 colors=40 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL VGA frame=180 changed=435402 colors=141 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=116 outside=0
 GL workshop frames=80 colours=60 outside=0
 GL clinic mode=1280x720
@@ -157,6 +157,7 @@ GL squad requests kinds=5 queued=5 bars=0 scales=1,2,3 overlap=0 pixel_mismatche
 GL squad terrain rubble=0>256,256>256,256>0 unit=M times=+7%,0%,-7% scales=1,2,3 overlap=0 pixel_mismatches=0
 GL squad terrain filter slot=03 border=54 scales=1,2,3 overlap=0 pixel_mismatches=0
 GL squad cleaner accepted=03 declined=01,02 focus=none scales=1,2,3 overlap=0 pixel_mismatches=0
+GL fire watch modes=2 horizon=12 legend=3 orders=5,a,0 previews=a,5,0 scales=1,2,3 overlap=0 pixel_mismatches=0
 GL squad recovery slots=4 columns=3 bars=12 totals=9300,5100,1800 balances=-4800,-600,+2700 modes=3 pixel_mismatches=0
 GL triage offers=4 modes=3 cap=1500 overflow=0 pixel_mismatches=0
 GL triage choices=8 enabled=3 modes=3 cap=1500 pixel_mismatches=0

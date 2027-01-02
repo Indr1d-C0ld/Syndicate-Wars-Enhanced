@@ -16,6 +16,8 @@ static void draw_tracks(void);
 static void draw_drill(void);
 static int guide_enabled,guide_focus; // 0 hides the squad sketch, 1..4 select a HUD slot.
 static int guide_surface; // Show distance on rubble instead of total distance in previews.
+static int fire_watch_mode;
+static int fire_watch_status(int *orders,int *previews);
 // Lower nonzero values have priority while a request is pending.
 enum { REQUEST_OTHER=1, REQUEST_QUIETER, REQUEST_CLEANER, REQUEST_FASTER, REQUEST_PREVIEW };
 enum { ROUTE_UNCHANGED, ROUTE_FLANK, ROUTE_OPENING, ROUTE_QUEUED, ROUTE_DECLINED, ROUTE_BUSY,
@@ -109,10 +111,11 @@ static const char *plume_fragment=
 "uint d=texelFetch(geometry,2*p,0).g;"
 "if(d>1u && params.w>float(d)+2.)discard;"
 "float r=length(uv);float alpha=paint.a;vec3 c=paint.rgb;int kind=int(params.x);"
-"if(((kind>=33 && kind<=36)||kind==42||kind==43||kind==44) && maskedCases && (texelFetch(occupants,p,0).b&128u)!=0u)discard;"
+"if(((kind>=33 && kind<=36)||(kind>=42 && kind<=47)) && maskedCases && (texelFetch(occupants,p,0).b&128u)!=0u)discard;"
+#include "fire_watch_shader.inc"
 // Keep preview dots on visible roads. Amber rings announce slower
 // ground, solid amber discs sit on it. Keep the two legible in grayscale.
-"if(kind==44){if((d!=1u && d!=255u) || (texelFetch(visibility,ivec2(p.x/8,p.y),0).r & (1u<<uint(p.x&7)))==0u)discard;"
+"else if(kind==44){if((d!=1u && d!=255u) || (texelFetch(visibility,ivec2(p.x/8,p.y),0).r & (1u<<uint(p.x&7)))==0u)discard;"
 "float aa=clamp(.55*fwidth(r),.05,.2);"
 "float edge=params.z>0.?.70:.52;"
 "float ink=1.-smoothstep(edge-aa,edge+aa,r);"
@@ -535,6 +538,7 @@ static void fx_at(int kind,float x,float y,float scale,float t,unsigned seed){
 }
 #include "surface_fx.inc"
 #include "street_fx.inc"
+#include "fire_watch.inc"
 #include "window_fire.inc"
 #include "slabs.inc"
 #include "skid.inc"
@@ -551,6 +555,7 @@ static void muzzle_flash(GunDraw *g,int look,Uint32 dt,float fade,unsigned seed)
 static struct {int x,y,height;} fire_probe;
 static void prepare_fx(void){
     guide_count=guide_dots=0;
+    watch_view.count=0;
     fire_probe.height=0;
     memset(&fracture_stats,0,sizeof fracture_stats);
     memset(&spent,0,sizeof spent);
@@ -786,6 +791,7 @@ static void prepare_fx(void){
         fx_at(FLASH_FX,hi_w*.28f,hi_h*.6f,scale,.15f+phase*.55f,64);
     }
     if(smoke_trails.count)lingering_smoke();
+    prepare_fire_watch();
     finish_shadows();
     // Let the guide use only spare instances, after all physical effects.
     int start_guide=fx_count;
@@ -879,7 +885,7 @@ static void draw_fx(int w,int h,int check){
     int optics=0;
     for(int k=0;k<OPTICAL_LAYERS;k++)optics+=optical_count[k];
     int vision=ocular_mode();
-    if(!vision && !vga_program && !fx_count && !scar_test && !shot_test && !panel_test && !env_test && !flash_test && !optic_test && !optics)return;
+    if(!vision && !vga_program && !fx_count && !watch_view.count && !scar_test && !shot_test && !panel_test && !env_test && !flash_test && !optic_test && !optics)return;
     size_t bytes=(size_t)w*h*4;
     Uint8 *before=check?malloc(bytes):NULL;
     if(before)glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,before);
@@ -912,6 +918,7 @@ static void draw_fx(int w,int h,int check){
         glUniform4fv(glGetUniformLocation(plume_program,"data[0]"),n*3,motes[i].xywh);
         glDrawArrays(GL_TRIANGLES,0,n*6);
     }
+    draw_fire_watch_marks(w,h);
     if(guide_count){
         // Destinations are the final (at most four) guide billboards.
         // Adjust only this presentation. Reusing the terrain must not
@@ -1040,6 +1047,7 @@ static void draw_fx(int w,int h,int check){
         probe_scope(w,h);
     else ocular_pass(w,h,vision);
     vga_present(w,h,check);
+    if(env_test && getenv("SWFX_WATCH_TEST"))capture_fire_watch(w,h);
     if(env_test && getenv("SWFX_SMOKE_TEST")){
         // The simulation may advance between terrain preparation and swap.
         unsigned tick=smoke_trails.tick;

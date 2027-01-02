@@ -40,6 +40,28 @@ Uzi, minigun and long-range rifle shots lose energy as they travel. The impact a
 
 ![London street at turns 90 and 120, with seven burning patches on the left and four on the right](analysis/grafica/vga-riapertura.png)
 
+**Check the street before you move.** In a single-player mission with `--ambiente`, press **Ctrl + Shift + F** to turn on **FUOCO**. Press again for **URGENZE**, which hides only the fire discs with more than 12 turns left. A third press turns it off. This setting resets with each mission and stays out of saved games. The monitor is unavailable in network games and replays.
+
+**12T** covers the next 12 simulation turns. With both route guides off, the strip below the monitors shows the key to the street markers.
+
+| Marker | What to look for |
+| --- | --- |
+| **FIAMMA** · Coral rim | The number inside the disc counts down the turns until the flames go out. |
+| **RISCHIO** · Amber badge with clipped corners | The number counts down to a possible ignition. Two light bars on the sides flag a charged installation that could explode. |
+| **SPENTO** · Turquoise check | For 12 turns after the flames go out, the check marks the patch even through lingering smoke. An amber dash below it means rubble still slows movement. Solid obstacles can still block the way. |
+
+![Street fire forecast in London with countdowns and markers for recently extinguished fires](analysis/grafica/vga-previsione-incendi.png)
+
+Read each row from left to right. At turn 14 the two charged patches could ignite in six turns. By turn 60 seven fires are burning. At turn 90 **URGENZE** shows just the one with ten turns left. The lower row follows the same street at turns 100, 116 and 124. The first check appears in the smoke. The last four fires go out together, leaving rubble on two of the four patches.
+
+**Compare routes before changing orders.** Press **Shift + F7** for the controlled agent or **Ctrl + F7** for the squad. Press **Ctrl + Shift + 9** to request previews. **ORDINI** checks the remaining path from each agent’s position. **STIME** checks every valid preview from its original starting point, even without a white frame. A digit flags an agent whose path crosses a patch that could catch fire. A dash means no warning for that slot.
+
+![Four examples of the fire monitor, with a legend or separate warnings for orders and previews](analysis/grafica/dossier-esiti-fuoco.png)
+
+These are four separate examples of the same strip. In the third, `ORDINI -2-4` flags the current routes of agents 2 and 4, while `STIME 1-3-` flags the alternatives for 1 and 3. In squad view, press **Ctrl + Shift + 8** to inspect the available alternatives one by one. The monitor checks where the paths go without predicting when agents will get there. It leaves movement orders and breach reservations intact.
+
+The forecast follows existing street fires. It accounts for wind gusts, weather, elevation, walls, scheduled breach openings and the limit of 32 simultaneous fires. New explosions or fires spreading from buildings can change the picture.
+
 [Ballistics clip](analysis/grafica/coperture.mp4) · [Retreat drill](analysis/grafica/tattica.mp4) · [Encirclement drill](analysis/grafica/aggiramento.mp4)
 
 ### Routes, flanking and coordination
@@ -765,6 +787,7 @@ On launch each preset gets its own generated `config.ini` in `analysis/work/gl/<
 | Shift + F4 in the field | Toggle ammunition, heat, burst forecast and available weapon shortcuts |
 | Shift + F5 in the field | Cool the controlled agent’s weapon at 60% heat or above |
 | Shift + F6 in the field | Reload, or toggle a follow-up reload during cooling |
+| Ctrl + Shift + F in the field | With `--ambiente`, cycle through FUOCO, URGENZE and off. With a guide active, compare fire warnings for current orders and previews |
 | Shift + F7 in the field | Toggle the controlled agent’s route through a breach or around a fire with `--ambiente` |
 | Ctrl + F7 in the field | Toggle all local squad detours with numbered destinations in `--ambiente` |
 | Ctrl + Shift + F7 in the field | With either guide active, ask the controlled agent to go around the other side of a fire or solid object, or use another breach |
@@ -887,6 +910,8 @@ The targeted check exercises all four HUD slots in London. A separate two-breach
 
 The [display check](analysis/opengl/prove/scala-clinica.txt) compares four sample messages at three resolutions, including the lifetime bars. It also checks that the medal, weapon timer and both monitors above them keep the same pixels. The tactical test checks the actual distance calculations, queue and expiry separately.
 
+Run `./analysis/cattura-previsione-incendi.sh` to reproduce the [street fire forecast](analysis/opengl/prove/previsione-incendi.txt) in London. The drill uses the VGA palette. The monitor also works without `--vga`. The [HUD test](analysis/opengl/prove/scala-clinica.txt) checks the legend and the agent numbers for active orders and previews.
+
 To check [fire detours in London](analysis/opengl/prove/deviazione-incendio.txt), run `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente`. The hidden scene tests eight routes at turn 8 and checks them again after the first spread at turn 20. Five routes change, two goals catch fire and one route stays clear. The tactical test separately follows the order step by step and checks three simultaneous orders against the two-search limit.
 
 The [field service drill](analysis/opengl/prove/dossier.txt) feeds simulated keyboard events to the game for all six supported weapons. It verifies direct control, input restrictions and the two-step sequence. The [display test](analysis/opengl/prove/scala-clinica.txt) compares the three timer states and six weapon panel captures at 1×, 2× and 3×. It checks that 14 rounds remain visible until the reload finishes and that the heat bar shrinks as the Uzi cools.
@@ -966,6 +991,28 @@ Con `--ambiente` prova a perforare due punti vicini alla base dello stesso muro 
 **Passaggio dopo un incendio.** Dal primo turno senza fiamme, il pianificatore e le guardie in ritirata possono tornare a usare quel tratto di strada. Ogni cella brucia per 48 turni sotto la pioggia, 60 sulla neve o 92 all’asciutto. La traccia scura resta per altri 50 turni e impedisce la riaccensione immediata. Le macerie rallentano ancora il passo e le lastre possono chiudere il passaggio. Un’onda di pressione secondaria lascia all’edificio almeno un punto di salute. Un incendio prolungato può comunque far crollare una struttura indebolita.
 
 ![Strada di Londra ai turni 90 e 120, con sette focolai a sinistra e quattro a destra](analysis/grafica/vga-riapertura.png)
+
+**Controlla la strada prima di muoverti.** In una missione in singolo con `--ambiente`, premi **Ctrl + Maiusc + F** per attivare **FUOCO**. Premi di nuovo per passare a **URGENZE**, che nasconde solo i dischi degli incendi con più di 12 turni residui. Alla terza pressione il monitor si spegne. La scelta si azzera a ogni missione e non entra nei salvataggi. Il monitor è disattivato in rete e nei replay.
+
+**12T** indica i prossimi 12 turni di simulazione. A guide spente la riga sotto i monitor mostra la legenda dei segni sulla strada.
+
+| Segno | Come leggerlo |
+| --- | --- |
+| **FIAMMA** · Bordo corallo | Il numero nel disco indica quanti turni mancano allo spegnimento. |
+| **RISCHIO** · Targhetta ambra con angoli smussati | Il numero indica tra quanti turni la cella potrebbe prendere fuoco. Due barre chiare ai lati segnalano un impianto carico che potrebbe esplodere. |
+| **SPENTO** · Spunta turchese | Per 12 turni dopo lo spegnimento la spunta indica il tratto anche se resta del fumo. Un trattino ambra in basso segnala che le macerie rallentano ancora il passo. Gli ostacoli solidi possono ancora bloccare il passaggio. |
+
+![Previsione degli incendi stradali a Londra con conti alla rovescia e segni sui focolai appena spenti](analysis/grafica/vga-previsione-incendi.png)
+
+Leggi ogni riga da sinistra a destra. Al turno 14 le due celle con impianti carichi potrebbero incendiarsi dopo sei turni. Al 60 bruciano sette celle. Al 90 **URGENZE** mostra solo il focolaio a cui restano dieci turni. La riga in basso segue la stessa strada ai turni 100, 116 e 124. La prima spunta compare nel fumo. Gli ultimi quattro focolai si spengono insieme e su due delle quattro celle restano macerie.
+
+**Confronta le vie prima di cambiare ordine.** Premi **Maiusc + F7** per l’agente controllato o **Ctrl + F7** per la squadra. Premi **Ctrl + Maiusc + 9** per chiedere le stime. **ORDINI** controlla il percorso residuo dalla posizione di ciascun agente. **STIME** controlla ogni alternativa valida dal punto di partenza della stima, anche senza cornice bianca. La cifra identifica un agente il cui percorso attraversa una cella a rischio. Il trattino indica che per quel posto non ci sono avvisi.
+
+![Quattro esempi del monitor incendi con la legenda o gli avvisi distinti per ordini e stime](analysis/grafica/dossier-esiti-fuoco.png)
+
+Sono quattro esempi distinti della stessa riga. Nel terzo, `ORDINI -2-4` segnala i percorsi attuali degli agenti 2 e 4, mentre `STIME 1-3-` segnala le alternative di 1 e 3. Nella guida di squadra premi **Ctrl + Maiusc + 8** per esaminare le alternative disponibili una alla volta. Il monitor verifica dove passano i percorsi senza stimare quando gli agenti arriveranno sul posto. Gli ordini di movimento e le prenotazioni ai varchi restano invariati.
+
+La previsione segue gli incendi stradali già in corso. Tiene conto di raffiche, meteo, dislivelli, muri, aperture previste delle brecce e limite di 32 focolai simultanei. Nuove esplosioni o incendi provenienti dagli edifici possono cambiare la situazione.
 
 Uzi, minigun e fucile di precisione perdono energia con la distanza. Materiali, angolo e munizioni cambiano la risposta della superficie. I vetri producono schegge e i colpi possono rimbalzare. Un secondo urto da crollo entro 48 turni provoca il 50% di danni aggiuntivi su edifici standard con al massimo il 75% di salute. L’onda secondaria conserva almeno un punto di salute.
 
@@ -1593,6 +1640,7 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Maiusc + F4 sul campo | Mostra o nasconde munizioni, calore, raffica prevista e comandi disponibili |
 | Maiusc + F5 sul campo | Raffredda l’arma dell’agente controllato dal 60% di calore |
 | Maiusc + F6 sul campo | Ricarica oppure aggiungi o annulla la ricarica durante il raffreddamento |
+| Ctrl + Maiusc + F sul campo | Con `--ambiente` alterna FUOCO, URGENZE e monitor spento. Con una guida attiva confronta gli avvisi di incendio per ordini e stime |
 | Maiusc + F7 sul campo | Mostra o nasconde il percorso tra brecce e incendi con `--ambiente` |
 | Ctrl + F7 sul campo | Mostra o nasconde le deviazioni della squadra con mete numerate in `--ambiente` |
 | Ctrl + Maiusc + F7 sul campo | Con una delle due guide attive, chiedi all’agente controllato di cambiare lato attorno al fuoco o a un ostacolo solido, oppure di cambiare breccia |
@@ -1734,6 +1782,8 @@ La [prova delle macerie](analysis/opengl/prove/percorso-stima-squadra.txt) misur
 La prova della richiesta individuale controlla i quattro posti a Londra. In una prova separata su due brecce, il primo agente conserva la stima mentre il secondo mantiene il percorso se trova un compagno in più al varco alternativo e cambia strada se il passaggio si libera prima della ricerca.
 
 La [verifica grafica](analysis/opengl/prove/scala-clinica.txt) confronta quattro messaggi di esempio alle tre risoluzioni, comprese le barre della durata. Controlla anche che i pixel della medaglia, del contatore dell’arma e dei due monitor soprastanti rimangano identici. Il banco tattico verifica separatamente il calcolo delle distanze, la coda e la scadenza.
+
+Esegui `./analysis/cattura-previsione-incendi.sh` per riprodurre la [previsione degli incendi stradali](analysis/opengl/prove/previsione-incendi.txt) a Londra. La prova usa la palette VGA. Il monitor funziona anche senza `--vga`. La [verifica grafica](analysis/opengl/prove/scala-clinica.txt) controlla la legenda e i numeri degli agenti per ordini attivi e stime.
 
 Per controllare le [deviazioni a Londra](analysis/opengl/prove/deviazione-incendio.txt) esegui `SWFX_VGA_TEST=1 ./analysis/verifica-gl.sh 960x540 ambiente`. La scena nascosta prova otto percorsi al turno 8 e li ricontrolla alla prima propagazione del turno 20. Cinque itinerari cambiano, due destinazioni prendono fuoco e un percorso resta libero. Il test tattico segue separatamente l’ordine passo per passo e verifica il limite di due ricerche per turno con tre ordini simultanei.
 

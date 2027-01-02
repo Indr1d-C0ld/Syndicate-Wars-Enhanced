@@ -36,7 +36,7 @@ test -s "$dir/esiti-flusso.bmp"
 test -s "$dir/esiti-coda.bmp"
 test -s "$dir/esiti-separa.bmp"
 test -s "$dir/esiti-annulla.bmp"
-for scene in richieste macerie filtro pulito; do
+for scene in richieste macerie filtro pulito fuoco; do
     test -s "$dir/esiti-$scene.bmp"
 done
 grep '^GL workshop gauge, six weapons,' "$log"

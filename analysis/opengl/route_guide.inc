@@ -67,6 +67,38 @@ static int has_sketch(int a){
     return a>=0 && a<4 && guide_status(a,&note) &&
         (note.state==ROUTE_PREVIEW_FLANK || note.state==ROUTE_PREVIEW_GATE);
 }
+// Use the planner's exact cell traversal, including both endpoints. A
+// warning concerns the path, not whether the walker will arrive in time.
+static int watch_crosses(NavPoint from,const Route *r,const Uint8 *forecast){
+    if(r->next<1 || r->next>r->count || r->count>LEG_N)return 0;
+    int a=city_index(from.x,from.z);
+    if(!a)return 0;
+    if(forecast[a])return 1;
+    for(int i=r->next-1;i>=0;i--){
+        NavPoint to=r->path[i];
+        int b=city_index(to.x,to.z);
+        if(!b)return 0;
+        if(forecast[b] || nav_scan(from,to,a,b,0,NULL,forecast))return 1;
+        a=b;from=to;
+    }
+    return 0;
+}
+static int fire_watch_status(int *orders,int *previews){
+    *orders=*previews=0;
+    if(!fire_watch_mode || !city_allowed() || !arc_active())return 0;
+    if(!guide_enabled || !watch_forecast())return fire_watch_mode;
+    int direct=controlled_agent();
+    for(int a=0;a<4;a++){
+        if(guide_enabled==GUIDE_SINGLE && a!=direct)continue;
+        struct Thing *t=arc_person(a);
+        const Route *r=guided_order(t);
+        if(!r)continue;
+        if(watch_crosses(nav_pos(t),r,watch_plan.cells))*orders|=1<<a;
+        const Route *ghost=&guide_reports[a].sketch;
+        if(has_sketch(a) && watch_crosses(ghost->prior,ghost,watch_plan.cells))*previews|=1<<a;
+    }
+    return fire_watch_mode;
+}
 // Inspect one existing result at a time. Never queue work, extend its
 // lifetime or change direct control. A final step hides the overlay.
 static void next_sketch(void){
@@ -165,7 +197,7 @@ static int guide_key(const SDL_KeyboardEvent *key){
               k==SDLK_6?16:k==SDLK_KP_6?17:
               k==SDLK_5?18:k==SDLK_KP_5?19:
               k==SDLK_MINUS?20:k==SDLK_KP_MINUS?21:k==SDLK_BACKSPACE?22:
-              k==SDLK_r?23:k==SDLK_m?24:k==SDLK_PLUS?25:k==SDLK_EQUALS?26:k==SDLK_KP_PLUS?27:-1;
+              k==SDLK_r?23:k==SDLK_m?24:k==SDLK_PLUS?25:k==SDLK_EQUALS?26:k==SDLK_KP_PLUS?27:k==SDLK_f?28:-1;
     if(digit>=0){
         // Releasing either modifier before the key must not turn a
         // held shortcut into a native command. A fresh press resets it.
@@ -177,6 +209,13 @@ static int guide_key(const SDL_KeyboardEvent *key){
        !city_allowed() || !arc_active())return 0;
     int request=(mod&KMOD_CTRL) && (mod&KMOD_SHIFT);
     if(digit>=0){
+        if(request && k==SDLK_f){
+            if(!key->repeat){
+                guide_digits|=1u<<digit;
+                fire_watch_mode=(fire_watch_mode+1)%3;
+            }
+            return 1;
+        }
         if(!request || !guide_enabled)return 0;
         if(digit>=23){
             if(k==SDLK_m && guide_enabled!=GUIDE_SQUAD)return 0;

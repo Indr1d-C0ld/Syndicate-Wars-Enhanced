@@ -348,6 +348,34 @@ Per ogni coppia di celle il controllo segue la linea tra i centri e usa la quota
 
 Da `analysis` esegui `./verifica-macerie.sh` per simulare una parete con un impianto carico dall’altro lato e verificare la propagazione prima e dopo il distacco del pannello. Con `SWFX_VGA_TEST=1 SWFX_VGA_CAPTURE=1 ./verifica-gl.sh 960x540 ambiente` puoi controllare le coppie di celle in entrambe le direzioni sulla mappa di Londra. La scena guidata mostra un incendio all’aperto. Il fotogramma 120 è in `work/gl/960x540/vga-sprite.bmp`. [Prove registrate](opengl/prove/incendi.txt).
 
+### Prevedere la propagazione sulla strada
+
+**Controlla la strada prima di muoverti.** In una missione in singolo con `--ambiente`, premi **Ctrl + Maiusc + F** per attivare **FUOCO**. Premi di nuovo per passare a **URGENZE**, che nasconde solo i dischi degli incendi con più di 12 turni residui. Alla terza pressione il monitor si spegne. La scelta si azzera a ogni missione e non entra nei salvataggi. Il monitor è disattivato in rete e nei replay.
+
+**12T** indica i prossimi 12 turni di simulazione. A guide spente la riga sotto i monitor mostra la legenda dei segni sulla strada.
+
+| Segno | Come leggerlo |
+| --- | --- |
+| **FIAMMA** · Bordo corallo | Il numero nel disco indica quanti turni mancano allo spegnimento. |
+| **RISCHIO** · Targhetta ambra con angoli smussati | Il numero indica tra quanti turni la cella potrebbe prendere fuoco. Due barre chiare ai lati segnalano un impianto carico che potrebbe esplodere. |
+| **SPENTO** · Spunta turchese | Per 12 turni dopo lo spegnimento la spunta indica il tratto anche se resta del fumo. Un trattino ambra in basso segnala che le macerie rallentano ancora il passo. Gli ostacoli solidi possono ancora bloccare il passaggio. |
+
+![Previsione degli incendi stradali a Londra con conti alla rovescia e segni sui focolai appena spenti](grafica/vga-previsione-incendi.png)
+
+Leggi ogni riga da sinistra a destra. Al turno 14 le due celle con impianti carichi potrebbero incendiarsi dopo sei turni. Al 60 bruciano sette celle. Al 90 **URGENZE** mostra solo il focolaio a cui restano dieci turni. La riga in basso segue la stessa strada ai turni 100, 116 e 124. La prima spunta compare nel fumo. Gli ultimi quattro focolai si spengono insieme e su due delle quattro celle restano macerie.
+
+**Confronta le vie prima di cambiare ordine.** Premi **Maiusc + F7** per l’agente controllato o **Ctrl + F7** per la squadra. Premi **Ctrl + Maiusc + 9** per chiedere le stime. **ORDINI** controlla il percorso residuo dalla posizione di ciascun agente. **STIME** controlla ogni alternativa valida dal punto di partenza della stima, anche senza cornice bianca. La cifra identifica un agente il cui percorso attraversa una cella a rischio. Il trattino indica che per quel posto non ci sono avvisi.
+
+![Quattro esempi del monitor incendi con la legenda o gli avvisi distinti per ordini e stime](grafica/dossier-esiti-fuoco.png)
+
+Sono quattro esempi distinti della stessa riga. Nel terzo, `ORDINI -2-4` segnala i percorsi attuali degli agenti 2 e 4, mentre `STIME 1-3-` segnala le alternative di 1 e 3. Nella guida di squadra premi **Ctrl + Maiusc + 8** per esaminare le alternative disponibili una alla volta. Il monitor verifica dove passano i percorsi senza stimare quando gli agenti arriveranno sul posto. Gli ordini di movimento e le prenotazioni ai varchi restano invariati.
+
+La previsione segue gli incendi stradali già in corso. Tiene conto di raffiche, meteo, dislivelli, muri, aperture previste delle brecce e limite di 32 focolai simultanei. Nuove esplosioni o incendi provenienti dagli edifici possono cambiare la situazione.
+
+La [previsione](opengl/street_forecast.inc) segue l’ordine in cui il gioco esamina le celle a ogni turno. Tiene conto dell’età di ciascun focolaio, della scadenza delle tracce che impediscono una nuova accensione e dei posti che si liberano quando un incendio si spegne. Se due focolai possono raggiungere la stessa cella, la prima accensione prevista ha precedenza. Per ogni tentativo conta la direzione del vento al turno della propagazione.
+
+Dalla cartella principale esegui `./analysis/cattura-previsione-incendi.sh` per riprodurre la [prova a Londra](opengl/prove/previsione-incendi.txt) con la palette VGA. Il monitor funziona anche senza `--vga`. La [verifica grafica](opengl/prove/scala-clinica.txt) controlla la legenda e i numeri degli agenti per ordini attivi e stime.
+
 ### Quando torna percorribile la strada
 
 Il tempo si conta dall’accensione di ciascuna cella. Con la pioggia il primo turno libero dal fuoco è il 48°, con la neve il 60° e all’asciutto il 92°. Da quel turno A*, la scelta di un fianco e il passo di ritirata accettano la cella se non ci sono altri ostacoli. Rimangono il rallentamento delle macerie e la collisione con le lastre. Gli ordini già terminati non ripartono da soli. Per altri 50 turni la traccia a terra impedisce una nuova accensione. Da sola non riscalda più automobili, detriti o edifici.

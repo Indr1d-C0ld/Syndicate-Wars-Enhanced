@@ -48,8 +48,10 @@ ffmpeg -y -loglevel error -i "$dir/esiti-separa.bmp" -vf 'vflip,crop=468:104:798
     -frames:v 1 grafica/dossier-esiti-separa.png
 ffmpeg -y -loglevel error -i "$dir/esiti-annulla.bmp" -vf 'vflip,crop=468:104:798:336' \
     -frames:v 1 grafica/dossier-esiti-annulla.png
-ffmpeg -y -loglevel error -i "$dir/esiti-richieste.bmp" -vf 'vflip,crop=468:140:798:336' \
-    -frames:v 1 grafica/dossier-esiti-richieste.png
+for scene in richieste fuoco; do
+    ffmpeg -y -loglevel error -i "$dir/esiti-$scene.bmp" -vf 'vflip,crop=468:140:798:336' \
+        -frames:v 1 "grafica/dossier-esiti-$scene.png"
+done
 for scene in macerie filtro pulito; do
     ffmpeg -y -loglevel error -i "$dir/esiti-$scene.bmp" -vf 'vflip,crop=468:104:798:336' \
         -frames:v 1 "grafica/dossier-esiti-$scene.png"

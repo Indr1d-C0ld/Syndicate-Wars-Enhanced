@@ -144,6 +144,26 @@ static int route_rows(int y,int occupied){
     }
     return count;
 }
+// Keep slots in place even in single view. A dash never implies that
+// another agent has moved into an empty slot.
+static void draw_fire_watch(int y,int mode,int guided,int orders,int previews){
+    ink(399,y,234,16,17);ink(399,y,2,16,mode==1?254:222);
+    label(405,y+4,1,15,mode==1?"FUOCO":"URGENZE");
+    label(454,y+4,1,142,"%dT",FIRE_HORIZON);
+    if(!guided){
+        label(482,y+4,1,222,"FIAMMA");
+        label(531,y+4,1,254,"RISCHIO");
+        label(588,y+4,1,142,"SPENTO");
+        return;
+    }
+    label(482,y+4,1,222,"ORDINI");
+    label(563,y+4,1,254,"STIME");
+    for(int a=0;a<4;a++){
+        int live=orders&(1<<a),estimate=previews&(1<<a);
+        label(524+6*a,y+4,1,live?222:15,"%c",live?'1'+a:'-');
+        label(599+6*a,y+4,1,estimate?254:15,"%c",estimate?'1'+a:'-');
+    }
+}
 // Stack timers, implant forecast and weapon below any medal.
 static int field_rows(int toast){
     int rows=bench_rows(toast);
@@ -173,7 +193,15 @@ static int field_rows(int toast){
         y+=30;rows++;
     }
     if(draw_weapon_monitor(y,toast || rows)){y+=38;rows++;}
-    return rows+route_rows(y,toast || rows);
+    int reports=route_rows(y,toast || rows);
+    rows+=reports;
+    int orders=0,previews=0,mode=fire_watch_status(&orders,&previews);
+    if(mode){
+        if(!rows && !toast){arc_prepare();memset(arc_buf,0,sizeof arc_buf);}
+        draw_fire_watch(y+18*reports,mode,guide_enabled,orders,previews);
+        rows++;
+    }
+    return rows;
 }
 static void arc_toast(int w,int h,int id,unsigned elapsed){
     memset(arc_buf,0,sizeof arc_buf);arc_tick=elapsed/40;
@@ -437,6 +465,14 @@ static void arc_capture(int w,int h){
                 arc_present(w,h,0);
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
                 SDL_SaveBMP(snap,"esiti-flusso.bmp");
+                // Four examples of the same single-row fire monitor.
+                draw_fire_watch(168,1,0,0,0);
+                draw_fire_watch(186,1,1,5,10);
+                draw_fire_watch(204,2,1,10,5);
+                draw_fire_watch(222,2,1,0,0);
+                arc_present(w,h,0);
+                glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,snap->pixels);
+                SDL_SaveBMP(snap,"esiti-fuoco.bmp");
             }
             if(frames>=150 && arc_person(0)){
                 struct Thing *t=arc_person(0);
