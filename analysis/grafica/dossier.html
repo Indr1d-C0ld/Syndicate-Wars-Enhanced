@@ -66,6 +66,10 @@ details{margin:12px 0}video,img{width:100%;display:block;image-rendering:pixelat
 <p>Con <kbd>G</kbd> o un clic su <strong>RIDUCI</strong> la clinica cerca il gruppo più numeroso entro il limite fra i soli agenti inclusi. Oggi, per recuperare passo e danno, dei due rientra solo il 03. Restano 600 crediti. Il 04 resta escluso anche se non ha bisogno di cure.</p>
 <p>Se il gruppo è vuoto, rientra già nel limite o nessuno può raggiungere l’obiettivo, la selezione resta invariata. <kbd>M</kbd> considera sempre tutta la squadra.</p>
 <img loading="lazy" src="dossier-triage-ridotto.png" alt="G mantiene il 03, che richiede 900 crediti. M offre due agenti considerando tutta la squadra"></details>
+<details><summary>Innesti / Ripristinare la coppia dopo aver cambiato scenario</summary>
+<p>In <strong>Attesa</strong> premi <kbd>Z</kbd> per annullare una modifica del gruppo e <kbd>Y</kbd> per ripeterla. Anche i pulsanti in alto sono attivi. I contatori indicano i passi disponibili, fino a 16 modifiche.</p>
+<p>Dopo aver ridotto il gruppo al solo 03, scegli <strong>VITTORIA</strong> e premi <kbd>Z</kbd>. Il 02 rientra nel gruppo. Il preventivo conserva lo scenario attuale e indica una spesa di 1.200 crediti, con 300 residui.</p>
+<img loading="lazy" src="dossier-triage-annulla.png" alt="Previsione per il 02 e il 03 dopo una vittoria, con due passi annullabili e uno ripetibile"></details>
 <details><summary>Innesti / Il gruppo più numeroso entro il budget di oggi</summary>
 <p>In <strong>Attesa</strong>, con <strong>OGGI</strong> selezionato, premi <kbd>M</kbd> o fai clic su <strong>MAX OGGI</strong>. Con 1.500 crediti il 04 è già in forma e il 03 potrebbe recuperare il passo con una seduta da 900. Per arrivare a tre agenti servirebbero altri 1.800 crediti per il 02, oltre i 600 rimasti.</p>
 <p>Il pulsante considera l’intera squadra e si illumina quando il gruppo coincide con la proposta. Puoi cambiare i nomi con <kbd>1–4</kbd> e ripristinare tutti con <kbd>0</kbd>. La selezione modifica solo la previsione.</p>
@@ -152,6 +156,15 @@ details{margin:12px 0}video,img{width:100%;display:block;image-rendering:pixelat
 <img loading="lazy" src="percorso-stima-squadra.png" alt="Meta 1 in avorio con bordo ciano, deviazione a punti e altre tre mete scure">
 <p>Segui i punti verso sinistra oltre le macerie. Per simulare quattro percorsi lunghi, questa prova ravvicina le frecce fino a occupare tutti i 64 indicatori. I 18 punti della deviazione restano visibili negli spazi liberi fra gli agenti.</p>
 <img loading="lazy" src="percorso-stima-densa.png" alt="Quattro mete e 18 punti della proposta anche con tutti i 64 indicatori attivi"></details>
+<details><summary>Percorsi / Evitare le macerie</summary>
+<p>Con una guida attiva chiedi la stima con <kbd>Ctrl + Maiusc + 9</kbd>. Premi <kbd>Ctrl + Maiusc + R</kbd> per passare dalla distanza totale (U) a quella sulle macerie (M). A sinistra leggi la via attuale, a destra la proposta. Il rosso segnala più macerie, il bianco la parità e il ciano meno macerie. T confronta i tempi di cammino sull’intera strada.</p>
+<img loading="lazy" src="dossier-esiti-macerie.png" alt="Tre stime sulle macerie. Il 01 passerebbe da zero a 256 unità, il 02 resterebbe a 256 e il 03 scenderebbe a zero">
+<p>Quando cambia il terreno, le misure si aggiornano dal punto iniziale del confronto senza prorogare la stima. Chiudendo la guida torni a U. Nella guida di squadra premi <kbd>Ctrl + Maiusc + M</kbd> per evidenziare chi eviterebbe più macerie senza aumentare la coda al varco. A parità prevale la percentuale T più bassa, poi il numero di agente inferiore. La cornice sul 03 attiva la vista M senza dare ordini.</p>
+<img loading="lazy" src="dossier-esiti-filtro.png" alt="Il 03 è incorniciato e potrebbe evitare 256 unità sulle macerie">
+<p>Con una stima valida premi <kbd>Ctrl + Maiusc + più</kbd>. Puoi usare anche il tasto <kbd>=</kbd> o il <kbd>+</kbd> del tastierino con gli stessi modificatori. L’agente incorniciato, o quello controllato nella guida singola, ripete la ricerca dalla posizione attuale. Accetta anche una via più lenta se diminuisce la distanza arrotondata sulle macerie e la coda al varco non aumenta.</p>
+<img loading="lazy" src="dossier-esiti-pulito.png" alt="SCARTATA per il 01 e il 02. MENO DETRITI conferma la deviazione del 03 che raggiunge la meta senza attraversare macerie">
+<p>Accanto a <strong>IN CODA</strong> leggi la ricerca in attesa. Per lo stesso agente la priorità va all’ordine diretto (ALTERNATIVA), poi a MENO CODA, MENO DETRITI, MENO TEMPO e STIMA. Con <kbd>Ctrl + Maiusc + Backspace</kbd> ritiri le ricerche in attesa per il singolo controllato o per tutta la squadra, secondo la guida attiva.</p>
+<img loading="lazy" src="dossier-esiti-richieste.png" alt="Quattro richieste in coda. Dal 01 al 04 si leggono STIMA, MENO TEMPO, MENO CODA e MENO DETRITI"></details>
 <details><summary>Percorsi / Cambiare solo se conviene</summary>
 <p>Premi <kbd>Ctrl + Maiusc + 0</kbd> per confrontare i tempi di un agente o della squadra, secondo la guida attiva. Il primo e il quarto cambiano tragitto. Quando leggi SCARTATA, la seconda distanza e il tempo si riferiscono alla proposta che l’agente ha rifiutato.</p>
 <img loading="lazy" src="dossier-esiti-tempo.png" alt="Due cambi di percorso più rapidi e due alternative scartate, una a pari tempo e una più lenta"></details>

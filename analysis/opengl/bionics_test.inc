@@ -542,6 +542,27 @@
                 CHECK(draft && SDL_SaveBMP(draft,"triage-attesa.bmp")==0);
                 SDL_FreeSurface(draft);
                 CHECK(team_wait_prices().budget==1500);
+                arc_key(SDLK_z);arc_key(SDLK_y);arc_key(SDLK_0);
+                arc_click(SDL_BUTTON_LEFT,350,50);arc_click(SDL_BUTTON_LEFT,515,72);
+                CHECK(!team_cursor && !team_last && !team_excluded);
+                // Force the rolling window to discard older edits, then
+                // traverse both ends using a separate sequence of masks.
+                unsigned masks[42]={0};
+                for(int n=1;n<=41;n++){
+                    int slot=(n*3)%4;
+                    masks[n]=masks[n-1]^(1u<<slot);
+                    arc_key(SDLK_KP_1+slot);
+                    CHECK(team_excluded==masks[n] && team_cursor==SDL_min(n,16) && team_last==team_cursor);
+                }
+                for(int n=40;n>=25;n--){
+                    arc_key(SDLK_z);CHECK(team_excluded==masks[n] && team_cursor==n-25 && team_last==16);
+                }
+                arc_key(SDLK_z);CHECK(team_excluded==masks[25] && !team_cursor);
+                for(int n=26;n<=41;n++){
+                    arc_key(SDLK_y);CHECK(team_excluded==masks[n] && team_cursor==n-25 && team_last==16);
+                }
+                arc_key(SDLK_y);CHECK(team_excluded==masks[41] && team_cursor==16);
+                arc_key(SDLK_0);CHECK(!team_excluded && team_last==16);
                 // Every subset, via top row, keypad and the two edges of
                 // each name. Patient quotes must not change with the sum.
                 TeamWait all=team_wait_prices();
@@ -589,6 +610,10 @@
                 arc_click(SDL_BUTTON_RIGHT,16,104);arc_click(SDL_BUTTON_LEFT,140,104);
                 arc_click(SDL_BUTTON_LEFT,16,140);arc_click(SDL_BUTTON_LEFT,146,104);
                 CHECK(!team_excluded);
+                // Reopen the comparison to start a fresh, reproducible
+                // history with the same objective and offer column.
+                arc_key(SDLK_8);arc_key(SDLK_8);arc_key(SDLK_9);arc_key(SDLK_RIGHT);arc_key(SDLK_v);
+                CHECK(!team_cursor && !team_last && team_wait && team_focus && team_zero);
                 arc_key(SDLK_KP_1);arc_click(SDL_BUTTON_LEFT,16,224);
                 CHECK(team_excluded==9 && !arc_agent && team_wait && team_focus && team_zero);
                 arc_frame();draw_clinic();
@@ -605,7 +630,49 @@
                 draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
                 CHECK(draft && SDL_SaveBMP(draft,"triage-ridotto.bmp")==0);
                 SDL_FreeSurface(draft);
-                arc_key(SDLK_g);CHECK(team_excluded==11);
+                arc_key(SDLK_g);CHECK(team_excluded==11 && team_cursor==3 && team_last==3);
+                arc_click(SDL_BUTTON_RIGHT,350,50);arc_click(SDL_BUTTON_LEFT,349,50);
+                arc_click(SDL_BUTTON_LEFT,430,72);arc_click(SDL_BUTTON_LEFT,252,50);
+                arc_click(SDL_BUTTON_LEFT,350,73);arc_click(SDL_BUTTON_LEFT,435,50);
+                CHECK(team_wait && team_cursor==3 && team_excluded==11);
+                arc_key(SDLK_RIGHT);arc_click(SDL_BUTTON_LEFT,350,50);
+                CHECK(team_excluded==9 && team_cursor==2 && team_last==3 && team_fit_rest==1);
+                TeamWait restored=team_wait_prices();
+                CHECK(team_wait_both(&restored,1).cost==1200 && team_wait_both(&restored,1).balance==300);
+                arc_frame();draw_clinic();
+                draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
+                CHECK(draft && SDL_SaveBMP(draft,"triage-annulla.bmp")==0);
+                SDL_FreeSurface(draft);
+                // A no-op trim and a round trip through offers must
+                // leave redo available, even after changing the goal.
+                arc_key(SDLK_g);arc_key(SDLK_UP);arc_key(SDLK_v);
+                arc_key(SDLK_z);arc_key(SDLK_y);
+                CHECK(!team_wait && team_cursor==2 && team_last==3 && team_excluded==9);
+                arc_key(SDLK_v);arc_click(SDL_BUTTON_LEFT,515,72);
+                CHECK(team_excluded==11 && team_fit_rest==1 && team_fit_target==FIT_STRIDE);
+                arc_click(SDL_BUTTON_LEFT,429,72);CHECK(team_excluded==9);
+                arc_click(SDL_BUTTON_LEFT,436,50);CHECK(team_excluded==11);
+                // Change only the spending limit in the offers view.
+                // Restoring 02 and 03 now leaves a shortfall of 300.
+                arc_key(SDLK_v);arc_key(SDLK_9);arc_key(SDLK_MINUS);arc_key(SDLK_MINUS);
+                arc_key(SDLK_v);arc_key(SDLK_z);
+                restored=team_wait_prices();
+                CHECK(team_fit_rest==1 && team_fit_target==FIT_STRIDE && team_excluded==9 &&
+                      restored.budget==900 && team_wait_both(&restored,1).balance==-300);
+                arc_key(SDLK_y);arc_key(SDLK_v);arc_key(SDLK_b);arc_key(SDLK_9);arc_key(SDLK_v);
+                CHECK(team_excluded==11 && !team_limit && team_zero && team_wait);
+                arc_key(SDLK_DOWN);arc_key(SDLK_LEFT);
+                arc_key(SDLK_m);CHECK(team_excluded==3);
+                arc_key(SDLK_z);CHECK(team_excluded==11);
+                arc_key(SDLK_y);CHECK(team_excluded==3);
+                arc_key(SDLK_0);arc_key(SDLK_0);arc_key(SDLK_z);
+                CHECK(team_excluded==3 && team_cursor==4 && team_last==5);
+                arc_key(SDLK_z);arc_key(SDLK_3);arc_key(SDLK_y);
+                CHECK(team_excluded==15 && team_cursor==4 && team_last==4);
+                arc_key(SDLK_z);
+                CHECK(team_excluded==11 && !memcmp(&care_plan,&original,sizeof original) &&
+                      care_cursor==cursor && ingame.Credits==4500 && ingame.Expenditure==physio_spent);
+                fprintf(stderr,"GL care plan group history=16 edits=41 undo, redo, branch, mouse, goals and draft isolation checked\n");
                 arc_key(SDLK_3);arc_key(SDLK_g);CHECK(team_excluded==15);
                 arc_frame();draw_clinic();
                 draft=SDL_CreateRGBSurfaceWithFormatFrom(arc_buf,AW,AH,32,AW*4,SDL_PIXELFORMAT_RGBA32);
@@ -941,12 +1008,12 @@
             arc_key(SDLK_8);arc_key(SDLK_3);arc_click(SDL_BUTTON_LEFT,388,144);
             CHECK(clinic_board && team_page==TEAM_OPTIONS && team_offer(1,1).agent<0);
             arc_key(SDLK_v);arc_key(SDLK_2);arc_click(SDL_BUTTON_LEFT,16,184);
-            CHECK(!team_excluded && team_wait_prices().included==1 && team_wait_prices().occupied==1);
+            CHECK(!team_cursor && !team_last && !team_excluded && team_wait_prices().included==1 && team_wait_prices().occupied==1);
             arc_key(SDLK_1);arc_key(SDLK_g);CHECK(team_excluded==1 && !team_wait_prices().included);
             arc_key(SDLK_m);CHECK(!(team_excluded&~1u) && team_wait_prices().occupied==1);
             arc_key(SDLK_LEFT);arc_key(SDLK_DOWN);CHECK(team_fit_rest==2 && team_fit_target==FIT_DAMAGE);
             arc_key(SDLK_8);
-            CHECK(!team_excluded && !team_wait && !team_fit_rest && team_fit_target==FIT_BOTH);
+            CHECK(!team_cursor && !team_last && !team_excluded && !team_wait && !team_fit_rest && team_fit_target==FIT_BOTH);
             cryo_agents.NumAgents=2;
             arc_key(SDLK_7);CHECK(!team_care_estimate(2,1).cost);
             arc_key(SDLK_3);arc_click(SDL_BUTTON_LEFT,16,184);

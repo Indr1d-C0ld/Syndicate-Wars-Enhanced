@@ -1,7 +1,7 @@
 GL VGA palette=256 DAC=6 grid=4x4
 GL VGA frame=2 changed=721991 colors=177 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL career uniforms=4
-GL VGA frame=60 changed=796789 colors=83 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=60 changed=796846 colors=90 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL dossier active=1 mode=50 field=1 mission=1 roster=4 guns=3 awards=5
 GL dossier tab navigation, row gaps, wheel, name editing and viewport mapping checked
 GL dossier agent picker, four pages, trauma priority, vacant slots and quotes checked
@@ -20,6 +20,7 @@ GL care plan history=16 undo, redo, branch, limit, forecast and payment checked
 GL care plan forecasts=2400 wait, pay, veteran support, live edit and hidden rows checked
 GL care plan caps=2640 reachable prices, reset, shortfall and protected payment checked
 GL care plan goals=6000 stride, damage, prices, ties, edit, diagnosis and payment checked
+GL care plan group history=16 edits=41 undo, redo, branch, mouse, goals and draft isolation checked
 GL care plan groups=288 totals, 16 subsets, three inputs, all quotes unchanged
 GL care plan combined=864 bills, one shared budget, exact fits and maximum credits checked
 GL care plan scenarios=45 budgets, preview, wrap, retention and selection checked
@@ -48,7 +49,7 @@ GL bionics checked 64 research masks, invalid sidecars and valid reload
 GL cyber clinic, recovery, five faults, energy, stride, hit, persuasion and migration checked
 GL career rejected sidecar preserved across slot changes, previous backup intact, recovery checked
 GL career validated identity, transfer, XP, modifiers, losses, sidecar and legacy archive
-GL dossier checks=60559 failures=0
+GL dossier checks=60653 failures=0
 GL dossier entries=88 count=30 role=1
 GL workshop shortcut frame=68 phase=2 queued=0 total=20
 GL workshop shortcut frame=74 phase=2 queued=1 total=32
@@ -56,10 +57,10 @@ GL cyber remote frame=85 standby=1 queued=0 mask=0 energy=119
 GL workshop shortcut frame=88 phase=1 queued=0 total=18
 GL cyber remote frame=91 standby=1 queued=1 mask=0 energy=119
 GL cyber remote frame=101 standby=1 queued=0 mask=12 energy=100
-GL VGA frame=120 changed=806824 colors=33 outside=0 HUD mismatches=0 lamps=2 sparks=0
-GL VGA frame=180 changed=788113 colors=145 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=120 changed=806824 colors=32 outside=0 HUD mismatches=0 lamps=2 sparks=0
+GL VGA frame=180 changed=788117 colors=148 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL dossier modal=1
 GL compare frame=240 1280x720 RGB mismatches=0/921600
-GL VGA frame=240 changed=787863 colors=146 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL VGA frame=240 changed=787763 colors=147 outside=0 HUD mismatches=0 lamps=0 sparks=0
 GL cyber frames=80 colours=115 outside=0
 GL workshop frames=80 colours=59 outside=0

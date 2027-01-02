@@ -472,12 +472,15 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
             test "$(grep -c '^GL sketch ' "$log")" = 2
             test "$(grep -c '^GL sketch-road ' "$log")" = 2
             test "$(grep -c '^GL preview-time ' "$log")" = 2
+            test "$(grep -c '^GL preview-rubble ' "$log")" = 2
             for frame in 60 120;do
                 grep -Eq "^GL sketch frame=$frame dots=[1-9][0-9]* pixels=[1-9][0-9]* outside=0$" "$log"
                 grep -Eq "^GL preview-time frame=$frame initial=-?[0-9]+ current=-?[0-9]+ revised=[01]$" "$log"
                 if [[ $SWFX_GUIDE_TEST != preview && $frame == 60 ]]; then
+                    grep -Eq '^GL preview-rubble frame=60 current=0 alternative=[1-9][0-9]*$' "$log"
                     grep -Eq '^GL sketch-road frame=60 rings=[1-9][0-9]* discs=[1-9][0-9]* amber=[1-9][0-9]*$' "$log"
                 else
+                    grep -q "^GL preview-rubble frame=$frame current=0 alternative=0$" "$log"
                     grep -q "^GL sketch-road frame=$frame rings=0 discs=0 amber=0$" "$log"
                 fi
             done
@@ -493,7 +496,7 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
             awk -F '[ =]' '/^GL sketch / {dots[$4]=$6}
                 /^GL sketch-road / {if ($6+$8>dots[$4]) exit 1}
                 /^GL guide frame=/ {if ($6<=dots[$4]) exit 1}' "$log"
-        elif grep -Eq '^GL (sketch(-road)?|preview-time) ' "$log"; then
+        elif grep -Eq '^GL (sketch(-road)?|preview-time|preview-rubble) ' "$log"; then
             exit 1
         fi
         if [[ $SWFX_GUIDE_TEST == rubble ]]; then
@@ -524,6 +527,7 @@ if [[ $profile == riparo && -n ${SWFX_NAV_TEST:-} ]]; then
             grep -q '^GL squad traffic flanks=f mismatches=0$' "$log"
             grep -q '^GL squad split ignored=f mismatches=0$' "$log"
             grep -q '^GL squad cancelled mask=f mismatches=0$' "$log"
+            grep -q '^GL squad terrain mask=f cleaner=f mismatches=0$' "$log"
             grep -q '^GL squad preview mask=f mismatches=0$' "$log"
             grep -q '^GL squad speed mask=f manual=f mismatches=0$' "$log"
             grep -q '^GL squad requests mask=f control_changed=0 planner_changed=0 mismatches=0$' "$log"

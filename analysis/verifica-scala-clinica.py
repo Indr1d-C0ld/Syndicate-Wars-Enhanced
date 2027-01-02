@@ -110,6 +110,8 @@ for notice, ages in (("esiti-percorso.bmp", (None, 4, 8, 12)), ("esiti-tempo.bmp
                      ("esiti-scelta.bmp", (0, 0, 1)), ("esiti-vantaggio.bmp", (0, 0, 1)), ("esiti-mirato.bmp", (0, 0, 1)),
                      ("esiti-coda.bmp", (0, 0, 1)), ("esiti-separa.bmp", (0, 1, 2)),
                      ("esiti-annulla.bmp", (0, 0, 0)),
+                     ("esiti-richieste.bmp", (None,)*4), ("esiti-macerie.bmp", (0, 0, 1)),
+                     ("esiti-filtro.bmp", (0, 0, 1)), ("esiti-pulito.bmp", (0, 0, 1)),
                      ("esiti-fondo.bmp", (0, 8, 16, 0)), ("esiti-flusso.bmp", (0, 8, 16, 24))):
     reference = capture(notice, 960, 540)
     for factor in (1, 2, 3):
@@ -132,7 +134,7 @@ for notice, ages in (("esiti-percorso.bmp", (None, 4, 8, 12)), ("esiti-tempo.bmp
             # Withdrawal uses the same white for the badge, message and timer.
             neutral = notice == "esiti-annulla.bmp" and slot == 2
             colours_ok = len(set(pixels)) == 3 if neutral else len(set(pixels)) >= 4
-            if sum(v == pixels[0] for v in line) != expected or not colours_ok:
+            if list(line) != [pixels[0]]*expected + [pixels[3]]*(229-expected) or not colours_ok:
                 raise ValueError(f"{notice}: bad lifetime bar or text for row {slot+1}")
 print("GL route reports states=4 scales=1,2,3 overlap=0 pixel_mismatches=0")
 print("GL speed decisions states=4 scales=1,2,3 overlap=0 pixel_mismatches=0")
@@ -265,14 +267,15 @@ digits = ((62, 81, 73, 69, 62), (0, 66, 127, 64, 0), (98, 81, 73, 73, 70),
           (63, 64, 64, 64, 63), (127, 9, 9, 9, 6),
           (97, 81, 73, 69, 67), (127, 73, 73, 73, 54), (99, 20, 8, 20, 99),
           (62, 65, 73, 73, 122), (64, 32, 16, 8, 4),
-          (127, 9, 9, 9, 1), (127, 8, 20, 34, 65))
+          (127, 9, 9, 9, 1), (127, 8, 20, 34, 65),
+          (3, 4, 120, 4, 3), (62, 65, 81, 33, 94))
 
 
 def check_text(frame, x, y, expected, *, hud=False, threshold=90):
     for offset, ch in enumerate(expected):
         # GL captures store the HUD top down, native menu surfaces bottom up.
         tile = rectangle(frame, 960 if hud else 640, x+offset*6, y if hud else 360-y-7, 5, 7)
-        glyph = digits["0123456789-+ T%SCAROD>IMLVNEUPZBXG/FK".index(ch)]
+        glyph = digits["0123456789-+ T%SCAROD>IMLVNEUPZBXG/FKYQ".index(ch)]
         for i in range(35):
             lit = max(tile[4*i:4*i+3]) > threshold
             bit = i//5 if hud else 6-i//5
@@ -441,6 +444,77 @@ def check_cancelled(frame):
 
 check_cancelled(capture("esiti-annulla.bmp", 960, 540))
 print("GL squad cancelled slot=03 unchanged=01,02 scales=1,2,3 overlap=0 pixel_mismatches=0")
+
+# A pending search shows its request and no time, distance or lifetime bar.
+pending_colour = text_colours(preview, 430, 172, 42)
+if len(pending_colour) != 1 or pending_colour in colours:
+    raise ValueError("A pending request needs a distinct forecast colour")
+background = rectangle(preview, 960, 722, 168, 1, 1)
+
+
+def check_heading(frame, slot, status, hue, selected=False, x=430):
+    y = 172+18*slot
+    check_text(frame, 320+408, y, f"{slot+1:02d}", hud=True)
+    check_text(frame, 320+x, y, status.ljust(12), hud=True)
+    if text_colours(frame, x, y, 72) != hue or text_colours(frame, 408, y, 12) != colours[1]:
+        raise ValueError(f"Incorrect number or label colour for {status} at slot {slot+1}")
+    strip = rectangle(frame, 960, 719, y-4, 2, 16)
+    if strip[:3] not in hue or strip != strip[:4]*32:
+        raise ValueError(f"Incorrect status strip for {status} at slot {slot+1}")
+    badge = rectangle(frame, 960, 725, y-2, 18, 11)
+    edge = colours[1] if selected else {rectangle(preview, 960, 725, 170, 1, 1)[:3]}
+    for k in range(18*11):
+        if k % 18 in (0, 17) or k // 18 in (0, 10):
+            if badge[4*k:4*k+3] not in edge:
+                raise ValueError(f"Incorrect focus frame for {status} at slot {slot+1}")
+
+
+def check_request(frame, slot, kind):
+    y = 172+18*slot
+    check_heading(frame, slot, kind, pending_colour)
+    check_text(frame, 320+557, y, "IN CODA", hud=True)
+    if (rectangle(frame, 960, 320+502, y, 55, 7) != background*55*7 or
+            rectangle(frame, 960, 320+599, y, 34, 7) != background*34*7):
+        raise ValueError(f"Unexpected figures beside pending request {kind}")
+    if text_colours(frame, 557, y, 42) != pending_colour:
+        raise ValueError(f"Incorrect colour for pending request {kind}")
+
+
+check_request(reports, 0, "ALTERNATIVA")
+requests = capture("esiti-richieste.bmp", 960, 540)
+for slot, kind in enumerate(("STIMA", "MENO TEMPO", "MENO CODA", "MENO DETRITI")):
+    check_request(requests, slot, kind)
+print("GL squad requests kinds=5 queued=5 bars=0 scales=1,2,3 overlap=0 pixel_mismatches=0")
+
+# The surface filter frames only 03. After the decision, 02 has a rejected
+# status even though both its time and its rubble exposure remain neutral.
+def check_terrain(scene):
+    frame = capture(f"esiti-{scene}.bmp", 960, 540)
+    for slot, (time, before, after) in enumerate((("T+7%", 0, 256), ("T 0%", 256, 256), ("T-7%", 256, 0))):
+        y = 172+18*slot
+        status, hue = "STIMA LATO", pending_colour
+        if scene == "pulito":
+            status, hue = ("MENO DETRITI", colours[0]) if slot == 2 else ("SCARTATA", colours[2])
+        check_heading(frame, slot, status, hue, selected=scene == "filtro" and slot == 2,
+                      x=427 if status == "MENO DETRITI" else 430)
+        for x in (423, 498):
+            if rectangle(frame, 960, 320+x, y, 4, 7) != background*4*7:
+                raise ValueError(f"Missing space around {status} at slot {slot+1}")
+        check_text(frame, 320+502, y, time, hud=True)
+        check_text(frame, 320+540, y, f"{before:5} > {after:5} M", hud=True)
+        if rectangle(frame, 960, 320+526, y, 14, 7) != background*14*7:
+            raise ValueError(f"Time and terrain overlap in {scene} at slot {slot+1}")
+        if (text_colours(frame, 502, y, 24) != colours[2-slot] or
+                text_colours(frame, 540, y, 90) != colours[2-slot]):
+            raise ValueError(f"Incorrect time or terrain colour in {scene} at slot {slot+1}")
+
+
+check_terrain("macerie")
+print("GL squad terrain rubble=0>256,256>256,256>0 unit=M times=+7%,0%,-7% scales=1,2,3 overlap=0 pixel_mismatches=0")
+check_terrain("filtro")
+print("GL squad terrain filter slot=03 border=54 scales=1,2,3 overlap=0 pixel_mismatches=0")
+check_terrain("pulito")
+print("GL squad cleaner accepted=03 declined=01,02 focus=none scales=1,2,3 overlap=0 pixel_mismatches=0")
 
 reference = None
 for width, height in ((960, 540), (1280, 720), (1920, 1080)):
@@ -736,6 +810,29 @@ def check_waiting(frame, budget, excluded=0, rest=0, target="both"):
                         raise ValueError(f"Bad waiting bar at {left}, {y}")
 
 
+def check_group_history(frame, undo, redo):
+    check_text(frame, 117, 58, "7  PREVISIONE SQUADRA", threshold=180)
+    check_text(frame, 260, 58, "4500 CR", threshold=180)
+    # Compare against the preview button and the inactive "0 TUTTI" in
+    # the initial full roster. Check the full outline and ink of each key.
+    def ink(x, y, w):
+        area = rectangle(frame, 640, x, 360-y-7, w, 7)
+        return {area[k:k+4] for k in range(0, len(area), 4) if max(area[k:k+3]) > 180}
+    active, inactive = ink(117, 58, 126), ink(400, 118, 96)
+    if len(active) != 1 or len(inactive) != 1 or active == inactive:
+        raise ValueError("Missing contrast for group history")
+    for x, left, steps, caption in ((350, 354, undo, f"Z ANNULLA {undo:2}"),
+                                    (436, 443, redo, f"Y RIPETI {redo:2}")):
+        check_text(frame, left, 58, caption, threshold=180)
+        if ink(x+1, 58, 78) != (active if steps else inactive):
+            raise ValueError(f"Incorrect group history state for {caption}")
+        border = rectangle(frame, 640, 108, 309, 1, 1) if steps else disabled_border
+        for dx, dy, w, h in ((0, 0, 80, 1), (0, 22, 80, 1), (0, 0, 1, 23), (79, 0, 1, 23)):
+            if rectangle(frame, 640, x+dx, 287+dy, w, h) != border * (w*h):
+                raise ValueError(f"Incorrect history button border at {x}")
+
+
+disabled_border = rectangle(capture("triage-attesa.bmp", 960, 540, native=True), 640, 306, 31, 1, 1)
 for file, budget in (("triage-attesa.bmp", 1500), ("triage-saldo.bmp", 600)):
     reference = None
     for width, height in ((960, 540), (1280, 720), (1920, 1080)):
@@ -745,10 +842,12 @@ for file, budget in (("triage-attesa.bmp", 1500), ("triage-saldo.bmp", 600)):
             raise ValueError(f"Waiting prices changed at {width}x{height} for {budget}")
         reference = board
         check_waiting(wait, budget)
+        if file == "triage-attesa.bmp":
+            check_group_history(wait, 0, 0)
 print("GL triage wait=9 prices=3600,2100,600/1800,1200,600/900,0,0 colours=3 modes=3 pixel_mismatches=0")
 print("GL triage balances=12 stride=4500,2100,600 damage=1800,1200,600 caps=1500,600 modes=3 pixel_mismatches=0")
 
-for name, mask in (("gruppo", 9), ("ridotto", 11), ("vuoto", 15), ("incapiente", 13)):
+for name, mask in (("gruppo", 9), ("ridotto", 11), ("annulla", 9), ("vuoto", 15), ("incapiente", 13)):
     reference = None
     for width, height in ((960, 540), (1280, 720), (1920, 1080)):
         group = capture(f"triage-{name}.bmp", width, height, native=True)
@@ -757,10 +856,13 @@ for name, mask in (("gruppo", 9), ("ridotto", 11), ("vuoto", 15), ("incapiente",
         if reference is not None and reference != board:
             raise ValueError(f"Group forecast changed at {width}x{height} in {name}")
         reference = board
-        check_waiting(group, 1500, mask)
+        check_waiting(group, 1500, mask, rest=int(name == "annulla"))
+        if name in ("gruppo", "ridotto", "annulla"):
+            check_group_history(group, 3 if name == "ridotto" else 2, int(name == "annulla"))
         # All individual quotes stay readable, even for excluded patients.
         if rectangle(group, 640, 146, 100, 478, 156) != rectangle(full, 640, 146, 100, 478, 156):
             raise ValueError("Individual quote changed when filtering the forecast")
+print("GL triage history restored=02,03 undo=2 redo=1 victory=1200 balance=+300 modes=3 pixel_mismatches=0")
 print("GL triage trim=02,03 kept=03 cost=900 balance=+600 empty=1 unaffordable=02 modes=3 pixel_mismatches=0")
 print("GL triage group=02,03 stride=900,0,0 damage=1800,1200,600 cap=1500 modes=3 pixel_mismatches=0")
 print("GL triage combined=9 totals=6300,3300,1200 subset=2700,1200,600 support=+300,-600,+900 modes=3 pixel_mismatches=0")

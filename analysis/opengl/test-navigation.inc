@@ -515,6 +515,7 @@ static void test_route_time(void){
         Route r={.next=1,.count=1,.path={b}};
         RouteMeasure m=route_measure(a,&r);
         assert(fabs(m.effort-m.distance*(1+test_rough_span(a,b)/3))<1e-6);
+        assert(fabs(m.rubble-m.distance*test_rough_span(a,b))<1e-6);
     }
     // A previous waypoint is already behind us. A bend splits the rough
     // part into two halves. Only the two remaining legs should count.
@@ -523,11 +524,33 @@ static void test_route_time(void){
     assert(rough.distance==512 && fabs(rough.effort-(512+256./3))<1e-6);
     street[tile].rubble=0;
     RouteMeasure clear=route_measure((NavPoint){3968,4224},&bend);
+    assert(rough.rubble==256 && !clear.rubble);
     assert(route_time_pct(rough,clear)==-14 && route_time_pct(clear,rough)==17);
     assert(!route_time_pct(clear,clear) && !route_time_pct((RouteMeasure){0},clear));
     assert(route_time_pct((RouteMeasure){.effort=1},clear)==1000);
     street[tile]=saved;
     puts("PASS route time 4096 clipped legs, partial bend, zero, sign, rounding and overflow");
+    puts("PASS surface units 4096 clipped legs, 256 of 512 on a bend, zero after clearing");
+    const RouteReport candidates[]={
+        {.state=ROUTE_QUEUED,.rough_before=999},
+        {.state=ROUTE_CLEANER,.rough_before=999},
+        {.state=ROUTE_PREVIEW_FLANK,.rough_before=9,.rough_after=9,.time_pct=-9},
+        {.state=ROUTE_PREVIEW_FLANK,.rough_after=8,.time_pct=-12},
+        {.state=ROUTE_PREVIEW_GATE,.rough_before=999,.peers_after=1},
+        {.state=ROUTE_PREVIEW_FLANK,.rough_before=256,.time_pct=7},
+        {.state=ROUTE_PREVIEW_GATE,.rough_before=356,.rough_after=100,.time_pct=-4,.peers_before=1},
+        {.state=ROUTE_PREVIEW_GATE,.rough_before=400,.rough_after=100,.time_pct=15}};
+    for(int mask=0;mask<4096;mask++){
+        RouteReport views[4];
+        int rank=4,slot=0;
+        for(int i=0;i<4;i++){
+            int k=(mask>>(3*i))&7;
+            views[i]=candidates[k];
+            if(k>rank){rank=k;slot=i+1;}
+        }
+        assert(cleaner_sketch(views)==slot);
+    }
+    puts("PASS surface ranking 4096 squads, rubble saved then time then slot, no busier gate");
 }
 static void test_alternate_fire(struct Thing *a,Route *r){
     SDL_KeyboardEvent key={.type=SDL_KEYDOWN,.keysym={.sym=SDLK_F7,.mod=KMOD_RCTRL|KMOD_LSHIFT}};
@@ -603,6 +626,7 @@ static void test_alternate_fire(struct Thing *a,Route *r){
     street[rough_tile].rubble=1;env_tick++;navigation_step();
     assert(guide_report(0,&note) && note.state==ROUTE_PREVIEW_FLANK && note.time_pct==-7 && !note.revised &&
            note.before==1168 && note.after==1168);
+    assert(note.rough_before==256 && !note.rough_after);
     street[rough_tile]=previous;
     assert(guide_report(0,&note) && note.time_pct==0 && note.revised && note.tick==env_tick);
     assert(!memcmp(&equal,r,sizeof equal));
@@ -634,6 +658,7 @@ static void test_alternate_fire(struct Thing *a,Route *r){
             disc+=state==2;ring+=state==1;
         }
         assert(disc && ring && guide_report(0,&note) && note.time_pct==7 && note.revised);
+        assert(!note.rough_before && note.rough_after==256);
         int cursor_before=nav_cursor;
         // Progress changes the live order, never the origin of the comparison.
         int old_x=a->X,old_z=a->Z;
@@ -645,8 +670,63 @@ static void test_alternate_fire(struct Thing *a,Route *r){
         // Both approaches now cross the same amount of debris.
         street[rough_tile].rubble=1;
         assert(guide_report(0,&note) && note.time_pct==0 && note.revised);
+        assert(note.rough_before==256 && note.rough_after==256);
         street[other]=old;
         assert(guide_report(0,&note) && note.time_pct==-7 && !note.revised && note.tick==t);
+        {
+            SDL_KeyboardEvent probe=preview;
+            probe.keysym.sym=SDLK_r;
+            guide_enabled=0;assert(!guide_key(&probe));guide_enabled=GUIDE_SINGLE;
+            in_network_game=1;assert(!guide_key(&probe));in_network_game=0;
+            pktrec_mode=PktR_PLAYBACK;assert(!guide_key(&probe));pktrec_mode=PktR_NONE;
+            probe.keysym.mod|=KMOD_ALT;assert(!guide_key(&probe));
+            probe.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+            probe.type=SDL_KEYUP;assert(!guide_key(&probe));probe.type=SDL_KEYDOWN;
+            assert(!guide_surface && guide_key(&probe) && guide_surface);
+            probe.repeat=1;probe.keysym.mod=0;
+            assert(guide_key(&probe) && guide_surface);
+            probe.repeat=0;probe.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
+            assert(guide_key(&probe) && !guide_surface);
+            probe.keysym.sym=SDLK_m;
+            assert(!guide_key(&probe));
+            guide_enabled=GUIDE_SQUAD;
+            assert(guide_key(&probe) && guide_focus==1 && guide_surface && guide_sketch()==ghost);
+            street[rough_tile].rubble=0;
+            assert(guide_key(&probe) && !guide_focus && guide_surface);
+            street[rough_tile].rubble=1;
+            probe.keysym.sym=SDLK_PLUS;
+            assert(guide_key(&probe) && !r->alternative);
+            guide_focus=1;env_tick+=REPORT_TURNS;
+            assert(guide_key(&probe) && !guide_focus && !r->alternative);
+            env_tick=t;
+            assert(!memcmp(&copy,guide_reports,sizeof copy) && !memcmp(r,&equal,sizeof equal));
+            puts("PASS surface controls single and squad, repeat, disabled, network, playback, expiry and empty focus");
+            unsigned saved_turn=nav_turn;
+            const SDL_Keycode plus[]={SDLK_PLUS,SDLK_EQUALS,SDLK_KP_PLUS};
+            for(int mode=GUIDE_SINGLE;mode<=GUIDE_SQUAD;mode++)
+                for(int pad=0;pad<3;pad++)for(int changed=0;changed<3;changed++){
+                    guide_enabled=mode;guide_focus=mode==GUIDE_SQUAD;
+                    probe.keysym.sym=plus[pad];
+                    assert(guide_key(&probe) && !guide_focus && r->alternative==REQUEST_CLEANER);
+                    assert(guide_request(0,0,REQUEST_FASTER) && r->alternative==REQUEST_CLEANER);
+                    assert(guide_report(0,&note) && note.state==ROUTE_QUEUED && note.request==REQUEST_CLEANER);
+                    assert(nav_cursor==cursor_before && nav_turn==saved_turn);
+                    street[rough_tile].rubble=!changed;street[other].rubble=changed==2;
+                    env_tick++;navigation_step();
+                    assert(guide_report(0,&note) && note.request==REQUEST_CLEANER);
+                    assert(note.state==(changed?ROUTE_NOT_CLEANER:ROUTE_CLEANER));
+                    assert(note.rough_before==(changed?0:256) && note.rough_after==(changed==2?256:0));
+                    if(changed)assert(!memcmp(r,&equal,sizeof equal));
+                    else assert(note.time_pct==-7 && !memcmp(r->path,frozen.path,r->count*sizeof *r->path));
+                    *r=equal;guide_reports[0]=copy;env_tick=t;nav_turn=saved_turn;nav_cursor=cursor_before;
+                    street[rough_tile].rubble=1;street[other]=old;
+                }
+            probe.keysym.sym=SDLK_F7;probe.keysym.mod=KMOD_CTRL;
+            assert(guide_key(&probe) && !guide_enabled && !guide_surface);
+            probe.keysym.mod=KMOD_SHIFT;
+            assert(guide_key(&probe) && guide_enabled==GUIDE_SINGLE);
+            puts("PASS cleaner flank 18 confirmations, main plus, equals and keypad, equal or worse keep the order");
+        }
         SDL_KeyboardEvent pick=preview;
         pick.keysym.sym=SDLK_6;
         assert(!guide_key(&pick)); // Squad only.
@@ -931,7 +1011,11 @@ static void test_fire_orders(struct Thing *a){
             cancel.keysym.mod=KMOD_CTRL|KMOD_SHIFT|KMOD_ALT;assert(!guide_key(&cancel));
             cancel.keysym.mod=KMOD_CTRL|KMOD_SHIFT;
             for(int kind=REQUEST_OTHER;kind<=REQUEST_PREVIEW;kind++)for(int mask=0;mask<8;mask++){
-                for(int i=0;i<3;i++)if(mask&(1<<i))assert(guide_request(i,0,kind));
+                for(int i=0;i<3;i++)if(mask&(1<<i)){
+                    RouteReport pending;
+                    assert(guide_request(i,0,kind) && guide_report(i,&pending));
+                    assert(pending.state==ROUTE_QUEUED && pending.request==kind);
+                }
                 guide_enabled=GUIDE_SINGLE;
                 assert(guide_key(&cancel) && !routes[2].alternative);
                 guide_enabled=GUIDE_SQUAD;
@@ -952,7 +1036,16 @@ static void test_fire_orders(struct Thing *a){
                 memcpy(guide_reports,reports,sizeof reports);
             }
             assert(nav_turn==last && nav_cursor==pos && players[0].DirectControl[0]==2);
-            puts("PASS cancel pending 32 request sets, single then squad, repeated key, disabled, network and playback");
+            puts("PASS cancel pending 40 request sets, single then squad, repeated key, disabled, network and playback");
+            for(int i=REQUEST_OTHER;i<=REQUEST_PREVIEW;i++)for(int j=REQUEST_OTHER;j<=REQUEST_PREVIEW;j++){
+                RouteReport pending;
+                assert(guide_request(0,0,i) && guide_request(0,0,j) && guide_report(0,&pending));
+                assert(pending.state==ROUTE_QUEUED && pending.request==SDL_min(i,j));
+                routes[2].alternative=0;
+                assert(!memcmp(orders,routes+2,sizeof orders));
+                memcpy(guide_reports,reports,sizeof reports);
+            }
+            puts("PASS queue 25 request pairs, visible winner matches priority, no route changes");
             for(int pad=0;pad<2;pad++)for(int mask=0;mask<8;mask++){
                 memcpy(guide_reports,reports,sizeof reports);
                 for(int a=0;a<3;a++)if(!(mask&(1<<a)))guide_reports[a].report.tick=env_tick-REPORT_TURNS;
@@ -1415,6 +1508,37 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
         assert(i?note.time_pct>-4:note.time_pct<4);
         printf("PASS live preview gate %d original=%d current=%d peers=0>1\n",i+1,i?-4:4,note.time_pct);
     }
+    {
+        RouteReceipt pair[2];
+        memcpy(pair,guide_reports,sizeof pair);
+        SDL_KeyboardEvent pick=key;
+        pick.keysym.sym=SDLK_m;
+        assert(guide_key(&pick) && !guide_focus && !guide_surface);
+        resolve_alternative(lead,left,REQUEST_CLEANER);
+        assert(guide_report(0,&note) && note.state==ROUTE_BUSY && note.peers_after==1);
+        assert(note.rough_before>0 && !note.rough_after && !memcmp(left,&short_path,sizeof *left));
+        guide_reports[0]=pair[0];
+        // A fire detour can cross the same two gates as a gate preview.
+        // Still check live reservations when the reason was a flank.
+        guide_reports[0].report.state=ROUTE_PREVIEW_FLANK;
+        right->next=1;
+        assert(guide_report(0,&note) && !note.peers_after && note.revised);
+        assert(guide_key(&pick) && guide_focus==1 && guide_surface);
+        *right=long_path;
+        assert(guide_report(0,&note) && note.peers_after==1);
+        assert(guide_key(&pick) && !guide_focus);
+        guide_reports[0]=pair[0];
+        right->next=1;
+        assert(guide_key(&pick) && guide_focus==1);
+        resolve_alternative(lead,left,REQUEST_CLEANER);
+        assert(guide_report(0,&note) && note.state==ROUTE_CLEANER && left->portal==2);
+        assert(note.rough_before>0 && !note.rough_after && note.time_pct==1 && !note.peers_after);
+        assert(!memcmp(guide_reports+1,pair+1,sizeof *pair));
+        *left=short_path;*right=long_path;
+        memcpy(guide_reports,pair,sizeof pair);
+        guide_surface=guide_focus=0;
+        puts("PASS cleaner gate blocked 0>1, +1% accepted at 0>0, live flank release and return");
+    }
     street[debris]=prior_road;
     for(int i=0;i<2;i++)assert(guide_report(i,&note) && !note.revised && note.time_pct==(i?-4:4));
     assert(!memcmp(left,&short_path,sizeof *left) && !memcmp(right,&long_path,sizeof *right));
@@ -1636,12 +1760,28 @@ static void test_speed_split(struct Thing *lead,struct Thing *mate){
             else assert(!memcmp(right,&long_path,sizeof *right));
             *right=long_path;
             guide_reports[1]=snapshot;
+            // Even when faster and quieter, this crossing adds rubble
+            // or ties the current path. A surface request must refuse it.
+            Route neighbour=*left;
+            int control=players[0].DirectControl[0];
+            guide_focus=2;
+            key.keysym.sym=rough?SDLK_KP_PLUS:SDLK_EQUALS;
+            assert(guide_key(&key) && !guide_focus && right->alternative==REQUEST_CLEANER);
+            assert(!memcmp(left,&neighbour,sizeof neighbour) && control==players[0].DirectControl[0]);
+            int request=right->alternative;
+            right->alternative=0;
+            resolve_alternative(mate,right,request);
+            assert(guide_report(1,&note) && note.state==ROUTE_NOT_CLEANER);
+            assert(!note.rough_before && (note.rough_after>0)==rough && note.time_pct==(rough?-1:-4));
+            assert(note.peers_before==slow && note.peers_after==fast && !memcmp(right,&long_path,sizeof *right));
+            guide_reports[1]=snapshot;
         }
     }
     street[debris]=prior_road;
     *left=short_path;
     guide_focus=0;
     puts("PASS quieter gate 54 assignments and surfaces, only strict reductions, no faster detour into a queue");
+    puts("PASS cleaner gate 02 across 54 assignments and surfaces, faster ties or worse rejected, neighbour unchanged");
     puts("PASS traffic focus gate 02 across 27 assignments and 2 surfaces, snapshot unchanged");
     puts("PASS live gate loads 27 assignments x 2 surfaces, 0>1, 0>0, 1>0, 0>3, immutable preview and decision");
     for(int mask=0;mask<9;mask++){

@@ -15,12 +15,22 @@ static void stage_navigation(void);
 static void draw_tracks(void);
 static void draw_drill(void);
 static int guide_enabled,guide_focus; // 0 hides the squad sketch, 1..4 select a HUD slot.
+static int guide_surface; // Show distance on rubble instead of total distance in previews.
+// Lower nonzero values have priority while a request is pending.
+enum { REQUEST_OTHER=1, REQUEST_QUIETER, REQUEST_CLEANER, REQUEST_FASTER, REQUEST_PREVIEW };
 enum { ROUTE_UNCHANGED, ROUTE_FLANK, ROUTE_OPENING, ROUTE_QUEUED, ROUTE_DECLINED, ROUTE_BUSY,
-       ROUTE_PREVIEW_FLANK, ROUTE_PREVIEW_GATE, ROUTE_QUIETER, ROUTE_CANCELLED, REPORT_TURNS=32 };
-typedef struct {int state,before,after;unsigned tick;int time_pct,peers_before,peers_after,revised;} RouteReport;
+       ROUTE_PREVIEW_FLANK, ROUTE_PREVIEW_GATE, ROUTE_QUIETER, ROUTE_CANCELLED,
+       ROUTE_CLEANER, ROUTE_NOT_CLEANER, REPORT_TURNS=32 };
+typedef struct {
+    int state,before,after;
+    unsigned tick;
+    int time_pct,peers_before,peers_after,revised;
+    int rough_before,rough_after,request;
+} RouteReport;
 static int guide_report(int,RouteReport *);
 static int best_sketch(const RouteReport views[4]);
 static int quieter_sketch(const RouteReport views[4]);
+static int cleaner_sketch(const RouteReport views[4]);
 static int guide_key(const SDL_KeyboardEvent *key);
 static void draw_route_guide(void);
 static void guide_clear_panels(Billboard *,int,const Uint8 *,int,int);

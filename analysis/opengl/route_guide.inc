@@ -29,7 +29,7 @@ static int guide_status(int a,RouteReport *out){
     const Route *r=guided_order(t);
     if(!r)return 0;
     if(r->alternative){
-        *out=(RouteReport){.state=ROUTE_QUEUED,.tick=env_tick};
+        *out=(RouteReport){.state=ROUTE_QUEUED,.tick=env_tick,.request=r->alternative};
         return 1;
     }
     const RouteReceipt *note=guide_reports+a;
@@ -51,11 +51,12 @@ static int guide_status(int a,RouteReport *out){
 static int guide_report(int a,RouteReport *out){
     if(!guide_status(a,out))return 0;
     // A decision already taken keeps the estimate that led to it.
-    if(out->state==ROUTE_PREVIEW_FLANK || out->state==ROUTE_PREVIEW_GATE)
-        *out=preview_timing(guide_reports+a);
-    if(out->state==ROUTE_PREVIEW_GATE){
+    if(out->state==ROUTE_PREVIEW_FLANK || out->state==ROUTE_PREVIEW_GATE){
         const RouteReceipt *note=guide_reports+a;
-        gate_counts(arc_person(a),note->original.portal,note->sketch.portal,out);
+        *out=preview_timing(note);
+        if(guide_surface)out->revised|=out->rough_before!=note->report.rough_before ||
+                                       out->rough_after!=note->report.rough_after;
+        route_traffic(arc_person(a),note->route,&note->sketch,out);
         out->revised|=out->peers_before!=note->report.peers_before ||
                       out->peers_after!=note->report.peers_after;
     }
@@ -102,10 +103,28 @@ static int quieter_sketch(const RouteReport views[4]){
     }
     return slot;
 }
-static void focus_preview(int traffic){
+// Rank the same rounded map units shown on the HUD. A blocked or stale
+// preview is already filtered out by guide_report.
+static int cleaner_sketch(const RouteReport views[4]){
+    int slot=0,best=0;
+    for(int a=0;a<4;a++){
+        const RouteReport *v=views+a;
+        if(v->state!=ROUTE_PREVIEW_GATE && v->state!=ROUTE_PREVIEW_FLANK)continue;
+        int saved=v->rough_before-v->rough_after;
+        if(saved<=0 || saved<best || v->peers_after>v->peers_before)continue;
+        if(slot && saved==best && v->time_pct>=views[slot-1].time_pct)continue;
+        slot=a+1;
+        best=saved;
+    }
+    return slot;
+}
+static void focus_preview(int request){
     RouteReport views[4]={0};
     for(int a=0;a<4;a++)guide_report(a,views+a);
-    guide_focus=traffic?quieter_sketch(views):best_sketch(views);
+    if(request==REQUEST_CLEANER){
+        guide_focus=cleaner_sketch(views);
+        if(guide_focus)guide_surface=1;
+    }else guide_focus=request==REQUEST_QUIETER?quieter_sketch(views):best_sketch(views);
 }
 static int guide_request(int a,int repeat,int kind){
     struct Thing *t=a<0?NULL:arc_person(a);
@@ -145,7 +164,8 @@ static int guide_key(const SDL_KeyboardEvent *key){
               k==SDLK_7?14:k==SDLK_KP_7?15:
               k==SDLK_6?16:k==SDLK_KP_6?17:
               k==SDLK_5?18:k==SDLK_KP_5?19:
-              k==SDLK_MINUS?20:k==SDLK_KP_MINUS?21:k==SDLK_BACKSPACE?22:-1;
+              k==SDLK_MINUS?20:k==SDLK_KP_MINUS?21:k==SDLK_BACKSPACE?22:
+              k==SDLK_r?23:k==SDLK_m?24:k==SDLK_PLUS?25:k==SDLK_EQUALS?26:k==SDLK_KP_PLUS?27:-1;
     if(digit>=0){
         // Releasing either modifier before the key must not turn a
         // held shortcut into a native command. A fresh press resets it.
@@ -158,6 +178,20 @@ static int guide_key(const SDL_KeyboardEvent *key){
     int request=(mod&KMOD_CTRL) && (mod&KMOD_SHIFT);
     if(digit>=0){
         if(!request || !guide_enabled)return 0;
+        if(digit>=23){
+            if(k==SDLK_m && guide_enabled!=GUIDE_SQUAD)return 0;
+            if(!key->repeat){
+                guide_digits|=1u<<digit;
+                if(k==SDLK_r)guide_surface=!guide_surface;
+                else if(k==SDLK_m)focus_preview(REQUEST_CLEANER);
+                else{
+                    int a=guide_enabled==GUIDE_SQUAD?guide_focus-1:controlled_agent();
+                    if(has_sketch(a))guide_request(a,0,REQUEST_CLEANER);
+                    guide_focus=0;
+                }
+            }
+            return 1;
+        }
         if(k==SDLK_BACKSPACE){
             if(!key->repeat){
                 guide_digits|=1u<<digit;
@@ -176,7 +210,7 @@ static int guide_key(const SDL_KeyboardEvent *key){
                     else if(guide_reports[a].report.state==ROUTE_PREVIEW_GATE)
                         guide_request(a,0,REQUEST_QUIETER);
                 }
-                else if(digit>=16)focus_preview(digit>=18);
+                else if(digit>=16)focus_preview(digit>=18?REQUEST_QUIETER:REQUEST_FASTER);
                 else{
                     // Act only on the framed, still valid preview. No
                     // fallback to another slot if it expired mid-chord.
@@ -208,7 +242,10 @@ static int guide_key(const SDL_KeyboardEvent *key){
     }
     if(request)return guide_request(controlled_agent(),key->repeat,REQUEST_OTHER);
     int mode=mod&KMOD_CTRL?GUIDE_SQUAD:GUIDE_SINGLE;
-    if(!key->repeat){guide_focus=0;guide_enabled=guide_enabled==mode?0:mode;}
+    if(!key->repeat){
+        guide_focus=0;guide_enabled=guide_enabled==mode?0:mode;
+        if(!guide_enabled)guide_surface=0;
+    }
     return 1;
 }
 typedef struct {NavPoint pos,towards;int ahead;} GuideMark;

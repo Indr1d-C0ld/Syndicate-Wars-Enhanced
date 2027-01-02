@@ -48,6 +48,12 @@ ffmpeg -y -loglevel error -i "$dir/esiti-separa.bmp" -vf 'vflip,crop=468:104:798
     -frames:v 1 grafica/dossier-esiti-separa.png
 ffmpeg -y -loglevel error -i "$dir/esiti-annulla.bmp" -vf 'vflip,crop=468:104:798:336' \
     -frames:v 1 grafica/dossier-esiti-annulla.png
+ffmpeg -y -loglevel error -i "$dir/esiti-richieste.bmp" -vf 'vflip,crop=468:140:798:336' \
+    -frames:v 1 grafica/dossier-esiti-richieste.png
+for scene in macerie filtro pulito; do
+    ffmpeg -y -loglevel error -i "$dir/esiti-$scene.bmp" -vf 'vflip,crop=468:104:798:336' \
+        -frames:v 1 "grafica/dossier-esiti-$scene.png"
+done
 ffmpeg -y -loglevel error -i "$dir/esiti-mirato.bmp" -vf 'vflip,crop=468:104:798:336' \
     -frames:v 1 grafica/dossier-esiti-mirato.png
 ffmpeg -y -loglevel error -i "$dir/esiti-fondo.bmp" -vf 'vflip,crop=468:104:798:336' \
@@ -92,6 +98,8 @@ ffmpeg -y -loglevel error -i "$dir/triage-danno-max.bmp" -frames:v 1 grafica/dos
 ffmpeg -y -loglevel error -i "$dir/triage-gruppo.bmp" -frames:v 1 grafica/dossier-triage-gruppo.png
 grep -q '^GL care plan trim=2160 ' "$log"
 ffmpeg -y -loglevel error -i "$dir/triage-ridotto.bmp" -frames:v 1 grafica/dossier-triage-ridotto.png
+grep -q '^GL care plan group history=16 edits=41 ' "$log"
+ffmpeg -y -loglevel error -i "$dir/triage-annulla.bmp" -frames:v 1 grafica/dossier-triage-annulla.png
 ffmpeg -y -loglevel error -i "$dir/triage-attesa.bmp" -frames:v 1 grafica/dossier-triage-attesa.png
 ffmpeg -y -loglevel error -i "$dir/triage-saldo.bmp" -frames:v 1 grafica/dossier-triage-saldo.png
 ffmpeg -y -loglevel error -i "$dir/triage-zero.bmp" -frames:v 1 grafica/dossier-triage-zero.png

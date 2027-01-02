@@ -170,6 +170,8 @@ static void report_guide(void){
         RouteReport view=preview_timing(&sketch_demo);
         fprintf(stderr,"GL preview-time frame=%d initial=%d current=%d revised=%d\n",
             frames,sketch_demo.report.time_pct,view.time_pct,view.revised);
+        fprintf(stderr,"GL preview-rubble frame=%d current=%d alternative=%d\n",
+            frames,view.rough_before,view.rough_after);
     }
     if(guide_squad_demo){
         if(frames==60){
@@ -187,7 +189,7 @@ static void report_guide(void){
 // Turn each virtual approach into a point order briefly in the hidden
 // drill. Restore the actor, route and HUD before the movement test runs.
 static void check_squad_keys(const Route demo[4],const int ids[4]){
-    int saved_mode=guide_enabled,saved_focus=guide_focus,mask=0,errors=0;
+    int saved_mode=guide_enabled,saved_focus=guide_focus,saved_surface=guide_surface,mask=0,errors=0;
     unsigned held=guide_digits,turn=nav_turn;
     u32 direct=players[local_player_no].DirectControl[0];
     int cursor=nav_cursor;
@@ -213,6 +215,7 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
     // Exercise the real key handler against each HUD slot. Duplicate
     // the drill path as a valid sketch for this input-only check.
     int targeted=0,ties=0,flanks=0,ignored=0;
+    int terrain=0,clean=0;
     for(int i=0;i<4;i++){
         struct Thing *t=things+ids[i];
         int a=career_slot(t);
@@ -226,6 +229,25 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
         preview_paths(note,r,&candidate);
         guide_focus=0;
         key.keysym.sym=i%2?SDLK_KP_8:SDLK_8;
+        if(!guide_key(&key) || guide_focus!=a+1)errors++;
+        guide_surface=0;
+        key.keysym.sym=SDLK_r;
+        RouteReport surface;
+        if(guide_key(&key) && guide_surface && guide_focus==a+1 && guide_report(a,&surface) &&
+           surface.rough_before==surface.rough_after && !r->alternative)terrain|=1<<a;
+        else errors++;
+        key.keysym.sym=SDLK_m;
+        if(!guide_key(&key) || guide_focus || !has_sketch(a))errors++;
+        key.keysym.sym=SDLK_8;
+        if(!guide_key(&key) || guide_focus!=a+1)errors++;
+        RouteReceipt restore=*note;
+        key.keysym.sym=i%2?SDLK_KP_PLUS:SDLK_PLUS;
+        if(guide_key(&key) && !guide_focus && r->alternative==REQUEST_CLEANER &&
+           guide_report(a,&surface) && surface.state==ROUTE_QUEUED && surface.request==REQUEST_CLEANER)clean|=1<<a;
+        else errors++;
+        r->alternative=0;
+        *note=restore;
+        key.keysym.sym=SDLK_8;
         if(!guide_key(&key) || guide_focus!=a+1)errors++;
         // Two identical paths cannot save time. Clear the frame without
         // removing the estimate or issuing a movement request.
@@ -249,6 +271,7 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
         r->alternative=0;
         *note=(RouteReceipt){0};
     }
+    fprintf(stderr,"GL squad terrain mask=%x cleaner=%x mismatches=%d\n",terrain,clean,errors);
     fprintf(stderr,"GL squad split ignored=%x mismatches=%d\n",ignored,errors);
     fprintf(stderr,"GL squad traffic flanks=%x mismatches=%d\n",flanks,errors);
     fprintf(stderr,"GL squad savings ties=%x mismatches=%d\n",ties,errors);
@@ -259,7 +282,7 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
         int a=career_slot(things+ids[i]);
         RouteReport note;
         if(a>=0 && routes[ids[i]].alternative==REQUEST_PREVIEW &&
-           guide_report(a,&note) && note.state==ROUTE_QUEUED)preview|=1<<a;
+           guide_report(a,&note) && note.state==ROUTE_QUEUED && note.request==REQUEST_PREVIEW)preview|=1<<a;
         else errors++;
     }
     fprintf(stderr,"GL squad preview mask=%x mismatches=%d\n",preview,errors);
@@ -271,11 +294,12 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
         int a=career_slot(t);
         if(a<0)continue;
         RouteReport note;
-        if(r->alternative==REQUEST_FASTER && guide_report(a,&note) && note.state==ROUTE_QUEUED)speed|=1<<a;
+        if(r->alternative==REQUEST_FASTER && guide_report(a,&note) &&
+           note.state==ROUTE_QUEUED && note.request==REQUEST_FASTER)speed|=1<<a;
         else errors++;
         key.keysym.sym=SDLK_1+a;
         if(guide_key(&key) && r->alternative==REQUEST_OTHER && guide_report(a,&note) &&
-           note.state==ROUTE_QUEUED && !nav_dist(ordered_point(t),r->goal))mask|=1<<a;
+           note.state==ROUTE_QUEUED && note.request==REQUEST_OTHER && !nav_dist(ordered_point(t),r->goal))mask|=1<<a;
         else errors++;
     }
     int cancelled=0;
@@ -294,7 +318,7 @@ static void check_squad_keys(const Route demo[4],const int ids[4]){
     for(int i=0;i<4;i++){things[ids[i]]=saved[i];routes[ids[i]]=old[i];}
     memcpy(guide_reports,receipts,sizeof receipts);
     fprintf(stderr,"GL squad speed mask=%x manual=%x mismatches=%d\n",speed,mask,errors);
-    guide_enabled=saved_mode;guide_focus=saved_focus;guide_digits=held;
+    guide_enabled=saved_mode;guide_focus=saved_focus;guide_surface=saved_surface;guide_digits=held;
     fprintf(stderr,"GL squad requests mask=%x control_changed=%d planner_changed=%d mismatches=%d\n",
         mask,players[local_player_no].DirectControl[0]!=direct,turn!=nav_turn || cursor!=nav_cursor,errors);
 }

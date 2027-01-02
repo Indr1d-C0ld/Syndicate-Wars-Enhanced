@@ -180,12 +180,26 @@ static int team_page,team_focus,team_limit,team_zero,team_wait;
 // This mask filters only the forecast. It survives V to allow a budget
 // change, but never follows the player out of this comparison.
 static unsigned team_excluded;
+// Store only the four excluded slots. Reprice the restored group using
+// the current budget, goal and recovery scenario. Never edit the care plan.
+static unsigned team_groups[CARE_UNDO+1];
+static int team_cursor,team_last;
+static void team_select_group(unsigned excluded){
+    if(excluded==team_excluded)return;
+    if(team_cursor==CARE_UNDO){
+        memmove(team_groups,team_groups+1,CARE_UNDO*sizeof *team_groups);
+        team_cursor--;
+    }
+    team_last=++team_cursor;
+    team_groups[team_cursor]=team_excluded=excluded;
+}
 enum { FIT_BOTH, FIT_STRIDE, FIT_DAMAGE, FIT_TARGETS };
 static int team_fit_rest,team_fit_target;
 static void team_show(int page){
     team_page=team_page==page?TEAM_INJURIES:page;
     team_focus=team_limit=team_zero=team_wait=0;
-    team_excluded=0;
+    team_cursor=team_last=0;
+    team_groups[0]=team_excluded=0;
     team_fit_rest=0;
     team_fit_target=FIT_BOTH;
 }
@@ -302,6 +316,14 @@ static const SDL_Rect team_wait_button={402,328,94,20};
 static const SDL_Rect team_all_button={306,328,88,20};
 static const SDL_Rect team_fit_button={162,328,136,20};
 static const SDL_Rect team_trim_button={16,328,136,20};
+static const SDL_Rect team_history_buttons[]={{350,50,80,23},{436,50,80,23}};
+static void team_group_step(int direction){
+    if(!clinic_board || !team_wait || !team_care_available())return;
+    int next=team_cursor+direction;
+    if(next<0 || next>team_last)return;
+    team_cursor=next;
+    team_excluded=team_groups[next];
+}
 static SDL_Rect team_scenario(int target,int rest){
     if(target==FIT_BOTH)return (SDL_Rect){146+161*rest,310,156,14};
     return (SDL_Rect){150+242*(target-FIT_STRIDE)+76*rest,264,76,29};
@@ -309,8 +331,8 @@ static SDL_Rect team_scenario(int target,int rest){
 static void team_fit_apply(int trim);
 static void team_wait_toggle(int a){
     if(!clinic_board || !team_wait || !team_care_available())return;
-    if(a<0)team_excluded=0;
-    else if(a<4 && arc_roster(a))team_excluded^=1u<<a;
+    if(a<0)team_select_group(0);
+    else if(a<4 && arc_roster(a))team_select_group(team_excluded^(1u<<a));
 }
 static const SDL_Rect team_compare={504,328,120,20};
 static SDL_Rect team_option(int a,int damage){
@@ -318,7 +340,9 @@ static SDL_Rect team_option(int a,int damage){
 }
 static const SDL_Rect team_back={524,50,100,23};
 static const SDL_Rect team_goals[]={{16,305,238,21},{260,305,238,21}};
-static const SDL_Rect team_preview={108,50,180,23};
+static SDL_Rect team_preview_button(void){
+    return (SDL_Rect){108,50,team_wait?144:180,23};
+}
 static SDL_Rect team_cell(int a,int z){
     int y=104+40*a;
     return z<0?(SDL_Rect){16,y,124,36}:(SDL_Rect){146+62*z,y,58,36};
@@ -326,11 +350,15 @@ static SDL_Rect team_cell(int a,int z){
 static void team_care_click(int button,SDL_Point mouse){
     if(button!=SDL_BUTTON_LEFT)return;
     if(SDL_PointInRect(&mouse,&team_back)){team_care_toggle();return;}
-    if(SDL_PointInRect(&mouse,&team_preview)){team_show(TEAM_RECOVERY);return;}
+    SDL_Rect preview=team_preview_button();
+    if(SDL_PointInRect(&mouse,&preview)){team_show(TEAM_RECOVERY);return;}
     if(SDL_PointInRect(&mouse,&team_compare)){team_show(TEAM_OPTIONS);return;}
     if(team_page==TEAM_OPTIONS){
         if(SDL_PointInRect(&mouse,&team_wait_button)){team_wait=!team_wait;return;}
         if(team_wait){
+            for(int i=0;i<2;i++)if(SDL_PointInRect(&mouse,team_history_buttons+i)){
+                team_group_step(i?1:-1);return;
+            }
             if(SDL_PointInRect(&mouse,&team_all_button)){team_wait_toggle(-1);return;}
             if(SDL_PointInRect(&mouse,&team_trim_button)){team_fit_apply(1);return;}
             if(SDL_PointInRect(&mouse,&team_fit_button)){team_fit_apply(0);return;}
@@ -426,7 +454,7 @@ static void team_fit_apply(int trim){
     TeamWait q=team_wait_prices();
     TeamFit fit=team_affordable(&q,team_fit_rest,team_fit_target,trim?team_excluded:0);
     // Keep the manual group for comparison if nobody qualifies.
-    if(!trim || (fit.count && fit.count<q.included))team_excluded=fit.excluded;
+    if(!trim || (fit.count && fit.count<q.included))team_select_group(fit.excluded);
 }
 static void draw_team_wait(int a,const TeamWait *q){
     for(int i=0;i<2;i++){
@@ -488,10 +516,20 @@ static void draw_team_care(void){
     label(515,334,1,options?15:142,options?"8  TRAUMI":"8  CONFRONTA");
     int totals[3]={0};
     label(16,54,2,15,"TRIAGE");
-    ink(team_preview.x,team_preview.y,team_preview.w,team_preview.h,team_forecast?166:20);
-    edge(team_preview.x,team_preview.y,team_preview.w,team_preview.h,team_forecast?174:43);
-    label(127,58,1,team_forecast?15:142,team_forecast?"7  TORNA AI TRAUMI":"7  PREVISIONE SQUADRA");
-    label(337,58,1,254,"CREDITI %ld",ingame.Credits);
+    SDL_Rect preview=team_preview_button();
+    ink(preview.x,preview.y,preview.w,preview.h,team_forecast?166:20);
+    edge(preview.x,preview.y,preview.w,preview.h,team_forecast?174:43);
+    label(team_wait?117:127,58,1,team_forecast?15:142,team_forecast?"7  TORNA AI TRAUMI":"7  PREVISIONE SQUADRA");
+    if(team_wait){
+        label(260,58,1,254,"%ld CR",ingame.Credits);
+        for(int i=0;i<2;i++){
+            SDL_Rect b=team_history_buttons[i];
+            int steps=i?team_last-team_cursor:team_cursor;
+            ink(b.x,b.y,b.w,b.h,steps?20:33);
+            edge(b.x,b.y,b.w,b.h,steps?43:36);
+            label(b.x+(i?7:4),b.y+8,1,steps?142:45,i?"Y RIPETI %2d":"Z ANNULLA %2d",steps);
+        }
+    }else label(337,58,1,254,"CREDITI %ld",ingame.Credits);
     ink(team_back.x,team_back.y,team_back.w,team_back.h,166);
     edge(team_back.x,team_back.y,team_back.w,team_back.h,174);
     label(541,58,1,15,"D  INDIETRO");

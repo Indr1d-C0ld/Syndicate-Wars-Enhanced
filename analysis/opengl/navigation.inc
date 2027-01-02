@@ -4,8 +4,6 @@
 // whose centres would otherwise fall between two lattice lines.
 enum { NAV_SIDE=25, GRID_N=NAV_SIDE*NAV_SIDE, NODE_N=GRID_N+2*GAP_LIMIT+1, LEG_N=48 };
 typedef struct {float x,z;} NavPoint;
-// Lower nonzero values have priority while a request is pending.
-enum { REQUEST_OTHER=1, REQUEST_QUIETER, REQUEST_FASTER, REQUEST_PREVIEW };
 typedef struct {
     NavPoint path[LEG_N],goal,focus,prior;
     int count,next,uid,target,target_uid,group,sector,stalled,waiting,portal,withdraw,alternative;
@@ -22,7 +20,7 @@ typedef struct {const Route *route;int uid;unsigned until;NavPoint goal;RouteRep
 static RouteReceipt guide_reports[4];
 static unsigned guide_digits;
 static void reset_navigation(void){
-    guide_enabled=guide_focus=0;guide_digits=0;
+    guide_enabled=guide_focus=guide_surface=0;guide_digits=0;
     memset(guide_reports,0,sizeof guide_reports);
     clear_tracks();
     memset(routes,0,sizeof routes);nav_turn=0;nav_cursor=1;
@@ -481,6 +479,14 @@ static void gate_counts(struct Thing *t,int from,int to,RouteReport *view){
     view->peers_before=load[from];
     view->peers_after=load[to];
 }
+// A detour around fire can change crossings too. Even if the walker
+// has moved, the proposed path starts at the origin of the preview.
+static void route_traffic(struct Thing *t,const Route *active,const Route *candidate,RouteReport *view){
+    view->peers_before=view->peers_after=0;
+    if(!candidate->portal)return;
+    int to=portal_from(t,candidate,candidate->prior),from=pending_portal(t,active);
+    if(to && to!=from)gate_counts(t,from,to,view);
+}
 static int plan_point_route(struct Thing *t,Route *r,int hazard,int busy){
     r->goal=ordered_point(t);
     float distance=nav_dist(r->prior,r->goal);
@@ -531,7 +537,7 @@ static int alternate_path(struct Thing *t,Route *r){
 }
 // Both lengths start at the agent's position at the instant of the search.
 // Use map units, not the A* cost, which includes rubble and congestion.
-typedef struct {float distance;double effort;} RouteMeasure;
+typedef struct {float distance;double effort,rubble;} RouteMeasure;
 static RouteMeasure route_measure(NavPoint from,const Route *r){
     RouteMeasure m={0};
     for(int i=r->next-1;i>=0;i--){
@@ -541,6 +547,7 @@ static RouteMeasure route_measure(NavPoint from,const Route *r){
         int a=city_index(from.x,from.z),b=city_index(to.x,to.z);
         if(a && b && length>0)nav_scan(from,to,a,b,1,&rough);
         m.distance+=length;
+        m.rubble+=length*rough;
         // street_stride covers 3/4 of a normal step on rubble.
         // At fixed pace the same distance takes 4/3 of the time.
         m.effort+=length*(1+rough/3);
@@ -567,6 +574,8 @@ static RouteReport preview_timing(const RouteReceipt *note){
     RouteMeasure before=route_measure(start,&note->original);
     RouteMeasure after=route_measure(start,&note->sketch);
     view.time_pct=route_time_pct(before,after);
+    view.rough_before=lrint(before.rubble);
+    view.rough_after=lrint(after.rubble);
     view.revised=view.time_pct!=note->report.time_pct;
     return view;
 }
@@ -585,22 +594,27 @@ static void resolve_alternative(struct Thing *t,Route *r,int request){
     // Compare using the displayed precision. A tie must not reset a
     // walker's progress, queue position, retry timer or route lifetime.
     RouteReport note={.state=state,.before=lrintf(before.distance),.after=lrintf(after.distance),
-                      .tick=env_tick,.time_pct=pct};
+                      .tick=env_tick,.time_pct=pct,.request=request,
+                      .rough_before=lrint(before.rubble),.rough_after=lrint(after.rubble)};
     if(state && request!=REQUEST_OTHER){
-        if(candidate.portal){
-            int to=pending_portal(t,&candidate),from=pending_portal(t,r);
-            if(to && to!=from)gate_counts(t,from,to,&note);
-        }
+        route_traffic(t,r,&candidate,&note);
         // A preview never reserves the crossing. A subsequent command
         // searches from the new position, independently of the sketch.
         if(request==REQUEST_PREVIEW)
             note.state=state==ROUTE_OPENING?ROUTE_PREVIEW_GATE:ROUTE_PREVIEW_FLANK;
         else if(request==REQUEST_QUIETER)
             note.state=note.peers_after<note.peers_before?ROUTE_QUIETER:ROUTE_BUSY;
+        else if(request==REQUEST_CLEANER){
+            // A longer clean detour may be worthwhile. Require a visible
+            // reduction and never send the agent into a busier crossing.
+            if(note.rough_after>=note.rough_before)note.state=ROUTE_NOT_CLEANER;
+            else note.state=note.peers_after>note.peers_before?ROUTE_BUSY:ROUTE_CLEANER;
+        }
         else if(pct>=0)note.state=ROUTE_DECLINED;
         else if(note.peers_after>note.peers_before)note.state=ROUTE_BUSY;
     }
-    if(note.state==ROUTE_OPENING || note.state==ROUTE_FLANK || note.state==ROUTE_QUIETER)*r=candidate;
+    if(note.state==ROUTE_OPENING || note.state==ROUTE_FLANK ||
+       note.state==ROUTE_QUIETER || note.state==ROUTE_CLEANER)*r=candidate;
     guide_reports[a]=(RouteReceipt){.route=r,.uid=r->uid,.until=r->until,.goal=r->goal,.report=note};
     if(state && request==REQUEST_PREVIEW)preview_paths(guide_reports+a,r,&candidate);
 }
