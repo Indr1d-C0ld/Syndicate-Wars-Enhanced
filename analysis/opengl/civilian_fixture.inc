@@ -18,12 +18,40 @@ static void civil_fixture(void){
         fprintf(stderr,"GL memory shot tick=%u x=26060 z=20100..20480\n",env_tick);
     }
     if(env_tick==122){traffic_x=25970;traffic_z=20400;}
+    if(getenv("SWFX_COMPANY_TEST") && env_tick>=124){
+        // Follow an existing pair. The third walker can join naturally.
+        traffic_camera=3;
+        traffic_x=((things[215].X>>8)+(things[220].X>>8))/2;
+        traffic_z=((things[215].Z>>8)+(things[220].Z>>8))/2;
+        if(env_tick==152){
+            int y=ground_height(13390,3600)/8+8;
+            civil_shot(13330,y,3600,13450,y,3600);
+            fprintf(stderr,"GL company shot tick=152 x=13330..13450 z=3600\n");
+        }
+    }
 }
 static void civil_report(void){
     static struct { NavPoint start; int moved; } track[THINGS_LIMIT];
     static int moved;
     if(!getenv("SWFX_CIVIL_TEST"))return;
     if(env_tick==1)moved=0;
+    if(getenv("SWFX_COMPANY_TEST") && !(env_tick%4)){
+        fprintf(stderr,"GL society tick=%u active=%d pairs=%d trios=%d alerts=%d turns=%d waits=%d splits=%d meetings=%d returns=%d losses=%d expired=%d\n",
+            env_tick,social.active,social.pairs,social.trios,social.alerts,social.turns,social.waits,
+            social.splits,social.reunions,social.returns,social.losses,social.expired);
+        for(int i=1;i<=CIV_PARTIES;i++){
+            CivilParty *g=civil_parties+i;
+            if(!g->count || g->id[0]!=215)continue;
+            NavPoint a=nav_pos(things+g->id[0]);
+            for(int j=1;j<g->count;j++){
+                int id=g->id[j];
+                NavPoint b=nav_pos(things+id);
+                fprintf(stderr,"GL company tick=%u party=%d size=%d a=%d b=%d ax=%d az=%d bx=%d bz=%d gap=%d apart=%u scattered=%d\n",
+                    env_tick,i,g->count,g->id[0],id,(int)a.x,(int)a.z,(int)b.x,(int)b.z,(int)nav_dist(a,b),
+                    civil_links[id].apart,civil_links[id].scattered);
+            }
+        }
+    }
     if(env_tick==64){
         int count[CIV_PROFILES]={0};
         for(int id=1;id<THINGS_LIMIT;id++)

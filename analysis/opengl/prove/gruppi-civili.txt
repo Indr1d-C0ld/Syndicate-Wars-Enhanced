@@ -1,0 +1,63 @@
+./analysis/cattura-gruppi.sh
+Mission 3, identical pedestrian events and positions at 960x540, 1280x720 and 1920x1080.
+Cause 1 = fire, 2 = simulated near miss, 3 = witness. Gap in map units.
+GL society tick=48 active=3 pairs=3 trios=0 alerts=0 turns=0 waits=0 splits=0 meetings=0 returns=0 losses=0 expired=0
+GL company tick=48 party=3 size=2 a=215 b=220 ax=15459 az=3203 bx=15402 bz=3347 gap=154 apart=0 scattered=0
+GL society tick=64 active=6 pairs=6 trios=0 alerts=0 turns=0 waits=0 splits=0 meetings=0 returns=0 losses=0 expired=0
+GL company tick=64 party=3 size=2 a=215 b=220 ax=15459 az=2891 bx=15402 bz=3035 gap=154 apart=0 scattered=1
+GL runner tick=64 id=215 cause=1 x=15459 z=2891 profile=impulsive memory=112
+GL runner tick=64 id=220 cause=1 x=15402 z=3035 profile=impulsive memory=112
+GL moved tick=66 id=215 x=15459 z=2989
+GL moved tick=66 id=220 x=15402 z=3133
+GL runner tick=68 id=111 cause=3 x=15459 z=3351 profile=hesitant memory=160
+GL moved tick=73 id=111 x=15459 z=3448
+GL runner tick=78 id=286 cause=0 x=25907 z=18027 profile=helpful memory=192
+GL moved tick=80 id=286 x=25907 z=18117
+GL runner tick=97 id=114 cause=1 x=15309 z=3566 profile=impulsive memory=112
+GL moved tick=99 id=114 x=15240 z=3634
+GL society tick=136 active=10 pairs=10 trios=1 alerts=0 turns=12 waits=76 splits=6 meetings=3 returns=0 losses=0 expired=0
+GL company tick=136 party=3 size=3 a=215 b=220 ax=13393 az=3525 bx=13286 bz=3719 gap=221 apart=0 scattered=0
+GL company tick=136 party=3 size=3 a=215 b=111 ax=13393 az=3525 bx=13141 bz=3447 gap=263 apart=0 scattered=0
+GL company shot tick=152 x=13330..13450 z=3600
+GL society tick=152 active=10 pairs=10 trios=1 alerts=0 turns=16 waits=104 splits=7 meetings=4 returns=0 losses=0 expired=0
+GL company tick=152 party=3 size=3 a=215 b=220 ax=13393 az=3125 bx=13386 bz=3419 gap=294 apart=0 scattered=1
+GL company tick=152 party=3 size=3 a=215 b=111 ax=13393 az=3125 bx=13141 bz=3059 gap=260 apart=0 scattered=0
+GL runner tick=152 id=220 cause=2 x=13386 z=3419 profile=impulsive memory=112
+GL moved tick=154 id=220 x=13386 z=3321
+GL society tick=156 active=10 pairs=10 trios=1 alerts=2 turns=18 waits=108 splits=7 meetings=4 returns=0 losses=0 expired=0
+GL company tick=156 party=3 size=3 a=215 b=220 ax=13393 az=3025 bx=13386 bz=3223 gap=198 apart=0 scattered=1
+GL company tick=156 party=3 size=3 a=215 b=111 ax=13393 az=3025 bx=13141 bz=2962 gap=259 apart=0 scattered=1
+GL runner tick=156 id=111 cause=3 x=13141 z=2962 profile=hesitant memory=160
+GL runner tick=156 id=215 cause=3 x=13393 z=3025 profile=impulsive memory=112
+GL moved tick=158 id=215 x=13393 z=2927
+GL moved tick=161 id=111 x=13141 z=2865
+GL society tick=176 active=10 pairs=10 trios=1 alerts=2 turns=27 waits=148 splits=10 meetings=4 returns=0 losses=0 expired=0
+GL company tick=176 party=3 size=3 a=215 b=220 ax=13393 az=2045 bx=13386 bz=2243 gap=198 apart=0 scattered=1
+GL company tick=176 party=3 size=3 a=215 b=111 ax=13393 az=2045 bx=12948 bz=2335 gap=530 apart=176 scattered=1
+GL society tick=204 active=10 pairs=10 trios=1 alerts=2 turns=32 waits=164 splits=11 meetings=4 returns=0 losses=0 expired=0
+GL company tick=204 party=3 size=3 a=215 b=220 ax=13393 az=673 bx=13386 bz=919 gap=246 apart=0 scattered=1
+GL company tick=204 party=3 size=3 a=215 b=111 ax=13393 az=673 bx=11932 bz=1511 gap=1684 apart=176 scattered=1
+GL society tick=220 active=10 pairs=10 trios=1 alerts=2 turns=37 waits=172 splits=12 meetings=6 returns=0 losses=0 expired=0
+GL company tick=220 party=3 size=3 a=215 b=220 ax=13518 az=350 bx=13261 bz=644 gap=390 apart=220 scattered=1
+GL company tick=220 party=3 size=3 a=215 b=111 ax=13518 az=350 bx=11538 bz=1614 gap=2348 apart=176 scattered=1
+GL society tick=224 active=10 pairs=10 trios=1 alerts=2 turns=37 waits=176 splits=12 meetings=6 returns=0 losses=0 expired=0
+GL company tick=224 party=3 size=3 a=215 b=220 ax=13593 az=350 bx=13332 bz=573 gap=343 apart=220 scattered=1
+GL company tick=224 party=3 size=3 a=215 b=111 ax=13593 az=350 bx=11470 bz=1683 gap=2506 apart=176 scattered=1
+GL society tick=228 active=10 pairs=10 trios=1 alerts=2 turns=39 waits=180 splits=13 meetings=7 returns=0 losses=0 expired=0
+GL company tick=228 party=3 size=3 a=215 b=220 ax=13668 az=350 bx=13402 bz=503 gap=306 apart=220 scattered=1
+GL company tick=228 party=3 size=3 a=215 b=111 ax=13668 az=350 bx=11401 bz=1751 gap=2664 apart=176 scattered=1
+GL society tick=232 active=10 pairs=10 trios=1 alerts=2 turns=40 waits=188 splits=14 meetings=7 returns=0 losses=0 expired=0
+GL company tick=232 party=3 size=3 a=215 b=220 ax=13743 az=350 bx=13488 bz=467 gap=280 apart=220 scattered=1
+GL company tick=232 party=3 size=3 a=215 b=111 ax=13743 az=350 bx=11333 bz=1820 gap=2823 apart=176 scattered=1
+GL society tick=236 active=10 pairs=10 trios=1 alerts=2 turns=41 waits=196 splits=14 meetings=8 returns=1 losses=0 expired=0
+GL company tick=236 party=3 size=3 a=215 b=220 ax=13743 az=450 bx=13588 bz=467 gap=156 apart=0 scattered=0
+GL company tick=236 party=3 size=3 a=215 b=111 ax=13743 az=450 bx=11264 bz=1888 gap=2866 apart=176 scattered=1
+GL society tick=240 active=11 pairs=11 trios=1 alerts=2 turns=42 waits=204 splits=14 meetings=8 returns=1 losses=0 expired=0
+GL company tick=240 party=3 size=3 a=215 b=220 ax=13743 az=525 bx=13688 bz=467 gap=79 apart=0 scattered=0
+GL company tick=240 party=3 size=3 a=215 b=111 ax=13743 az=525 bx=11264 bz=1961 gap=2865 apart=176 scattered=1
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL VGA frame=240 changed=437974 colors=176 outside=0 HUD mismatches=0 lamps=1 sparks=8
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL VGA frame=240 changed=796522 colors=185 outside=0 HUD mismatches=0 lamps=1 sparks=8
+GL compare frame=240 1920x1080 RGB mismatches=0/2073600
+GL VGA frame=240 changed=1825664 colors=193 outside=0 HUD mismatches=0 lamps=1 sparks=8

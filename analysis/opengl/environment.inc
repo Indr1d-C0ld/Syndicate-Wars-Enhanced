@@ -77,6 +77,7 @@ static void civil_turn(void);
 static void civil_report(void);
 static void civil_fixture(void);
 static void civil_stride(struct Thing *,int *,int *);
+static void civil_group_stride(struct Thing *,int *,int *);
 static void reset_city(void){
     clear_cover();
     wing_clear();
@@ -258,5 +259,6 @@ void city_stride(struct Thing *t,int *dx,int *dz){
     if(!city_allowed() || !env_tick || t->U.UPerson.OnFace || (t->Flag&TngF_InVehicle))return;
     defensive_stride(t,dx,dz);
     if(t->Flag&TngF_DangerFlee)civil_stride(t,dx,dz);
+    else if(t->State==PerSt_WANDER)civil_group_stride(t,dx,dz);
     street_stride(t,dx,dz);
 }

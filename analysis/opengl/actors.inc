@@ -601,6 +601,10 @@ void __wrap_engine_draw_whole_screen_top_down(void)
         engn_xc=traffic_x;engn_zc=traffic_z;engn_yc=0;
         overall_scale=old_scale*2;
         // The opposite pavement keeps the pedestrians clear of the roof.
+        if(traffic_camera==3){
+            engn_yc=36;
+            overall_scale=old_scale*3/2;
+        }
         if(traffic_camera==2){
             engn_xc=15160;engn_zc=3180;engn_yc=46;
             engn_cam_yaw=(yaw+32768)&65535;

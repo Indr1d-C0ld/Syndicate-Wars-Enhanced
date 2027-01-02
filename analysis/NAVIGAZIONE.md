@@ -351,7 +351,8 @@ Prima di aprire un varco con una raffica, guarda dove possono ripararsi i passan
 | Colpo di Uzi, minigun o fucile di precisione | Il punto più vicino del primo tratto della traiettoria deve essere visibile, a meno di 224 unità di mappa in orizzontale e con uno scarto di quota di al massimo 192 unità. |
 | Incendio stradale | Conta il centro della cella in fiamme visibile più vicina, a meno di 416 unità. Il fumo residuo da solo non provoca la fuga. |
 | Crollo, impatto di detriti o esplosione di un veicolo surriscaldato | Ogni evento conserva il suo raggio di azione. Una parete interposta può schermare i passanti. |
-| Altro civile in fuga | Quattro turni dopo una reazione diretta, chi sta ancora correndo può avvertire una sola volta fino a due passanti che lo vedono e possono reagire, a meno di 384 unità. Di norma hanno la precedenza i più vicini. Un civile solidale dà la precedenza ai feriti. |
+| Altro civile in fuga | Quattro turni dopo una reazione diretta, chi sta ancora correndo può avvertire una sola volta fino a due passanti che lo vedono e possono reagire, a meno di 384 unità. Hanno la precedenza i compagni del gruppo. Per il solidale i feriti vengono prima dei compagni illesi. A parità di priorità viene avvisato chi è più vicino. |
+| Morte di un compagno | Un passante che assiste da vicino alla morte di un membro del proprio gruppo può ricordarne il luogo e fuggire. Questa fuga non allerta altri passanti. Perdere di vista il compagno o vederlo privo di sensi non basta. |
 
 Il gioco conserva fino a 16 traiettorie tra due aggiornamenti dei civili, anche per tiri fuori campo. Il controllo si ferma al primo contatto ed esclude rimbalzi e schegge. Se un passante vede sia un focolaio vicino sia un colpo di passaggio, dà la precedenza al focolaio. I testimoni si orientano rispetto al pericolo segnalato da chi fugge e non rilanciano l’allarme. Prima di una nuova reazione dello stesso civile devono passare almeno 80 turni dall’inizio della precedente.
 
@@ -377,6 +378,28 @@ Il temperamento resta stabile durante la missione. La durata del ricordo si cont
 | Solidale | 192 | Tra i passanti da allertare preferisce chi ha perso salute. Può adeguare il passo a uno dei feriti avvisati. |
 
 La pausa dell’esitante si applica ai testimoni e a chi vede passare un colpo ad almeno 128 unità di distanza. Un impatto, un incendio vicino o un colpo più ravvicinato la interrompono. Il [civile solidale](opengl/civilian_aid.inc) può rallentare al 75% del passo nei primi 24 turni della propria fuga, quando si trova ad almeno 416 unità dalla minaccia e il ferito lo segue a più di 96 e meno di 384 unità di distanza, con una differenza di direzione di al massimo 45°. Riprende il passo normale se perde di vista il compagno o se si avvicina al fuoco. Il ferito continua a muoversi con le proprie forze, senza ricevere cure o essere trasportato.
+
+### Gruppi spontanei e ricongiungimento
+
+Due o tre passanti liberi di muoversi possono formare un gruppo se continuano a camminare vicini in direzioni compatibili e restano in vista per più controlli consecutivi. Incrociarsi per un istante non basta. Il legame riguarda il modo in cui si muovono e si avvertono a vicenda. La fazione di ciascuno e il controllo del giocatore restano invariati.
+
+I compagni cercano di mantenere il contatto, ma durante la fuga ha la precedenza la sicurezza individuale. Quando tornano a camminare, possono riavvicinarsi. Se un muro nasconde il compagno, il passante può cercarlo per breve tempo dove lo ha visto l’ultima volta. Il passante ignora gli spostamenti del compagno dietro il muro. Evita le deviazioni che lo avvicinerebbero a un pericolo ricordato o lo porterebbero fra le macerie, nelle fiamme o su un tratto a rischio d’incendio.
+
+Il [controllo dei gruppi](opengl/civilian_groups.inc) confronta gli spostamenti ogni quattro turni. Per formare una coppia servono tre intervalli consecutivi con passi di 24–256 unità, distanza entro 320 e direzioni che differiscono al massimo di 45°. Chi si aggiunge alla coppia deve vedere entrambi i membri ed essere vicino a tutti e due.
+
+| Situazione | Comportamento |
+| --- | --- |
+| Un compagno esce dalla visuale o dista più di 384 unità | Inizia la separazione. Chi lo seguiva può dirigersi per 24 turni verso il punto dell’ultimo avvistamento. |
+| Chi è davanti si sta allontanando e vede il compagno | Se il compagno può riavvicinarsi in sicurezza, chi è davanti può rallentare al 75% del passo per i primi 24 turni di separazione. |
+| Entrambi sono in vista entro 240 unità e hanno smesso di fuggire | Il gruppo riprende il cammino normale. Il [controllo del percorso](opengl/civilian_meet.inc) valuta otto direzioni senza imporre una destinazione al motore. |
+| Passano 96 turni senza vedersi oppure 144 turni di separazione | Il legame si scioglie. Chi resta solo attende 48 turni prima di cercare altri compagni. |
+| Un civile vede [morire un compagno](opengl/civilian_loss.inc) entro 640 unità su un tratto alla stessa quota | Ricorda il luogo e può fuggire. La reazione avviene una sola volta e non si propaga. Chi perde i sensi o viene persuaso non viene considerato morto. |
+
+La persuasione e gli ordini di missione hanno la precedenza sul gruppo. I legami si azzerano al riavvio della missione e non vengono scritti nei salvataggi.
+
+![La coppia prima del colpo, dopo la separazione e durante il ricongiungimento](grafica/gruppi-civili.png)
+
+Nel [filmato della missione 3](grafica/gruppi-civili.mp4) segui il verde e il beige. I passanti 215 e 220 formano una coppia al turno 48. Al turno 136 il testimone 111 è con loro. Al turno 152 solo il 220 percepisce un colpo simulato. Quattro turni dopo avvisa entrambi i compagni. Tra i turni 220 e 236 le distanze fra 215 e 220 misurano 390, 343, 306, 280 e 156 unità. Il 111 rimane lontano. Puoi ripetere la prova a tre risoluzioni con [`./analysis/cattura-gruppi.sh`](cattura-gruppi.sh) e confrontare il [registro dei gruppi](opengl/prove/gruppi-civili.txt). Lo script usa gli stessi fotogrammi temporanei di `cattura-civili.sh`. Esegui i due script uno alla volta. La perdita di un compagno viene simulata solo nelle prove isolate.
 
 ### Ordini e obiettivi di missione
 

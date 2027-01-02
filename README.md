@@ -72,7 +72,15 @@ The forecast follows existing street fires. It accounts for wind gusts, weather,
 
 *Mission 3, controlled test. Two impulsive pedestrians run from the fire on turn 64. The witness in blue sees them on turn 68, hesitates for three turns and then follows. All three were already on the street.*
 
-The game checks the bullet’s path up to its first contact. A wall can shield pedestrians from this reaction. Nearby street fires, building collapses, falling debris and explosions from overheated vehicles can also set people running. After four simulation turns, a person still fleeing a direct threat can alert up to two nearby pedestrians who can see them. Those witnesses react to the same danger and cannot pass the alarm on again.
+**Keep an eye on the side street.** Two or three pedestrians can form a group if they stay close, can see one another and walk in similar directions for a while. They try to stay together. If a fire splits them up, someone may cross your line of fire again to rejoin a companion once the danger passes. If they lose sight of each other, they can briefly head for the last place they saw their companion. Obstacles and remembered danger can prevent a reunion.
+
+The game checks the bullet’s path up to its first contact. A wall can shield pedestrians from this reaction. Nearby street fires, building collapses, falling debris and explosions from overheated vehicles can also set people running. After four simulation turns, a person still fleeing a direct threat can alert up to two nearby pedestrians who can see them. They warn companions first, with helpful runners giving wounded pedestrians even higher priority. Distance breaks ties. Witnesses cannot pass the alarm on again.
+
+A pedestrian who sees a companion die nearby may flee and remember the spot. This reaction does not spread the alarm. A long separation, persuasion or a new mission order can break a bond. Group members stay independent and keep their original faction. Saves do not store these bonds.
+
+![Pedestrians in green and tan walking together, separated after a scare and closing the gap again](analysis/grafica/gruppi-civili.png)
+
+*Mission 3. Follow the pedestrians in green and tan in this [11.5-second clip](analysis/grafica/gruppi-civili.mp4). A third pedestrian joins them before a simulated near miss. After the alarm, the original pair close the gap from 390 to 156 map units between turns 220 and 236. Their third companion is still away at the end of the test.*
 
 **Watch where people go after the shooting stops.** Each pedestrian remembers up to two danger spots. They may take a detour while fleeing or steer clear of the same corner once they resume walking. They can still use that street if it is the only way out. Each person keeps the same temperament throughout the mission. Memories fade over time. The table counts turns since the pedestrian last sensed danger at that spot.
 
@@ -862,6 +870,8 @@ If the Dossier shows `DATI CARRIERA NON DISPONIBILI` after loading, keep the aff
 
 After building, run [`./analysis/verifica-civili.sh`](analysis/verifica-civili.sh) from the repository root to check civilian reactions on an isolated map. With the game data and FFmpeg installed, run [`./analysis/cattura-civili.sh`](analysis/cattura-civili.sh) to repeat the rain and dry weather tests in mission 3. The script checks that the three pedestrians move at least 64 map units away from their starting positions and finish farther from the flames. It also compares the same walk with and without a simulated near miss. A separate isolated test checks the helpful pedestrian’s pace alongside a wounded witness. Allow about 800 MiB for temporary frames. See the [evacuation log](analysis/opengl/prove/evacuazione-civili.txt) and the [escape rules in Italian](analysis/NAVIGAZIONE.md#civili-in-pericolo).
 
+Run [`./analysis/cattura-gruppi.sh`](analysis/cattura-gruppi.sh) to reproduce the group scene. It checks that the same people walk together, sound the alarm and close the gap at 960×540, 1280×720 and 1920×1080. The [group log](analysis/opengl/prove/gruppi-civili.txt) lists their positions and distances. The game places the pedestrians. The test adds a fire and simulates a bullet passing nearby without causing damage. The reaction to a companion’s death is tested separately on the isolated map.
+
 You can run `python3 analysis/verifica-avvio.py` from the repository root before building. It [tests both launchers](analysis/verifica-avvio.py) with temporary files and stand-in executables. It requires no game data.
 
 Run [`./analysis/verifica-icona.sh`](analysis/verifica-icona.sh) after preparation to test the [icon loader](analysis/opengl/window_icon.h) with a hidden SDL window and synthetic images. It checks transparency, repeated updates, the BMP colour key and missing, oversized or truncated PNG inputs. It needs no game data or desktop session.
@@ -1016,7 +1026,15 @@ A ogni avvio il gioco riceve una copia di `config.ini` in `analysis/work/gl/<ris
 
 *Missione 3, prova controllata. Due passanti impulsivi scappano dall’incendio al turno 64. Il testimone in azzurro li vede correre al turno 68, esita per tre turni e poi li segue. Tutti e tre erano già in strada.*
 
-Il gioco controlla il primo tratto della traiettoria, fino al primo contatto. Un muro può impedire questa reazione. Anche gli incendi stradali vicini, i crolli, la caduta di detriti e le esplosioni dei veicoli surriscaldati possono provocare la fuga. Dopo quattro turni di simulazione, chi sta ancora scappando da un pericolo diretto può allertare fino a due passanti vicini che lo vedono. I testimoni reagiscono alla stessa minaccia e l’allarme si ferma a loro.
+**Tieni d’occhio la strada laterale.** Due o tre passanti possono formare un gruppo se per un tratto camminano vicini, si vedono e procedono in direzioni simili. Cercano di restare insieme. Se un incendio li separa, una volta passato il pericolo qualcuno potrebbe riattraversare la linea di tiro per raggiungere un compagno. Se lo perde di vista, per un breve periodo può dirigersi verso l’ultimo punto in cui lo ha visto. Gli ostacoli e i pericoli ricordati possono impedire il ricongiungimento.
+
+Il gioco controlla il primo tratto della traiettoria, fino al primo contatto. Un muro può impedire questa reazione. Anche gli incendi stradali vicini, i crolli, la caduta di detriti e le esplosioni dei veicoli surriscaldati possono provocare la fuga. Dopo quattro turni di simulazione, chi sta ancora scappando da un pericolo diretto può allertare fino a due passanti vicini che lo vedono. Dà la precedenza ai compagni, ma se è solidale avvisa prima i feriti. A parità di priorità conta la distanza. L’allarme si ferma ai testimoni.
+
+Chi vede morire un compagno da vicino può fuggire e ricordare il luogo. Questa reazione non propaga l’allarme. Una separazione prolungata, la persuasione o un nuovo ordine di missione possono spezzare il legame. I civili mantengono la loro fazione e restano autonomi. I salvataggi non conservano questi legami.
+
+![I due passanti in verde e in beige camminano insieme, si separano dopo l’allarme e si riavvicinano](analysis/grafica/gruppi-civili.png)
+
+*Missione 3. Segui i passanti in verde e in beige nel [filmato di 11,5 secondi](analysis/grafica/gruppi-civili.mp4). Un terzo passante si unisce a loro prima di un colpo ravvicinato simulato. Dopo l’allarme, tra i turni 220 e 236, la distanza tra i primi due scende da 390 a 156 unità di mappa. Il terzo è ancora lontano alla fine della prova.*
 
 **Osserva dove vanno i passanti quando cessano gli spari.** Ciascuno ricorda fino a due zone di pericolo. Può cambiare strada durante la fuga o evitare lo stesso angolo quando riprende a passeggiare. Se quella strada è l’unica via d’uscita, può ancora percorrerla. Ogni civile mantiene lo stesso temperamento per tutta la missione. Il ricordo si attenua nel tempo e la sua durata si conta dall’ultima volta che il passante ha avvertito il pericolo in quel punto.
 
@@ -1764,6 +1782,8 @@ Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conse
 ### Verifiche e limiti
 
 Dopo la compilazione esegui [`./analysis/verifica-civili.sh`](analysis/verifica-civili.sh) dalla radice del progetto per controllare le reazioni dei passanti su una mappa isolata. Con i dati del gioco e FFmpeg installati, esegui [`./analysis/cattura-civili.sh`](analysis/cattura-civili.sh) per ripetere le prove con la pioggia e sull’asciutto nella missione 3. Lo script controlla che i tre passanti si spostino di almeno 64 unità di mappa e si trovino più lontani dalle fiamme. Confronta anche lo stesso percorso con e senza un colpo simulato. Una prova isolata verifica il passo del civile solidale accanto a un ferito. Servono circa 800 MiB per i fotogrammi temporanei. Consulta il [registro dell’evacuazione](analysis/opengl/prove/evacuazione-civili.txt) e le [regole di fuga](analysis/NAVIGAZIONE.md#civili-in-pericolo).
+
+Esegui [`./analysis/cattura-gruppi.sh`](analysis/cattura-gruppi.sh) per riprodurre la scena del gruppo. Lo script verifica che gli stessi passanti camminino insieme, si avvisino e si riavvicinino a 960×540, 1280×720 e 1920×1080. Il [registro dei gruppi](analysis/opengl/prove/gruppi-civili.txt) riporta posizioni e distanze. I passanti sono già presenti in missione. La prova aggiunge un incendio e simula il passaggio ravvicinato di un proiettile senza infliggere danni. La reazione alla morte di un compagno si verifica separatamente sulla mappa isolata.
 
 Anche prima di compilare puoi eseguire `python3 analysis/verifica-avvio.py` dalla radice del progetto. La [prova dei due script di avvio](analysis/verifica-avvio.py) usa file temporanei ed eseguibili simulati. Puoi eseguirla senza i dati del gioco.
 

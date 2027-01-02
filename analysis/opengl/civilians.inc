@@ -13,7 +13,9 @@ static CivilFlight civil_flights[THINGS_LIMIT];
 static CivilShot civil_shots[CIV_SHOTS];
 static int civil_pending,civil_running;
 static struct {int starts[CIV_CAUSES],cover,turns,held,finished,aids,paced,pauses,detours;} civil_stats;
+static void reset_civil_groups(void);
 static void reset_civilians(void){
+    reset_civil_groups();
     memset(civil_flights,0,sizeof civil_flights);
     memset(civil_memories,0,sizeof civil_memories);
     civil_last_seen=0;
@@ -96,8 +98,7 @@ static int civil_shot_threat(struct Thing *t,NavPoint *danger){
     }
     return found;
 }
-static int civil_fire_threat(struct Thing *t,NavPoint *danger){
-    NavPoint here=nav_pos(t);
+static int civil_fire_at(NavPoint here,NavPoint *danger){
     int cx=(int)here.x>>8,cz=(int)here.z>>8,found=0;
     float best=416;
     for(int z=SDL_max(1,cz-2);z<=SDL_min(126,cz+2);z++)
@@ -110,7 +111,13 @@ static int civil_fire_threat(struct Thing *t,NavPoint *danger){
     }
     return found;
 }
+static int civil_fire_threat(struct Thing *t,NavPoint *danger){
+    return civil_fire_at(nav_pos(t),danger);
+}
 #include "civilian_aid.inc"
+#include "civilian_loss.inc"
+#include "civilian_meet.inc"
+#include "civilian_groups.inc"
 // Relay once to at most two nearby observers. The danger stays where
 // it was, so neighbours do not run away from the escaping person.
 static void civil_relay(struct Thing *runner,const CivilFlight *f,const Uint8 *forecast){
@@ -123,17 +130,19 @@ static void civil_relay(struct Thing *runner,const CivilFlight *f,const Uint8 *f
         NavPoint p=nav_pos(t);
         float d=nav_dist(here,p);
         if(d>=384)continue;
-        float score=d-384*civil_aid_priority(runner,t);
+        float score=d-768*civil_aid_priority(runner,t)-384*civil_together(runner->ThingOffset,id);
         if(score>=scores[1] || !civil_visible(here,p))continue;
         int slot=score<scores[0]?0:1;
         if(!slot){scores[1]=scores[0];ids[1]=ids[0];}
         scores[slot]=score;ids[slot]=id;
     }
     for(int j=0;j<2;j++)
-        if(ids[j] && civil_begin(ids[j],f->x,f->z,CIV_WITNESS,forecast))
+        if(ids[j] && civil_begin(ids[j],f->x,f->z,CIV_WITNESS,forecast)){
+            social.alerts+=civil_together(runner->ThingOffset,ids[j]);
             civil_offer_aid(runner->ThingOffset,ids[j]);
+        }
 }
-static void civil_turn(void){
+static void civil_reactions(void){
     if(!env_live && !civil_running && !civil_pending &&
        (!civil_last_seen || env_tick-civil_last_seen>=CIV_LONGEST_MEMORY))return;
     const Uint8 *forecast=env_live && watch_forecast()?watch_plan.cells:NULL;
@@ -189,6 +198,10 @@ static void civil_turn(void){
         civil_stats.turns++;
         civil_stats.cover+=out.cover;
     }
+}
+static void civil_turn(void){
+    civil_reactions();
+    civil_group_turn();
 }
 // Check the proposed step before the native collision solver. Never
 // trap a runner inside the burning cell they are trying to leave.

@@ -20,6 +20,17 @@ PASS civil bursts update one place, third zone evicts oldest, slot reuse and mis
 PASS civil return detour after danger, no oscillation, blind alley, forecast, orders, native flight and expiry
 PASS civil escape avoids remembered danger without vetoing the last way out
 PASS civil three-turn hesitation, nearby shot and live fire cancel it without restarting flight
+PASS civil loss identity, confirmed death, reversible burning, unavailable actors, range, height and walls
+PASS civil loss remembered without relay, cooldown bypass or replacement of native flight and direct threats
+PASS civil reunion headings, range, personal space, heading continuity, memory and no actor edits
+PASS civil reunion declines forecast, clipped rubble, water and visible fire at either end
+PASS civil reunion skirts debris and declines a solid wall
+PASS civil pairs and trios after sustained walking, cap, succession, persuasion, slot reuse and mission reset
+PASS civil stationary queues, opposite walkers, restricted area, wall, objective and changing identity cannot bond
+PASS civil companions get one existing alarm slot, a witnessed loss is remembered once and cannot relay
+PASS civil trio loses its leader, only the close witness reacts and the other pair forgets the old trail
+PASS civil flight wins, safe reunion, temporary pace, last visible position, 24-turn search and 96-turn separation
+PASS civil visible separation expires at 144 turns, pace recovers after 24 and new bonds require rest and fresh steps
 ./analysis/cattura-civili.sh
 cause 0 = impact, 1 = fire, 2 = shot, 3 = witness. Movement threshold = 64 map units.
 Mission 3, rain
@@ -91,7 +102,7 @@ GL memory shot tick=127 x=26060 z=20100..20480
 GL walking tick=127 id=286 x=25907 z=20244 running=1 angle=0 recall=127 previous=81 detours=0
 GL walking tick=135 id=286 x=25907 z=20438 running=0 angle=0 recall=127 previous=81 detours=0
 GL walking tick=136 id=286 x=25907 z=20459 running=0 angle=1 recall=127 previous=81 detours=1
-GL walking tick=152 id=286 x=26154 z=20685 running=0 angle=2 recall=127 previous=81 detours=1
-GL response tick=240 pauses=3 aids=0 paced=0 detours=2
+GL walking tick=152 id=286 x=26160 z=20670 running=0 angle=2 recall=127 previous=81 detours=1
+GL response tick=240 pauses=3 aids=0 paced=0 detours=3
 GL evacuation tick=240 impact=1 fire=3 shot=0 witness=1 cover=0 turns=4 held=0 running=0 finished=5 moved=5
 GL fallout frame=480 tick=240 planned=1 contacts=1 glass=0 heavy=1 blocks=0 injury=0 shield=0 fled=5 lit=1 heat=900 cars=1 active=0 piles=0 weather=1 hash=43227c14
