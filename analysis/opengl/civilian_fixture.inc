@@ -10,19 +10,45 @@ static void civil_fixture(void){
     }
     if(env_tick==54)traffic_camera=2;
     if(env_tick==105)traffic_camera=1;
+    // One near miss on the last turn of the car witness's native flight.
+    // Deliver only the perception event. The regular weapon path owns damage.
+    if(env_tick==127 && getenv("SWFX_MEMORY_TEST")){
+        int y=ground_height(26060,20220)/8+8;
+        civil_shot(26060,y,20100,26060,y,20480);
+        fprintf(stderr,"GL memory shot tick=%u x=26060 z=20100..20480\n",env_tick);
+    }
+    if(env_tick==122){traffic_x=25970;traffic_z=20400;}
 }
 static void civil_report(void){
     static struct { NavPoint start; int moved; } track[THINGS_LIMIT];
     static int moved;
     if(!getenv("SWFX_CIVIL_TEST"))return;
     if(env_tick==1)moved=0;
+    if(env_tick==64){
+        int count[CIV_PROFILES]={0};
+        for(int id=1;id<THINGS_LIMIT;id++)
+            if(civil_eligible(things+id))count[civil_profile(things+id)]++;
+        fprintf(stderr,"GL profiles cautious=%d impulsive=%d hesitant=%d helpful=%d\n",
+            count[0],count[1],count[2],count[3]);
+    }
+    if(!(env_tick%40))
+        fprintf(stderr,"GL response tick=%u pauses=%d aids=%d paced=%d detours=%d\n",
+            env_tick,civil_stats.pauses,civil_stats.aids,civil_stats.paced,civil_stats.detours);
     for(int id=1;id<THINGS_LIMIT;id++){
         CivilFlight *f=civil_flights+id;
+        if(id==286 && f->born && (env_tick==127 || env_tick==135 || env_tick==136 || env_tick==152)){
+            CivilMemory *m=civil_memories+id;
+            fprintf(stderr,"GL walking tick=%u id=%d x=%d z=%d running=%d angle=%d recall=%u previous=%u detours=%d\n",
+                env_tick,id,(int)(things[id].X>>8),(int)(things[id].Z>>8),f->running,
+                things[id].U.UPerson.Angle,m->place[0].seen,m->place[1].seen,civil_stats.detours);
+        }
         if(!f->running)continue;
         NavPoint p=nav_pos(things+id);
         if(env_tick==f->born){
             track[id].start=p;track[id].moved=0;
-            fprintf(stderr,"GL runner tick=%u id=%d cause=%d x=%d z=%d\n",env_tick,id,f->cause,(int)p.x,(int)p.z);
+            static const char *profiles[]={"cautious","impulsive","hesitant","helpful"};
+            fprintf(stderr,"GL runner tick=%u id=%d cause=%d x=%d z=%d profile=%s memory=%u\n",
+                env_tick,id,f->cause,(int)p.x,(int)p.z,profiles[civil_profile(things+id)],civil_duration(things+id));
         }
         if(!track[id].moved && nav_dist(track[id].start,p)>=64){
             moved++;track[id].moved=1;

@@ -8,6 +8,8 @@ source work/env
 src=work/fx/src/people.c
 testdir=$(mktemp -d "$PWD/work/civili-XXXXXX")
 trap 'rm -f "$testdir/native-flight.inc" "$testdir/check"; rmdir "$testdir"' EXIT
+sed -n '/^const struct Direction angle_direction\[\] = {/,/^};/p' work/fx/src/bigmap.c >"$testdir/native-flight.inc"
+grep -q angle_direction "$testdir/native-flight.inc"
 for signature in 'TbBool person_type_is_basic_civilian' 'TbBool person_is_basic_civilian' \
                  'void change_person_angle_full' 'void make_peep_flee'; do
     test "$(grep -c "^$signature(" "$src")" = 1

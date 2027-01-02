@@ -70,11 +70,26 @@ The forecast follows existing street fires. It accounts for wind gusts, weather,
 
 ![Three views of the same pavement before and during a street fire](analysis/grafica/evacuazione-civili.png)
 
-*Mission 3, controlled test. Two pedestrians react to a fire on turn 64. A third, outside its range, sees them run and follows on turn 68. All three move away from the fire. The test uses people already on the street.*
+*Mission 3, controlled test. Two impulsive pedestrians run from the fire on turn 64. The witness in blue sees them on turn 68, hesitates for three turns and then follows. All three were already on the street.*
 
 The game checks the bullet’s path up to its first contact. A wall can shield pedestrians from this reaction. Nearby street fires, building collapses, falling debris and explosions from overheated vehicles can also set people running. After four simulation turns, a person still fleeing a direct threat can alert up to two nearby pedestrians who can see them. Those witnesses react to the same danger and cannot pass the alarm on again.
 
-Runners look for a short way out, favouring cover and trying to avoid stretches of street likely to catch fire. A blocked step can make them turn. They can still get trapped in a dead end. The reaction works even with the fire monitor off. It needs no new key and leaves the save format unchanged. Ordinary timed walks can be interrupted. The reaction skips persuaded people, passengers, pedestrians with movement restrictions or conditional orders, and people or groups identified in mission objectives. Network games and replays keep the original behaviour.
+**Watch where people go after the shooting stops.** Each pedestrian remembers up to two danger spots. They may take a detour while fleeing or steer clear of the same corner once they resume walking. They can still use that street if it is the only way out. Each person keeps the same temperament throughout the mission. Memories fade over time. The table counts turns since the pedestrian last sensed danger at that spot.
+
+| Temperament | What to look for | Memory in simulation turns |
+| --- | --- | ---: |
+| Cautious | Favours an exit that puts a wall between them and the threat. | 224 |
+| Impulsive | Favours distance from the threat and forgets the spot sooner. | 112 |
+| Hesitant | May freeze for up to three turns after seeing someone flee or when a bullet passes nearby. Immediate danger cuts the pause short. | 160 |
+| Helpful | Alerts wounded bystanders first. Once clear of danger, may slow down so one of them can catch up. | 192 |
+
+![The same pedestrian at the same instant, on the ordinary route at left and after a detour at right](analysis/grafica/memoria-civili.png)
+
+*Mission 3, turn 152. On the left the pedestrian crosses the road normally. On the right a simulated near miss on turn 127 prompted a 45° detour nine turns later. The pedestrian has resumed walking in both runs. Danger spots are forgotten when the mission resets and are never written to saves.*
+
+During the first 24 turns of a flight, a helpful pedestrian can ease back to 75% of their usual pace while a wounded companion trails behind. The companion must be able to run and receives no healing. Check both sides of the street before you fire again, even if the first runner has reached cover.
+
+Runners try to avoid stretches of street likely to catch fire. A blocked step can make them turn, and a dead end can still trap them. These reactions work with the fire monitor off. They need no new key and leave the save format unchanged. Ordinary timed walks can be interrupted. The simulation skips persuaded people, passengers, pedestrians with movement restrictions or conditional orders, and people or groups identified in mission objectives. Network games and replays keep the original behaviour.
 
 ### Routes, flanking and coordination
 
@@ -845,7 +860,7 @@ If the Dossier shows `DATI CARRIERA NON DISPONIBILI` after loading, keep the aff
 
 ## Verification
 
-After building, run [`./analysis/verifica-civili.sh`](analysis/verifica-civili.sh) from the repository root to check civilian reactions on an isolated map. With the game data and FFmpeg installed, run [`./analysis/cattura-civili.sh`](analysis/cattura-civili.sh) to repeat the rain and dry weather tests in mission 3. It checks that all three pedestrians in the image move at least 64 map units and end up farther from the flames. Allow about 800 MiB for temporary frames. See the [evacuation log](analysis/opengl/prove/evacuazione-civili.txt) and the [escape rules in Italian](analysis/NAVIGAZIONE.md#civili-in-pericolo).
+After building, run [`./analysis/verifica-civili.sh`](analysis/verifica-civili.sh) from the repository root to check civilian reactions on an isolated map. With the game data and FFmpeg installed, run [`./analysis/cattura-civili.sh`](analysis/cattura-civili.sh) to repeat the rain and dry weather tests in mission 3. The script checks that the three pedestrians move at least 64 map units away from their starting positions and finish farther from the flames. It also compares the same walk with and without a simulated near miss. A separate isolated test checks the helpful pedestrian’s pace alongside a wounded witness. Allow about 800 MiB for temporary frames. See the [evacuation log](analysis/opengl/prove/evacuazione-civili.txt) and the [escape rules in Italian](analysis/NAVIGAZIONE.md#civili-in-pericolo).
 
 You can run `python3 analysis/verifica-avvio.py` from the repository root before building. It [tests both launchers](analysis/verifica-avvio.py) with temporary files and stand-in executables. It requires no game data.
 
@@ -999,11 +1014,26 @@ A ogni avvio il gioco riceve una copia di `config.ini` in `analysis/work/gl/<ris
 
 ![Lo stesso marciapiede prima dell’incendio e durante la fuga](analysis/grafica/evacuazione-civili.png)
 
-*Missione 3, prova controllata. Due passanti reagiscono all’incendio al turno 64. Un terzo, fuori dal raggio del fuoco, li vede correre e li segue al turno 68. Tutti e tre si allontanano dal focolaio. La prova usa i passanti già presenti in strada.*
+*Missione 3, prova controllata. Due passanti impulsivi scappano dall’incendio al turno 64. Il testimone in azzurro li vede correre al turno 68, esita per tre turni e poi li segue. Tutti e tre erano già in strada.*
 
 Il gioco controlla il primo tratto della traiettoria, fino al primo contatto. Un muro può impedire questa reazione. Anche gli incendi stradali vicini, i crolli, la caduta di detriti e le esplosioni dei veicoli surriscaldati possono provocare la fuga. Dopo quattro turni di simulazione, chi sta ancora scappando da un pericolo diretto può allertare fino a due passanti vicini che lo vedono. I testimoni reagiscono alla stessa minaccia e l’allarme si ferma a loro.
 
-I civili cercano una via d’uscita breve, preferiscono i ripari ed evitano quando possibile i tratti di strada a rischio d’incendio. Se un ostacolo blocca il passo, possono cambiare direzione. In un vicolo cieco possono comunque restare intrappolati. La reazione funziona anche quando il monitor incendi è spento, senza nuovi tasti né modifiche al formato dei salvataggi. Una normale passeggiata a tempo può essere interrotta. Sono esclusi i persuasi, chi è a bordo di un veicolo, i passanti con vincoli di movimento o ordini condizionati e le persone o i gruppi identificati negli obiettivi di missione. Le partite in rete e i replay conservano il comportamento originale.
+**Osserva dove vanno i passanti quando cessano gli spari.** Ciascuno ricorda fino a due zone di pericolo. Può cambiare strada durante la fuga o evitare lo stesso angolo quando riprende a passeggiare. Se quella strada è l’unica via d’uscita, può ancora percorrerla. Ogni civile mantiene lo stesso temperamento per tutta la missione. Il ricordo si attenua nel tempo e la sua durata si conta dall’ultima volta che il passante ha avvertito il pericolo in quel punto.
+
+| Temperamento | Cosa puoi osservare | Memoria in turni di simulazione |
+| --- | --- | ---: |
+| Prudente | Preferisce una via che metta un muro tra sé e la minaccia. | 224 |
+| Impulsivo | Dà più peso alla distanza dal pericolo e dimentica prima il luogo della minaccia. | 112 |
+| Esitante | Può immobilizzarsi fino a tre turni se vede qualcuno fuggire o se un proiettile gli passa vicino. Un pericolo immediato interrompe la pausa. | 160 |
+| Solidale | Avverte prima i feriti. Una volta al sicuro può rallentare per farsi raggiungere da uno di loro. | 192 |
+
+![Lo stesso passante nello stesso istante, sul percorso abituale a sinistra e dopo la deviazione a destra](analysis/grafica/memoria-civili.png)
+
+*Missione 3, turno 152. A sinistra il passante attraversa la strada normalmente. A destra ha evitato la zona di un colpo simulato al turno 127, deviando di 45° nove turni dopo. In entrambe le prove ha già ripreso a camminare. I ricordi si azzerano al riavvio della missione e non vengono scritti nei salvataggi.*
+
+Nei primi 24 turni di fuga, un passante solidale può ridurre il passo al 75% se un ferito resta indietro. Il ferito deve riuscire a correre da solo e non recupera salute. Prima di sparare ancora, controlla entrambi i lati della strada anche se il primo fuggitivo è già al riparo.
+
+I civili evitano quando possibile i tratti di strada a rischio d’incendio. Se un ostacolo blocca il passo, possono cambiare direzione. In un vicolo cieco possono comunque restare intrappolati. Queste reazioni funzionano anche quando il monitor incendi è spento, senza nuovi tasti né modifiche al formato dei salvataggi. Una normale passeggiata a tempo può essere interrotta. Sono esclusi i persuasi, chi è a bordo di un veicolo, i passanti con vincoli di movimento o ordini condizionati e le persone o i gruppi identificati negli obiettivi di missione. Le partite in rete e i replay conservano il comportamento originale.
 
 ### Una missione a Londra
 
@@ -1733,7 +1763,7 @@ Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conse
 
 ### Verifiche e limiti
 
-Dopo la compilazione esegui [`./analysis/verifica-civili.sh`](analysis/verifica-civili.sh) dalla radice del progetto per controllare le reazioni dei passanti su una mappa isolata. Con i dati del gioco e FFmpeg installati, esegui [`./analysis/cattura-civili.sh`](analysis/cattura-civili.sh) per ripetere le prove con la pioggia e sull’asciutto nella missione 3. Lo script controlla che tutti e tre i passanti nell’immagine si spostino di almeno 64 unità di mappa e si trovino più lontani dalle fiamme. Servono circa 800 MiB per i fotogrammi temporanei. Consulta il [registro dell’evacuazione](analysis/opengl/prove/evacuazione-civili.txt) e le [regole di fuga](analysis/NAVIGAZIONE.md#civili-in-pericolo).
+Dopo la compilazione esegui [`./analysis/verifica-civili.sh`](analysis/verifica-civili.sh) dalla radice del progetto per controllare le reazioni dei passanti su una mappa isolata. Con i dati del gioco e FFmpeg installati, esegui [`./analysis/cattura-civili.sh`](analysis/cattura-civili.sh) per ripetere le prove con la pioggia e sull’asciutto nella missione 3. Lo script controlla che i tre passanti si spostino di almeno 64 unità di mappa e si trovino più lontani dalle fiamme. Confronta anche lo stesso percorso con e senza un colpo simulato. Una prova isolata verifica il passo del civile solidale accanto a un ferito. Servono circa 800 MiB per i fotogrammi temporanei. Consulta il [registro dell’evacuazione](analysis/opengl/prove/evacuazione-civili.txt) e le [regole di fuga](analysis/NAVIGAZIONE.md#civili-in-pericolo).
 
 Anche prima di compilare puoi eseguire `python3 analysis/verifica-avvio.py` dalla radice del progetto. La [prova dei due script di avvio](analysis/verifica-avvio.py) usa file temporanei ed eseguibili simulati. Puoi eseguirla senza i dati del gioco.
 

@@ -40,6 +40,8 @@ while (($#)); do
             echo "In missione Maiusc + F10 alterna visore e vista base per l'agente controllato. In Innesti o Moduli usa O per quello selezionato."
             echo "In singolo con --ambiente, i passanti reagiscono automaticamente ai colpi ravvicinati e agli incendi stradali."
             echo "Anche con il monitor incendi spento, chi fugge da un pericolo diretto può allertare fino a due passanti che lo vedono."
+            echo "Ogni passante può ricordare due zone di pericolo e aggirarle anche dopo la fuga."
+            echo "Il prudente cerca riparo e l'impulsivo prende le distanze. L'esitante può fermarsi e il solidale può rallentare per i feriti."
             echo "In singolo con --ambiente, Ctrl + Maiusc + F alterna FUOCO, URGENZE e monitor spento anche senza guida."
             echo "Il disco corallo conta i turni fino allo spegnimento. URGENZE nasconde solo i dischi con più di 12 turni residui."
             echo "La targhetta ambra conta i turni fino alla possibile accensione. Due barre chiare ai lati segnalano un impianto carico."

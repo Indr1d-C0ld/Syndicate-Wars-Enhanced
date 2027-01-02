@@ -65,6 +65,7 @@
 !/analysis/grafica/
 /analysis/grafica/*
 !/analysis/grafica/evacuazione-civili.png
+!/analysis/grafica/memoria-civili.png
 !/analysis/grafica/deviazione-incendio.svg
 !/analysis/grafica/percorso-alternativo.svg
 !/analysis/grafica/deviazione-detriti.svg

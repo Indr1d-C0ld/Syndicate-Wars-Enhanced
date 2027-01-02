@@ -755,5 +755,6 @@ static void face_sector(struct Thing *t,NavPoint focus){
 
 #include "route_guide.inc"
 #include "civilian_objectives.inc"
+#include "civilian_memory.inc"
 #include "civilian_escape.inc"
 #include "civilians.inc"

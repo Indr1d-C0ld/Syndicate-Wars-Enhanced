@@ -37,6 +37,8 @@ static struct Thing *passer(int id,int x,int z){
     t->U.UPerson.UniqueID=30+id;
     return t;
 }
+#include "test-civilian-aid.inc"
+#include "test-civilian-memory.inc"
 static void test_witnesses(void){
     clean_street();
     struct Thing *a=passer(2,8192,8192);
@@ -170,5 +172,9 @@ int main(void){
     test_shot_witness();
     test_fire_flight();
     test_priority();
+    test_civil_aid();
+    test_memory();
+    test_memory_walk();
+    test_hesitation();
     return 0;
 }

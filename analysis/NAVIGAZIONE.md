@@ -351,7 +351,7 @@ Prima di aprire un varco con una raffica, guarda dove possono ripararsi i passan
 | Colpo di Uzi, minigun o fucile di precisione | Il punto più vicino del primo tratto della traiettoria deve essere visibile, a meno di 224 unità di mappa in orizzontale e con uno scarto di quota di al massimo 192 unità. |
 | Incendio stradale | Conta il centro della cella in fiamme visibile più vicina, a meno di 416 unità. Il fumo residuo da solo non provoca la fuga. |
 | Crollo, impatto di detriti o esplosione di un veicolo surriscaldato | Ogni evento conserva il suo raggio di azione. Una parete interposta può schermare i passanti. |
-| Altro civile in fuga | Quattro turni dopo una reazione diretta, chi sta ancora correndo può allertare una volta i due passanti più vicini tra quelli che lo vedono e possono reagire, a meno di 384 unità. |
+| Altro civile in fuga | Quattro turni dopo una reazione diretta, chi sta ancora correndo può avvertire una sola volta fino a due passanti che lo vedono e possono reagire, a meno di 384 unità. Di norma hanno la precedenza i più vicini. Un civile solidale dà la precedenza ai feriti. |
 
 Il gioco conserva fino a 16 traiettorie tra due aggiornamenti dei civili, anche per tiri fuori campo. Il controllo si ferma al primo contatto ed esclude rimbalzi e schegge. Se un passante vede sia un focolaio vicino sia un colpo di passaggio, dà la precedenza al focolaio. I testimoni si orientano rispetto al pericolo segnalato da chi fugge e non rilanciano l’allarme. Prima di una nuova reazione dello stesso civile devono passare almeno 80 turni dall’inizio della precedente.
 
@@ -359,11 +359,36 @@ Il gioco conserva fino a 16 traiettorie tra due aggiornamenti dei civili, anche 
 
 Il civile valuta fino a otto direzioni a distanze di 384, 192 e 96 unità. Esclude i tratti impraticabili, penalizza le macerie e dà più valore ai ripari. Tra le vie che allontanano dal pericolo preferisce quelle senza rischio d’incendio previsto, se dispone della previsione. Se è già nella cella in fiamme, può uscirne anche tornando indietro come ultima risorsa.
 
-La direzione viene riesaminata ogni otto turni o dopo un passo bloccato, finché dura la fuga e per un massimo di 50 turni. Il motore conserva il controllo di velocità, animazioni e durata. La scelta è locale e non garantisce una via d’uscita da un cortile chiuso. Se manca una direzione praticabile al primo controllo, la nuova reazione non parte.
+La direzione viene riesaminata ogni otto turni o dopo un passo bloccato, finché dura la fuga e per un massimo di 50 turni. Il motore gestisce le animazioni e la durata della corsa. Il temperamento può modificare il singolo passo. La scelta è locale e non garantisce una via d’uscita da un cortile chiuso. Se manca una direzione praticabile al primo controllo, la nuova reazione non parte.
+
+### Memoria del pericolo e temperamento
+
+Ogni passante ricorda fino a due zone di pericolo. Una raffica nello stesso punto rinnova il ricordo senza occupare il secondo posto. La [memoria del pericolo](opengl/civilian_memory.inc) influisce sui passi che riavvicinano il civile alla minaccia, sia in fuga sia quando riprende a passeggiare. Per esempio, un civile può aggirare un incrocio anche quando il fuoco si è già spento. Col tempo l’area che cerca di evitare si restringe. Se resta un solo passaggio praticabile, il ricordo da solo non lo chiude.
+
+Due segnalazioni entro 192 unità aggiornano lo stesso ricordo. La zona da evitare ha un raggio iniziale di 1.024 unità che si riduce fino a zero. Quando il passante riprende a passeggiare, controlla il tratto di 192 unità davanti a sé. Se si sta avvicinando alla zona ricordata, valuta svolte di 45° e 90° in entrambe le direzioni, tenendo conto di ostacoli, macerie e incendi previsti. Se non trova una deviazione migliore, conserva il passo originale.
+
+Il temperamento resta stabile durante la missione. La durata del ricordo si conta dall’ultima percezione del pericolo in quella zona. Anche negli 80 turni che separano due reazioni, il passante può ricordare una nuova minaccia senza ricominciare la fuga.
+
+| Temperamento | Durata in turni | Effetto sulla fuga |
+| --- | ---: | --- |
+| Prudente | 224 | Dà più valore a un angolo che lo nasconda alla vista della minaccia. |
+| Impulsivo | 112 | Privilegia la distanza guadagnata dal pericolo. |
+| Esitante | 160 | Può fermarsi per i primi tre turni se vede un altro civile scappare o se un colpo passa nelle vicinanze. Riparte subito se il pericolo è imminente. Non esita in mezzo alle fiamme. |
+| Solidale | 192 | Tra i passanti da allertare preferisce chi ha perso salute. Può adeguare il passo a uno dei feriti avvisati. |
+
+La pausa dell’esitante si applica ai testimoni e a chi vede passare un colpo ad almeno 128 unità di distanza. Un impatto, un incendio vicino o un colpo più ravvicinato la interrompono. Il [civile solidale](opengl/civilian_aid.inc) può rallentare al 75% del passo nei primi 24 turni della propria fuga, quando si trova ad almeno 416 unità dalla minaccia e il ferito lo segue a più di 96 e meno di 384 unità di distanza, con una differenza di direzione di al massimo 45°. Riprende il passo normale se perde di vista il compagno o se si avvicina al fuoco. Il ferito continua a muoversi con le proprie forze, senza ricevere cure o essere trasportato.
+
+### Ordini e obiettivi di missione
 
 Il controllo riguarda i comuni passanti a terra. Esclude fra gli altri i persuasi, chi ha perso i sensi, chi è in un veicolo e chi segue comandi di missione. Il motore usa anche una passeggiata a tempo (`PerSt_WANDER` con `PCmd_WAND_TIME`) per il normale traffico pedonale. Si può interrompere senza riscrivere la coda dei comandi. Restano esclusi i passanti con un perimetro imposto da `Within` o in attesa di una condizione di missione. All’avvio il gioco esclude dalle reazioni le persone e i gruppi identificati nelle condizioni di successo e di fallimento della missione, anche nascoste. Controlla anche gli obiettivi di livello richiamati dai comandi `WAIT_OBJV`, `WAND_OBJV` e `UNTIL_OBJV`. Le fughe già avviate dal gioco originale restano sotto il suo controllo. La simulazione aggiuntiva è esclusa dalle partite in rete e dai replay.
 
-Dopo la compilazione esegui [`./analysis/verifica-civili.sh`](verifica-civili.sh) dalla radice del progetto per la prova su mappa isolata. Con [`./analysis/cattura-civili.sh`](cattura-civili.sh) puoi ripetere le due prove della missione 3. Sotto la pioggia il passante vicino all’auto reagisce all’impatto. Sull’asciutto la prova aggiunge un focolaio in un’altra strada. Due persone si allontanano al turno 64, un terzo passante le segue al turno 68. Lo script confronta la posizione iniziale e la prima posizione ad almeno 64 unità di distanza per ognuno dei tre. Non sposta i passanti per preparare la scena. Consulta il [registro dell’evacuazione](opengl/prove/evacuazione-civili.txt) e le regole per [le minacce](opengl/civilians.inc), [la direzione di fuga](opengl/civilian_escape.inc) e [gli obiettivi di missione](opengl/civilian_objectives.inc).
+Dopo la compilazione esegui [`./analysis/verifica-civili.sh`](verifica-civili.sh) dalla radice del progetto per la prova su mappa isolata. Con [`./analysis/cattura-civili.sh`](cattura-civili.sh) puoi ripetere le tre prove della missione 3. Sotto la pioggia il passante vicino all’auto reagisce all’impatto. Sull’asciutto la prova aggiunge un focolaio in un’altra strada. Due persone si allontanano al turno 64, un terzo passante le vede al turno 68 e resta fermo per tre turni. Lo script confronta la posizione iniziale e la prima posizione ad almeno 64 unità di distanza per ognuno dei tre. Non sposta i passanti per preparare la scena.
+
+![Senza segnalazione e con il ricordo di un colpo ravvicinato, turno 152](grafica/memoria-civili.png)
+
+La terza prova ripete la seconda aggiungendo al turno 127 la percezione di un colpo vicino al passante 286, senza infliggere danni. Questi ricorda sia l’area dell’auto sia quella del colpo. Al turno 135 le coordinate delle due prove coincidono. Al turno 136 il passante devia di 45° solo nella terza prova. Al turno 152 cammina di nuovo nella stessa direzione, su un tratto di strada diverso. Il confronto usa la stessa inquadratura. La prova di accompagnamento del ferito si svolge separatamente sulla mappa isolata.
+
+Consulta il [registro dell’evacuazione](opengl/prove/evacuazione-civili.txt) e le regole per [le minacce](opengl/civilians.inc), [la direzione di fuga](opengl/civilian_escape.inc) e [gli obiettivi di missione](opengl/civilian_objectives.inc).
 
 ## Incendi e passaggi a terra
 

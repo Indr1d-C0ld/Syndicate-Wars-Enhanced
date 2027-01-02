@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Pick a short, straight escape heading. The native runner still owns
-// the speed, collision response, animation and duration of the flight.
+// Pick a short, straight escape heading. The native runner keeps
+// control of collision response, animation and duration of the flight.
 typedef struct {int dx,dz,cover;} CivilExit;
 static CivilExit civil_exit(struct Thing *t,int danger_x,int danger_z,const Uint8 *forecast){
     NavPoint here=nav_pos(t),danger={danger_x,danger_z};
@@ -9,6 +9,8 @@ static CivilExit civil_exit(struct Thing *t,int danger_x,int danger_z,const Uint
     int burning=street_burning(from);
     int check_cover=city_index(danger_x,danger_z) && game_col_vects && game_col_vects_list;
     float initial=nav_dist(here,danger),best=0;
+    static const float cover_gain[CIV_PROFILES]={3.25f,1.08f,2.25f,2.25f};
+    float shield=cover_gain[civil_profile(t)];
     int rank=-1;
     CivilExit exit={0};
     // At most eight headings at three distances, even when surrounded.
@@ -36,7 +38,8 @@ static CivilExit civil_exit(struct Thing *t,int danger_x,int danger_z,const Uint
             int cover=check_cover && wall_passage(danger,end,ground_height(end.x,end.z),0)<0;
             float distance=nav_dist(here,end);
             float gain=nav_dist(danger,end)-initial;
-            float score=gain+distance*(cover?2.25f:1.f)-(cost-distance);
+            float score=gain+distance*(cover?shield:1.f)-(cost-distance);
+            score-=2.f*civil_risk(t,here,end);
             if(priority==rank && score<=best)continue;
             exit=(CivilExit){step*x,step*z,cover};
             best=score;rank=priority;

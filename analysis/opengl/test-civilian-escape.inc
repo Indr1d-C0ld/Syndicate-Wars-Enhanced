@@ -48,6 +48,13 @@ static void test_civil_exits(void){
     test_map[city_index(x-384,z+50)].ColHead=1;
     run=civil_exit(&walker,x-768,z,NULL);
     assert(run.dx>0 && run.dz>0 && run.cover);
+    struct Thing other=walker;
+    while(civil_profile(&other)!=CIV_CAUTIOUS)other.U.UPerson.UniqueID++;
+    assert(civil_exit(&other,x-768,z,NULL).cover);
+    while(civil_profile(&other)!=CIV_IMPULSIVE)other.U.UPerson.UniqueID++;
+    CivilExit fast=civil_exit(&other,x-768,z,NULL);
+    assert(!fast.cover && fast.dx==384 && !fast.dz);
+    puts("PASS civil same corner, cautious pedestrian takes shelter and impulsive pedestrian gains distance");
     NavPoint end={x+run.dx,z+run.dz};
     assert(nav_edge(&walker,start,end,&via)>0 && !via);
     assert(wall_passage((NavPoint){x-768,z},end,0,0)<0);

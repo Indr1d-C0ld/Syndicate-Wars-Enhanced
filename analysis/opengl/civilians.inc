@@ -6,15 +6,17 @@ enum { CIV_IMPACT, CIV_FIRE, CIV_SHOT, CIV_WITNESS, CIV_CAUSES };
 enum { CIV_SHOTS=16, CIV_WAVE_DELAY=4, CIV_COOLDOWN=80 };
 typedef struct {
     unsigned born;
-    int uid,x,z,cause,running,blocked;
+    int uid,x,z,cause,running,blocked,hesitate,peer,peer_uid;
 } CivilFlight;
 typedef struct {PanelPoint start,end;} CivilShot;
 static CivilFlight civil_flights[THINGS_LIMIT];
 static CivilShot civil_shots[CIV_SHOTS];
 static int civil_pending,civil_running;
-static struct {int starts[CIV_CAUSES],cover,turns,held,finished;} civil_stats;
+static struct {int starts[CIV_CAUSES],cover,turns,held,finished,aids,paced,pauses,detours;} civil_stats;
 static void reset_civilians(void){
     memset(civil_flights,0,sizeof civil_flights);
+    memset(civil_memories,0,sizeof civil_memories);
+    civil_last_seen=0;
     civil_pending=civil_running=0;
     civil_stats=(typeof(civil_stats)){0};
     civil_protect_mission();
@@ -36,13 +38,16 @@ static int civil_available(int id){
 }
 static int civil_begin(int id,int x,int z,int cause,const Uint8 *forecast){
     struct Thing *t=things+id;
+    civil_remember(id,x,z);
     CivilExit out=civil_exit(t,x,z,forecast);
     if(!out.dx && !out.dz)return 0;
     make_peep_flee(out.dx,out.dz,t);
     if(!(t->Flag&TngF_DangerFlee))return 0;
     CivilFlight *f=civil_flights+id;
     if(!f->running)civil_running++;
-    *f=(CivilFlight){env_tick,t->U.UPerson.UniqueID,x,z,cause,1,0};
+    *f=(CivilFlight){.born=env_tick,.uid=t->U.UPerson.UniqueID,.x=x,.z=z,.cause=cause,.running=1};
+    if(civil_profile(t)==CIV_HESITANT && (cause==CIV_WITNESS || cause==CIV_SHOT) &&
+       nav_dist(nav_pos(t),(NavPoint){x,z})>=128)f->hesitate=1;
     hazard.fled++;
     civil_stats.starts[cause]++;
     civil_stats.cover+=out.cover;
@@ -53,11 +58,16 @@ static int civil_begin(int id,int x,int z,int cause,const Uint8 *forecast){
 static void flee_from(int x,int z,int radius,int owner){
     for(int id=1;id<THINGS_LIMIT;id++){
         struct Thing *t=things+id;
-        if(!civil_available(id))continue;
+        if(!civil_eligible(t))continue;
         int dx=(t->X>>8)-x,dz=(t->Z>>8)-z;
         if(hypotf(dx,dz)>radius || abs((t->Y>>5)-ground_height(x,z))>150 ||
            sweep_piece((PanelPoint){x,0,z},dx,dz,0,0,owner)<1)continue;
-        civil_begin(id,x,z,CIV_IMPACT,NULL);
+        if(civil_available(id))civil_begin(id,x,z,CIV_IMPACT,NULL);
+        else{
+            civil_remember(id,x,z);
+            civil_flights[id].hesitate=0;
+            civil_flights[id].peer=0;
+        }
     }
 }
 // Sample the first real shot segment only. The weapon's Y units are
@@ -100,26 +110,32 @@ static int civil_fire_threat(struct Thing *t,NavPoint *danger){
     }
     return found;
 }
+#include "civilian_aid.inc"
 // Relay once to at most two nearby observers. The danger stays where
 // it was, so neighbours do not run away from the escaping person.
 static void civil_relay(struct Thing *runner,const CivilFlight *f,const Uint8 *forecast){
     int ids[2]={0};
-    float ranges[2]={384,384};
+    float scores[2]={384,384};
     NavPoint here=nav_pos(runner);
     for(int id=1;id<THINGS_LIMIT;id++){
         struct Thing *t=things+id;
         if(t==runner || !civil_available(id))continue;
         NavPoint p=nav_pos(t);
         float d=nav_dist(here,p);
-        if(d>=ranges[1] || !civil_visible(here,p))continue;
-        int slot=d<ranges[0]?0:1;
-        if(!slot){ranges[1]=ranges[0];ids[1]=ids[0];}
-        ranges[slot]=d;ids[slot]=id;
+        if(d>=384)continue;
+        float score=d-384*civil_aid_priority(runner,t);
+        if(score>=scores[1] || !civil_visible(here,p))continue;
+        int slot=score<scores[0]?0:1;
+        if(!slot){scores[1]=scores[0];ids[1]=ids[0];}
+        scores[slot]=score;ids[slot]=id;
     }
-    for(int j=0;j<2;j++)if(ids[j])civil_begin(ids[j],f->x,f->z,CIV_WITNESS,forecast);
+    for(int j=0;j<2;j++)
+        if(ids[j] && civil_begin(ids[j],f->x,f->z,CIV_WITNESS,forecast))
+            civil_offer_aid(runner->ThingOffset,ids[j]);
 }
 static void civil_turn(void){
-    if(!env_live && !civil_running && !civil_pending)return;
+    if(!env_live && !civil_running && !civil_pending &&
+       (!civil_last_seen || env_tick-civil_last_seen>=CIV_LONGEST_MEMORY))return;
     const Uint8 *forecast=env_live && watch_forecast()?watch_plan.cells:NULL;
     // Direct danger takes precedence over a delayed alarm.
     for(int id=1;id<THINGS_LIMIT;id++){
@@ -129,12 +145,29 @@ static void civil_turn(void){
            !(t->Flag&TngF_DangerFlee) || !civil_eligible(t) || env_tick-f->born>=50)){
             f->running=0;civil_running--;civil_stats.finished++;
         }
-        if(f->running || (!civil_pending && !env_live) || !civil_available(id))continue;
+        CivilMemory *m=civil_memories+id;
+        if(!env_live && !civil_pending && !m->place[0].seen)continue;
+        if(m->place[0].seen && (t->Type!=TT_PERSON || m->uid!=t->U.UPerson.UniqueID ||
+           env_tick-m->place[0].seen>=civil_duration(t)))
+            *m=(CivilMemory){0};
+        if(!civil_eligible(t))continue;
         NavPoint danger;
-        if(env_live && civil_fire_threat(t,&danger))
-            civil_begin(id,danger.x,danger.z,CIV_FIRE,forecast);
-        else if(civil_pending && civil_shot_threat(t,&danger))
-            civil_begin(id,danger.x,danger.z,CIV_SHOT,forecast);
+        int cause=-1;
+        if(env_live && civil_fire_threat(t,&danger))cause=CIV_FIRE;
+        else if(civil_pending && civil_shot_threat(t,&danger))cause=CIV_SHOT;
+        if(cause>=0){
+            if(!f->running && civil_available(id))
+                civil_begin(id,danger.x,danger.z,cause,forecast);
+            else{
+                // Learn about a new threat without restarting the native timer.
+                civil_remember(id,danger.x,danger.z);
+                if(cause==CIV_FIRE || nav_dist(nav_pos(t),danger)<128)f->hesitate=0;
+                if(cause==CIV_SHOT)f->peer=0;
+            }
+        }
+        if(m->place[0].seen && !f->running && t->State==PerSt_WANDER &&
+           !(t->Flag&(TngF_DangerFlee|TngF_TriggerUse)) && !t->U.UPerson.RecoilTimer)
+            civil_stats.detours+=civil_detour(t,forecast);
     }
     civil_pending=0;
     for(int id=1;id<THINGS_LIMIT && civil_running;id++){
@@ -165,9 +198,15 @@ static void civil_stride(struct Thing *t,int *dx,int *dz){
     CivilFlight *f=civil_flights+id;
     if(!f->running || f->uid!=t->U.UPerson.UniqueID || civil_protected(t) ||
        (t->Flag&(TngF_Persuaded|TngF_WepRecoil|TngF_Destroyed)))return;
-    NavPoint a=nav_pos(t),b={a.x+*dx/256.f,a.z+*dz/256.f};
-    int from=city_index(a.x,a.z),to=city_index(b.x,b.z),via;
-    if(from && from==to && street_burning(from))return;
+    NavPoint a=nav_pos(t);
+    int from=city_index(a.x,a.z),via;
+    int burning=from && street_burning(from);
+    if(f->hesitate && env_tick-f->born<3 && from && !burning){
+        *dx=*dz=0;civil_stats.pauses++;return;
+    }
+    if(!burning && f->peer)civil_aid_stride(t,dx,dz);
+    NavPoint b={a.x+*dx/256.f,a.z+*dz/256.f};
+    if(burning && from==city_index(b.x,b.z))return;
     if(nav_edge(t,a,b,&via)<0){
         f->blocked=1;*dx=*dz=0;civil_stats.held++;
     }
