@@ -34,23 +34,10 @@ static void spread_buildings(void){
     }
 }
 
-// Native civilian AI owns the escape animation, direction and recovery.
+// The native reaction owns the animation, flight timer and recovery.
 extern TbBool person_is_basic_civilian(struct Thing *,TbBool);
 extern void make_peep_flee(int,int,struct Thing *);
-static void flee_from(int x,int z,int radius,int owner){
-    for(int id=1;id<THINGS_LIMIT;id++){
-        struct Thing *t=things+id;
-        if(t->Type!=TT_PERSON || t->Health<=0 ||
-           (t->Flag&(TngF_PlayerAgent|TngF_Destroyed|TngF_InVehicle|TngF_Persuaded|TngF_DangerFlee)) ||
-           (t->Flag2&(TgF2_IgnoreEnemies|TgF2_ExistsOffMap|TgF2_KnockedOut)) || t->U.UPerson.OnFace)continue;
-        int dx=(t->X>>8)-x,dz=(t->Z>>8)-z;
-        if(hypotf(dx,dz)>radius || !person_is_basic_civilian(t,1) ||
-           abs((t->Y>>5)-ground_height(x,z))>150 ||
-           sweep_piece((PanelPoint){x,0,z},dx,dz,0,0,owner)<1)continue;
-        make_peep_flee(dx||dz?dx:1,dz,t);
-        hazard.fled+=!!(t->Flag&TngF_DangerFlee);
-    }
-}
+static void flee_from(int x,int z,int radius,int owner);
 static void heat_structure(int id){
     FireLink *f=fire_links+id;
     struct Thing *t=things+id;

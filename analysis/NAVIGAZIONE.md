@@ -338,6 +338,33 @@ Se un edificio standard conserva al massimo il 75% della salute e riceve un seco
 
 Il pianificatore controlla anche le singole lastre, dal loro atterraggio fino a 420 turni dalla nascita del gruppo. Usa lo stesso raggio della collisione, così una persona già dentro l’ingombro può uscirne.
 
+## Civili in pericolo
+
+Prima di aprire un varco con una raffica, guarda dove possono ripararsi i passanti. Un tratto di muro rimasto in piedi può offrire riparo. Una fessura attraversabile dai proiettili può togliere quella protezione anche se è troppo stretta per un pedone. La fuga si attiva automaticamente in singolo con `--ambiente`, anche quando il monitor incendi è spento. Non richiede nuovi comandi e non cambia il formato dei salvataggi.
+
+![Civili in fuga in strada](grafica/evacuazione-civili.png)
+
+### Che cosa fa scattare la fuga
+
+| Pericolo | Che cosa controlla il gioco |
+| --- | --- |
+| Colpo di Uzi, minigun o fucile di precisione | Il punto più vicino del primo tratto della traiettoria deve essere visibile, a meno di 224 unità di mappa in orizzontale e con uno scarto di quota di al massimo 192 unità. |
+| Incendio stradale | Conta il centro della cella in fiamme visibile più vicina, a meno di 416 unità. Il fumo residuo da solo non provoca la fuga. |
+| Crollo, impatto di detriti o esplosione di un veicolo surriscaldato | Ogni evento conserva il suo raggio di azione. Una parete interposta può schermare i passanti. |
+| Altro civile in fuga | Quattro turni dopo una reazione diretta, chi sta ancora correndo può allertare una volta i due passanti più vicini tra quelli che lo vedono e possono reagire, a meno di 384 unità. |
+
+Il gioco conserva fino a 16 traiettorie tra due aggiornamenti dei civili, anche per tiri fuori campo. Il controllo si ferma al primo contatto ed esclude rimbalzi e schegge. Se un passante vede sia un focolaio vicino sia un colpo di passaggio, dà la precedenza al focolaio. I testimoni si orientano rispetto al pericolo segnalato da chi fugge e non rilanciano l’allarme. Prima di una nuova reazione dello stesso civile devono passare almeno 80 turni dall’inizio della precedente.
+
+### Come viene scelta la direzione
+
+Il civile valuta fino a otto direzioni a distanze di 384, 192 e 96 unità. Esclude i tratti impraticabili, penalizza le macerie e dà più valore ai ripari. Tra le vie che allontanano dal pericolo preferisce quelle senza rischio d’incendio previsto, se dispone della previsione. Se è già nella cella in fiamme, può uscirne anche tornando indietro come ultima risorsa.
+
+La direzione viene riesaminata ogni otto turni o dopo un passo bloccato, finché dura la fuga e per un massimo di 50 turni. Il motore conserva il controllo di velocità, animazioni e durata. La scelta è locale e non garantisce una via d’uscita da un cortile chiuso. Se manca una direzione praticabile al primo controllo, la nuova reazione non parte.
+
+Il controllo riguarda i comuni passanti a terra. Esclude fra gli altri i persuasi, chi ha perso i sensi, chi è in un veicolo e chi segue comandi di missione. Il motore usa anche una passeggiata a tempo (`PerSt_WANDER` con `PCmd_WAND_TIME`) per il normale traffico pedonale. Si può interrompere senza riscrivere la coda dei comandi. Restano esclusi i passanti con un perimetro imposto da `Within` o in attesa di una condizione di missione. All’avvio il gioco esclude dalle reazioni le persone e i gruppi identificati nelle condizioni di successo e di fallimento della missione, anche nascoste. Controlla anche gli obiettivi di livello richiamati dai comandi `WAIT_OBJV`, `WAND_OBJV` e `UNTIL_OBJV`. Le fughe già avviate dal gioco originale restano sotto il suo controllo. La simulazione aggiuntiva è esclusa dalle partite in rete e dai replay.
+
+Dopo la compilazione esegui [`./analysis/verifica-civili.sh`](verifica-civili.sh) dalla radice del progetto per la prova su mappa isolata. Con [`./analysis/cattura-civili.sh`](cattura-civili.sh) puoi ripetere le due prove della missione 3. Sotto la pioggia il passante vicino all’auto reagisce all’impatto. Sull’asciutto la prova aggiunge un focolaio in un’altra strada. Due persone si allontanano al turno 64, un terzo passante le segue al turno 68. Lo script confronta la posizione iniziale e la prima posizione ad almeno 64 unità di distanza per ognuno dei tre. Non sposta i passanti per preparare la scena. Consulta il [registro dell’evacuazione](opengl/prove/evacuazione-civili.txt) e le regole per [le minacce](opengl/civilians.inc), [la direzione di fuga](opengl/civilian_escape.inc) e [gli obiettivi di missione](opengl/civilian_objectives.inc).
+
 ## Incendi e passaggi a terra
 
 Un muro può proteggere un percorso di ritirata. Se la cella accanto prende fuoco, considera anche l’effetto di una breccia prima di sfondare. Al dodicesimo turno del focolaio, il gioco controlla le quattro direzioni cardinali a partire da quella del vento. Il fuoco può raggiungere due celle vicine, una con la pioggia, fino a due generazioni. Un ostacolo lascia disponibile il tentativo per la direzione successiva. Una breccia aperta dopo quel turno non riattiva il focolaio.

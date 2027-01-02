@@ -102,6 +102,9 @@ int cover_shot(struct Thing *src,int w,int x,int y,int z,int ex,int ey,int ez,
     Trace *q=workshop_trace(src,w,x,y,z,ex,ey,ez);
     if(!city_allowed() || hp<=0)return hp;
     int a=career_slot(src),j=bench_index(w);
+    // Keep the actual first segment, including shots by off-screen NPCs.
+    // The following turn handles witnesses outside the native shot loop.
+    if(j>=0 && j<=2)civil_shot(x,y,z,ex,ey,ez);
     if(j<0 || j>2 || (a<0 && (!gap_count || status!=1)))return hp;
     Tuning g=a<0?(Tuning){0}:*tuning(a,j);
     int initial=(j==0?64:j==1?92:152)+(g.fitting==3?12:0);

@@ -38,6 +38,8 @@ while (($#)); do
             echo "Maiusc + F4 mostra o nasconde colpi, calore e raffica prevista dell'arma in mano."
             echo "In missione Maiusc + F5 raffredda l'arma in mano dal 60%. Maiusc + F6 ricarica o cambia la coda durante il raffreddamento."
             echo "In missione Maiusc + F10 alterna visore e vista base per l'agente controllato. In Innesti o Moduli usa O per quello selezionato."
+            echo "In singolo con --ambiente, i passanti reagiscono automaticamente ai colpi ravvicinati e agli incendi stradali."
+            echo "Anche con il monitor incendi spento, chi fugge da un pericolo diretto può allertare fino a due passanti che lo vedono."
             echo "In singolo con --ambiente, Ctrl + Maiusc + F alterna FUOCO, URGENZE e monitor spento anche senza guida."
             echo "Il disco corallo conta i turni fino allo spegnimento. URGENZE nasconde solo i dischi con più di 12 turni residui."
             echo "La targhetta ambra conta i turni fino alla possibile accensione. Due barre chiare ai lati segnalano un impianto carico."

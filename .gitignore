@@ -34,6 +34,7 @@
 !/analysis/VARCHI.md
 !/analysis/opengl/
 /analysis/opengl/prove/*
+!/analysis/opengl/prove/evacuazione-civili.txt
 !/analysis/opengl/prove/previsione-incendi.txt
 !/analysis/opengl/prove/aggiramento.txt
 !/analysis/opengl/prove/continuita-ottica.txt
@@ -63,6 +64,7 @@
 !/analysis/opengl/prove/tattica.txt
 !/analysis/grafica/
 /analysis/grafica/*
+!/analysis/grafica/evacuazione-civili.png
 !/analysis/grafica/deviazione-incendio.svg
 !/analysis/grafica/percorso-alternativo.svg
 !/analysis/grafica/deviazione-detriti.svg

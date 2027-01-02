@@ -72,6 +72,11 @@ static void light_street(int k,int depth){
 }
 static void wing_clear(void);
 static void clear_cover(void);
+static void reset_civilians(void);
+static void civil_turn(void);
+static void civil_report(void);
+static void civil_fixture(void);
+static void civil_stride(struct Thing *,int *,int *);
 static void reset_city(void){
     clear_cover();
     wing_clear();
@@ -79,6 +84,7 @@ static void reset_city(void){
     memset(street,0,sizeof street);memset(sites,0,sizeof sites);
     env_tick=env_spread=env_bursts=env_steps=env_slow=env_live=0;
     env_map=current_map;env_mission=ingame.CurrentMission;
+    reset_civilians();
     env_weather=env_mission>=0 && env_mission<MISSIONS_MAX_COUNT?
         mission_list[env_mission].Atmosphere>>4:0;
 }
@@ -199,6 +205,9 @@ static void city_step(void){
         }
     }
     street_fires_step();
+    if(frontage_test==7)civil_fixture();
+    civil_turn();
+    if(frontage_test==7)civil_report();
     if(env_test && env_tick==20)test_fire_spread_routes();
 }
 static void street_fires_step(void){
@@ -248,5 +257,6 @@ static void street_stride(struct Thing *t,int *dx,int *dz){
 void city_stride(struct Thing *t,int *dx,int *dz){
     if(!city_allowed() || !env_tick || t->U.UPerson.OnFace || (t->Flag&TngF_InVehicle))return;
     defensive_stride(t,dx,dz);
+    if(t->Flag&TngF_DangerFlee)civil_stride(t,dx,dz);
     street_stride(t,dx,dz);
 }

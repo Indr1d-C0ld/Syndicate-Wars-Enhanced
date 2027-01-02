@@ -15,7 +15,7 @@
 
 **An unofficial, source-based expansion for Syndicate Wars on Linux.** Shoot through a damaged wall, open a passage for your squad and watch defenders abandon the exposed side. Follow individual agents from the cryo lab to the street, where their equipment, implants and weapon condition affect how they fight.
 
-[Italiano](#guida-in-italiano) · [Build](#build-on-linux) · [Controls](#controls) · [Gallery](#inside-the-dossier) · [Tests](#verification) · [License](#license-and-credits)
+[Italiano](#guida-in-italiano) · [Build](#build-on-linux) · [Controls](#controls) · [Civilians](#civilians-in-danger) · [Gallery](#inside-the-dossier) · [Tests](#verification) · [License](#license-and-credits)
 
 ![Medal, Uzi service timer, implant monitor and weapon panel in a scripted London scene](analysis/grafica/dossier-notifica.png)
 
@@ -63,6 +63,18 @@ These are four separate examples of the same strip. In the third, `ORDINI -2-4` 
 The forecast follows existing street fires. It accounts for wind gusts, weather, elevation, walls, scheduled breach openings and the limit of 32 simultaneous fires. New explosions or fires spreading from buildings can change the picture.
 
 [Ballistics clip](analysis/grafica/coperture.mp4) · [Retreat drill](analysis/grafica/tattica.mp4) · [Encirclement drill](analysis/grafica/aggiramento.mp4)
+
+### Civilians in danger
+
+**Check the pavement before firing a second burst.** With `--ambiente` in single player, a near miss from an Uzi, minigun or long-range rifle can send a pedestrian running. A bystander around the corner may then see the runner and follow suit. Give people room to clear the line of fire or change your angle before firing again.
+
+![Three views of the same pavement before and during a street fire](analysis/grafica/evacuazione-civili.png)
+
+*Mission 3, controlled test. Two pedestrians react to a fire on turn 64. A third, outside its range, sees them run and follows on turn 68. All three move away from the fire. The test uses people already on the street.*
+
+The game checks the bullet’s path up to its first contact. A wall can shield pedestrians from this reaction. Nearby street fires, building collapses, falling debris and explosions from overheated vehicles can also set people running. After four simulation turns, a person still fleeing a direct threat can alert up to two nearby pedestrians who can see them. Those witnesses react to the same danger and cannot pass the alarm on again.
+
+Runners look for a short way out, favouring cover and trying to avoid stretches of street likely to catch fire. A blocked step can make them turn. They can still get trapped in a dead end. The reaction works even with the fire monitor off. It needs no new key and leaves the save format unchanged. Ordinary timed walks can be interrupted. The reaction skips persuaded people, passengers, pedestrians with movement restrictions or conditional orders, and people or groups identified in mission objectives. Network games and replays keep the original behaviour.
 
 ### Routes, flanking and coordination
 
@@ -701,7 +713,7 @@ The current target is a Linux host with **32-bit x86 support**, GCC/G++ multilib
 | Option | Effect |
 | --- | --- |
 | `--vga` | 256-colour rendering, sprite and effect packs, HD geometry and antialiasing |
-| `--ambiente` | Single-player street simulation, destruction, breaches and tactical navigation |
+| `--ambiente` | Single-player street simulation, [civilian reactions](#civilians-in-danger), destruction, breaches and tactical navigation |
 | `--hd` / `--aa` | HD materials and geometry / additional edge smoothing |
 | `--texture=NAME` / `--sprite=NAME` | Load a local pack from `mods/NAME` |
 | `--af=8` | Request 8× anisotropic filtering for the material pack |
@@ -833,6 +845,8 @@ If the Dossier shows `DATI CARRIERA NON DISPONIBILI` after loading, keep the aff
 
 ## Verification
 
+After building, run [`./analysis/verifica-civili.sh`](analysis/verifica-civili.sh) from the repository root to check civilian reactions on an isolated map. With the game data and FFmpeg installed, run [`./analysis/cattura-civili.sh`](analysis/cattura-civili.sh) to repeat the rain and dry weather tests in mission 3. It checks that all three pedestrians in the image move at least 64 map units and end up farther from the flames. Allow about 800 MiB for temporary frames. See the [evacuation log](analysis/opengl/prove/evacuazione-civili.txt) and the [escape rules in Italian](analysis/NAVIGAZIONE.md#civili-in-pericolo).
+
 You can run `python3 analysis/verifica-avvio.py` from the repository root before building. It [tests both launchers](analysis/verifica-avvio.py) with temporary files and stand-in executables. It requires no game data.
 
 Run [`./analysis/verifica-icona.sh`](analysis/verifica-icona.sh) after preparation to test the [icon loader](analysis/opengl/window_icon.h) with a hidden SDL window and synthetic images. It checks transparency, repeated updates, the BMP colour key and missing, oversized or truncated PNG inputs. It needs no game data or desktop session.
@@ -877,6 +891,7 @@ Run the following from the repository root after building.
 ./analysis/verifica-tattica.sh
 ./analysis/verifica-spari.sh
 ./analysis/verifica-macerie.sh
+./analysis/verifica-civili.sh
 ./analysis/verifica-meteo.sh 960x540
 ./analysis/verifica-clinica.sh 1280x720
 ```
@@ -946,7 +961,7 @@ This is an experimental Linux source release. The tactical planner handles nearb
 
 **Syndicate Wars Enhanced** è un’espansione non ufficiale per Linux basata sul port SyndWarsFX. Mantiene la prospettiva isometrica, la squadra di quattro agenti, le campagne e la palette VGA. Le modifiche ampliano le scelte disponibili sul campo e alla base.
 
-[Installazione](#installazione-su-linux) · [Comandi](#comandi-e-opzioni) · [Clinica](#clinica-e-laboratorio) · [Salvataggi](#salvataggi-e-compatibilità) · [Prove](#verifiche-e-limiti) · [English](#english)
+[Installazione](#installazione-su-linux) · [Comandi](#comandi-e-opzioni) · [Civili](#civili-in-pericolo) · [Clinica](#clinica-e-laboratorio) · [Salvataggi](#salvataggi-e-compatibilità) · [Prove](#verifiche-e-limiti) · [English](#english)
 
 > Serve una copia del gioco di tua proprietà, con i dati già installati per SyndWarsFX. Il repository contiene sorgenti, generatori grafici, documentazione e prove. Non distribuisce l’eseguibile originale o i dati commerciali.
 
@@ -977,6 +992,18 @@ Per uno schermo grande puoi avviare `./avvia-gl.sh --vga --ambiente 1920x1080 --
 A ogni avvio il gioco riceve una copia di `config.ini` in `analysis/work/gl/<risoluzione>`. Per cambiare lingua o audio modifica le impostazioni comuni nella cartella dati preparata. Lo script sostituisce solo le tre impostazioni video nella copia e accetta anche un file di partenza che contiene solo quelle righe. Cartelle dati e collegamenti locali già presenti hanno precedenza. Se il `config.ini` di destinazione è un collegamento simbolico, l’avvio si ferma per preservarlo. Per la versione panoramica separata usa `./analysis/compila-wide.sh` dopo la preparazione e quindi `./avvia-wide.sh --verifica`. Le relative cartelle di lavoro sono in `analysis/work/wide`.
 
 **Icona della finestra.** Entrambe le versioni Linux usano il file facoltativo `syndwarsfx_icon.png` della cartella dati preparata. I PNG fino a 512 × 512 conservano il canale alfa. I vecchi BMP con lo stesso percorso usano il magenta come colore trasparente. Se l’icona è illeggibile il gioco resta utilizzabile. Per aggiornare una versione esistente chiudi il gioco ed esegui `./analysis/compila-gl.sh` oppure `./analysis/compila-wide.sh`. La compilazione adatta una copia del codice SDL2 della finestra in `analysis/work/build`, lasciando intatti i sorgenti del motore.
+
+### Civili in pericolo
+
+**Controlla il marciapiede prima della seconda raffica.** In singolo con `--ambiente`, un colpo di Uzi, minigun o fucile di precisione può mettere in fuga un passante anche se lo manca di poco. Chi si trova dietro l’angolo può vederlo correre e scappare a sua volta. Prima di sparare ancora, lascia ai civili il tempo di sgombrare la linea di tiro o cambia angolo.
+
+![Lo stesso marciapiede prima dell’incendio e durante la fuga](analysis/grafica/evacuazione-civili.png)
+
+*Missione 3, prova controllata. Due passanti reagiscono all’incendio al turno 64. Un terzo, fuori dal raggio del fuoco, li vede correre e li segue al turno 68. Tutti e tre si allontanano dal focolaio. La prova usa i passanti già presenti in strada.*
+
+Il gioco controlla il primo tratto della traiettoria, fino al primo contatto. Un muro può impedire questa reazione. Anche gli incendi stradali vicini, i crolli, la caduta di detriti e le esplosioni dei veicoli surriscaldati possono provocare la fuga. Dopo quattro turni di simulazione, chi sta ancora scappando da un pericolo diretto può allertare fino a due passanti vicini che lo vedono. I testimoni reagiscono alla stessa minaccia e l’allarme si ferma a loro.
+
+I civili cercano una via d’uscita breve, preferiscono i ripari ed evitano quando possibile i tratti di strada a rischio d’incendio. Se un ostacolo blocca il passo, possono cambiare direzione. In un vicolo cieco possono comunque restare intrappolati. La reazione funziona anche quando il monitor incendi è spento, senza nuovi tasti né modifiche al formato dei salvataggi. Una normale passeggiata a tempo può essere interrotta. Sono esclusi i persuasi, chi è a bordo di un veicolo, i passanti con vincoli di movimento o ordini condizionati e le persone o i gruppi identificati negli obiettivi di missione. Le partite in rete e i replay conservano il comportamento originale.
 
 ### Una missione a Londra
 
@@ -1688,7 +1715,7 @@ I guasti da stress aumentano l’usura. Al 100% il circuito opzionale richiede u
 | Spazio in Innesti | Attiva o disattiva il potenziamento selezionato |
 | R / H, poi Invio in Innesti | Ripara il circuito / cura i traumi della zona e la convalescenza |
 
-Usa `--vga` per palette, modelli, effetti e antialiasing. Aggiungi `--ambiente` per la simulazione urbana in singolo. Con `--hd` carichi Neon, con `--aa` attenui i bordi. `--texture=NOME` e `--sprite=NOME` selezionano pacchetti locali in `mods`. `--af=8` richiede il filtraggio anisotropico 8×. `--compatto` riduce l’HUD e `--testo-grande` ingrandisce le etichette. Per le altre opzioni esegui `./avvia-gl.sh --help`.
+Usa `--vga` per palette, modelli, effetti e antialiasing. Aggiungi `--ambiente` per la simulazione urbana in singolo, incluse le [reazioni dei civili](#civili-in-pericolo). Con `--hd` carichi Neon, con `--aa` attenui i bordi. `--texture=NOME` e `--sprite=NOME` selezionano pacchetti locali in `mods`. `--af=8` richiede il filtraggio anisotropico 8×. `--compatto` riduce l’HUD e `--testo-grande` ingrandisce le etichette. Per le altre opzioni esegui `./avvia-gl.sh --help`.
 
 ### Salvataggi e compatibilità
 
@@ -1705,6 +1732,8 @@ Se dopo il caricamento il Dossier segnala `DATI CARRIERA NON DISPONIBILI`, conse
 **Protezione della carriera.** Se salvi di nuovo nello slot di un file rifiutato durante la sessione, il Dossier conserva il vecchio file con un suffisso come `.rejected-1` prima di sostituirlo. Un salvataggio in un altro slot lascia attiva la protezione. Le copie esistenti restano intatte. Se il disco impedisce di creare il collegamento fisico, il vecchio file resta al suo posto e il Dossier segnala l’errore. La campagna nativa viene salvata separatamente e può essere già cambiata. Per recuperare i dati serve ancora una copia della campagna corrispondente.
 
 ### Verifiche e limiti
+
+Dopo la compilazione esegui [`./analysis/verifica-civili.sh`](analysis/verifica-civili.sh) dalla radice del progetto per controllare le reazioni dei passanti su una mappa isolata. Con i dati del gioco e FFmpeg installati, esegui [`./analysis/cattura-civili.sh`](analysis/cattura-civili.sh) per ripetere le prove con la pioggia e sull’asciutto nella missione 3. Lo script controlla che tutti e tre i passanti nell’immagine si spostino di almeno 64 unità di mappa e si trovino più lontani dalle fiamme. Servono circa 800 MiB per i fotogrammi temporanei. Consulta il [registro dell’evacuazione](analysis/opengl/prove/evacuazione-civili.txt) e le [regole di fuga](analysis/NAVIGAZIONE.md#civili-in-pericolo).
 
 Anche prima di compilare puoi eseguire `python3 analysis/verifica-avvio.py` dalla radice del progetto. La [prova dei due script di avvio](analysis/verifica-avvio.py) usa file temporanei ed eseguibili simulati. Puoi eseguirla senza i dati del gioco.
 
@@ -1814,7 +1843,7 @@ Per segnalare un problema indica missione, comando di avvio, risoluzione, driver
 | [Officina](analysis/OFFICINA.md) | Accessori, munizioni, surriscaldamento e manutenzione |
 | [Balistica](analysis/COPERTURE.md) | Materiali, perforazione, schegge e danni ai veicoli |
 | [Varchi](analysis/VARCHI.md) | Aperture pedonali, reazioni e tiro di risposta |
-| [Navigazione](analysis/NAVIGAZIONE.md) | Ricerca dei percorsi, aggiramento e accerchiamento |
+| [Navigazione](analysis/NAVIGAZIONE.md) | Ricerca dei percorsi, aggiramento, accerchiamento e fuga dei civili |
 
 ## Contributing
 

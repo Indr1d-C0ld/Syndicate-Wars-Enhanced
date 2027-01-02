@@ -1,0 +1,57 @@
+./analysis/verifica-civili.sh
+PASS civil level goals WAIT/WAND/UNTIL_OBJV, invalid indices and unrelated commands
+PASS civil objectives success, failure, hidden goals, group fields, slot reuse and mission reset
+PASS civil scripts command queue, active command and movement limits
+PASS civil timed wander, conditional wander, restricted area and protected pedestrian
+PASS civil exits clear street, projected fire inside and at end, rubble, water, flames, solid debris
+PASS civil shelter reachable corner, height, scheduled breach and blocked approach
+PASS civil escape 256 burning starts, rear exit only when trapped, deterministic and no actor edits
+PASS civil exclusions player, vehicle, native flight, persuasion, combat, scripted, disguise, off-map and casualties
+PASS civil panic two nearest witnesses after four turns, no relay from indirect witnesses
+PASS civil wall shields direct and delayed alarms, native recovery and 80-turn cooldown
+PASS civil shots nearest point, altitude, wall, endpoint, 224-unit limit and bursts leave timer unchanged
+PASS civil fire escape, blocked re-entry, reorientation, persuasion, slot reuse, reset and cold smoke
+PASS civil fire before shots, protected witnesses, command preservation and handover
+./analysis/cattura-civili.sh
+cause 0 = impact, 1 = fire, 2 = shot, 3 = witness. Movement threshold = 64 map units.
+Mission 3, rain
+GL evacuation tick=64 impact=0 fire=0 shot=0 witness=0 cover=0 turns=0 held=0 running=0 finished=0 moved=0
+GL evacuation tick=65 impact=0 fire=0 shot=0 witness=0 cover=0 turns=0 held=0 running=0 finished=0 moved=0
+GL evacuation tick=66 impact=0 fire=0 shot=0 witness=0 cover=0 turns=0 held=0 running=0 finished=0 moved=0
+GL evacuation tick=67 impact=0 fire=0 shot=0 witness=0 cover=0 turns=0 held=0 running=0 finished=0 moved=0
+GL evacuation tick=68 impact=0 fire=0 shot=0 witness=0 cover=0 turns=0 held=0 running=0 finished=0 moved=0
+GL evacuation tick=70 impact=0 fire=0 shot=0 witness=0 cover=0 turns=0 held=0 running=0 finished=0 moved=0
+GL runner tick=78 id=286 cause=0 x=25907 z=18027
+GL moved tick=80 id=286 x=25907 z=18117
+GL evacuation tick=80 impact=1 fire=0 shot=0 witness=0 cover=0 turns=0 held=0 running=1 finished=0 moved=1
+GL evacuation tick=120 impact=1 fire=0 shot=0 witness=0 cover=0 turns=0 held=0 running=1 finished=0 moved=1
+GL compare frame=240 960x540 RGB mismatches=0/518400
+GL VGA frame=240 changed=437908 colors=172 outside=0 HUD mismatches=0 lamps=0 sparks=0
+GL evacuation tick=160 impact=1 fire=0 shot=0 witness=0 cover=0 turns=0 held=0 running=0 finished=1 moved=1
+GL evacuation tick=240 impact=1 fire=0 shot=0 witness=0 cover=0 turns=0 held=0 running=0 finished=1 moved=1
+GL fallout frame=480 tick=240 planned=1 contacts=1 glass=0 heavy=1 blocks=0 injury=0 shield=0 fled=1 lit=0 heat=0 cars=0 active=0 piles=0 weather=2 hash=43227c14
+Mission 3, dry
+GL evacuation fire tick=64 cell=1340 lit=1
+GL runner tick=64 id=215 cause=1 x=15459 z=2891
+GL runner tick=64 id=220 cause=1 x=15402 z=3035
+GL evacuation tick=64 impact=0 fire=2 shot=0 witness=0 cover=0 turns=0 held=0 running=2 finished=0 moved=0
+GL evacuation tick=65 impact=0 fire=2 shot=0 witness=0 cover=0 turns=0 held=0 running=2 finished=0 moved=0
+GL moved tick=66 id=215 x=15459 z=2989
+GL moved tick=66 id=220 x=15402 z=3133
+GL evacuation tick=66 impact=0 fire=2 shot=0 witness=0 cover=0 turns=0 held=0 running=2 finished=0 moved=2
+GL evacuation tick=67 impact=0 fire=2 shot=0 witness=0 cover=0 turns=0 held=0 running=2 finished=0 moved=2
+GL runner tick=68 id=111 cause=3 x=15459 z=3351
+GL evacuation tick=68 impact=0 fire=2 shot=0 witness=1 cover=0 turns=0 held=0 running=3 finished=0 moved=2
+GL moved tick=70 id=111 x=15459 z=3448
+GL evacuation tick=70 impact=0 fire=2 shot=0 witness=1 cover=0 turns=0 held=0 running=3 finished=0 moved=3
+GL runner tick=78 id=286 cause=0 x=25907 z=18027
+GL moved tick=80 id=286 x=25907 z=18117
+GL evacuation tick=80 impact=1 fire=2 shot=0 witness=1 cover=0 turns=3 held=0 running=4 finished=0 moved=4
+GL runner tick=97 id=114 cause=1 x=15309 z=3566
+GL moved tick=99 id=114 x=15240 z=3634
+GL evacuation tick=120 impact=1 fire=3 shot=0 witness=1 cover=0 turns=4 held=0 running=2 finished=3 moved=5
+GL compare frame=240 1280x720 RGB mismatches=0/921600
+GL VGA frame=240 changed=796522 colors=185 outside=0 HUD mismatches=0 lamps=1 sparks=8
+GL evacuation tick=160 impact=1 fire=3 shot=0 witness=1 cover=2 turns=6 held=0 running=0 finished=5 moved=5
+GL evacuation tick=240 impact=1 fire=3 shot=0 witness=1 cover=2 turns=6 held=0 running=0 finished=5 moved=5
+GL fallout frame=480 tick=240 planned=1 contacts=1 glass=0 heavy=1 blocks=0 injury=0 shield=0 fled=5 lit=1 heat=900 cars=1 active=0 piles=0 weather=1 hash=43227c14
